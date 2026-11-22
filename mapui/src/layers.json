@@ -1,0 +1,215 @@
+{
+  "_about": "Map layers shown in the app. Edit this file to add or change a layer; tools/mapbox_upload.py updates 'source' after an upload.",
+  "mapboxUser": "omcoskun",
+  "layers": [
+    {
+      "id": "ibrahimsaricicek-1924",
+      "displayName": "1924",
+      "type": "map",
+      "source": "mapbox://omcoskun.ankara-1924",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1924",
+      "file": "1924_turkce_modified.tif",
+      "fromRawScan": true
+    },
+    {
+      "id": "ibrahimsaricicek-1934",
+      "displayName": "1934",
+      "type": "map",
+      "source": "mapbox://omcoskun.ankara-1934",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1934",
+      "file": "1934_modified.tif",
+      "fromRawScan": true
+    },
+    {
+      "id": "ibrahimsaricicek-1940",
+      "displayName": "1940",
+      "type": "map",
+      "source": "mapbox://omcoskun.ankara-1940",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1940",
+      "file": "1940_inonu_modified.tif",
+      "fromRawScan": true
+    },
+    {
+      "id": "ibrahimsaricicek-1960",
+      "displayName": "1960",
+      "type": "map",
+      "source": "mapbox://ibrahimsaricicek.1ye7icnp",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1960",
+      "file": "1960_modified.tif",
+      "fromRawScan": true
+    },
+    {
+      "id": "ibrahimsaricicek-1967",
+      "displayName": "1967",
+      "type": "map",
+      "source": "mapbox://ibrahimsaricicek.8lf50ct8",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1967",
+      "file": "1964_modified.tif",
+      "fromRawScan": true
+    },
+    {
+      "id": "ibrahimsaricicek-1972",
+      "displayName": "1972",
+      "type": "map",
+      "source": "mapbox://ibrahimsaricicek.6ur7v89f",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1972",
+      "file": "1972.tif",
+      "fromRawScan": false
+    },
+    {
+      "id": "ibrahimsaricicek-1982",
+      "displayName": "1982",
+      "type": "map",
+      "source": "mapbox://ibrahimsaricicek.9f9huxo4",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1982",
+      "file": "1982_modified.tif",
+      "fromRawScan": true
+    },
+    {
+      "id": "ibrahimsaricicek-1998",
+      "displayName": "1998",
+      "type": "map",
+      "source": "mapbox://ibrahimsaricicek.271ogmjx",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1998",
+      "file": "1998.tif",
+      "fromRawScan": false
+    },
+    {
+      "id": "ibrahimsaricicek-2000",
+      "displayName": "2000",
+      "type": "map",
+      "source": "mapbox://ibrahimsaricicek.3gthe4bm",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-2000",
+      "file": "2000_modified.tif",
+      "fromRawScan": true
+    },
+    {
+      "id": "ibrahimsaricicek-jansen2k",
+      "displayName": "1937 jansen 1/2k",
+      "type": "plan",
+      "source": "mapbox://ibrahimsaricicek.6q2job56",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1937-jansen-1-2k",
+      "file": "jansen2000_modified.tif",
+      "fromRawScan": true
+    },
+    {
+      "id": "ibrahimsaricicek-jansen10k",
+      "displayName": "1937 jansen 1/10k",
+      "type": "plan",
+      "source": "mapbox://ibrahimsaricicek.af8xz8o4",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1937-jansen-1-10k",
+      "file": "jansen10000_modified.tif",
+      "fromRawScan": true
+    },
+    {
+      "id": "ibrahimsaricicek-1950",
+      "displayName": "1950",
+      "type": "plan",
+      "source": "mapbox://ibrahimsaricicek.b1wu32q2",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1950",
+      "file": "1950.tif",
+      "fromRawScan": false
+    },
+    {
+      "id": "ibrahimsaricicek-uybadin",
+      "displayName": "1957 uybadin - yücel",
+      "type": "plan",
+      "source": "mapbox://ibrahimsaricicek.4m7bqzvr",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1957-uybadin-yucel",
+      "file": "uybadin_modified.tif",
+      "fromRawScan": true
+    },
+    {
+      "id": "clbshfshp005214o7ad5sw4pi",
+      "displayName": "1934 Kızılay",
+      "type": "aerialPhoto",
+      "source": "mapbox://ibrahimsaricicek.c4y1chmh",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1934-kizilay",
+      "file": "1934_kizilay_modified.tif",
+      "fromRawScan": false
+    },
+    {
+      "id": "ibrahimsaricicek-havaUlus",
+      "displayName": "1939 Ulus",
+      "type": "aerialPhoto",
+      "source": "mapbox://ibrahimsaricicek.55rjw10l",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1939-ulus",
+      "file": "havaUlus_modified.tif",
+      "fromRawScan": true
+    },
+    {
+      "id": "ibrahimsaricicek-havaYenisehir",
+      "displayName": "1939 Yenisehir",
+      "type": "aerialPhoto",
+      "source": "mapbox://ibrahimsaricicek.1q7gsalu",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1939-yenisehir",
+      "file": "havaYenisehir_modified.tif",
+      "fromRawScan": true
+    },
+    {
+      "id": "ibrahimsaricicek-havaKizilay",
+      "displayName": "1939 Kızılay",
+      "type": "aerialPhoto",
+      "source": "mapbox://ibrahimsaricicek.2lfjm4l2",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1939-kizilay",
+      "file": "havaKizilay_modified.tif",
+      "fromRawScan": true
+    },
+    {
+      "id": "clbmjmh92000e14rx6s6rq7gz",
+      "displayName": "2011",
+      "type": "aerialPhoto",
+      "source": "mapbox://ibrahimsaricicek.4nntm00c",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-2011",
+      "file": "hava2011_modified.tif",
+      "fromRawScan": false
+    },
+    {
+      "id": "clbmhv89d000d14pg66gc1vz9",
+      "displayName": "2018",
+      "type": "aerialPhoto",
+      "source": "mapbox://ibrahimsaricicek.8gmmk331",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-2018",
+      "file": "hava2018_modified.tif",
+      "fromRawScan": false
+    }
+  ]
+}
