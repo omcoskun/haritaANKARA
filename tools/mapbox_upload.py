@@ -19,6 +19,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -33,6 +34,17 @@ class UploadFailed(Exception):
 
 def valid_tileset_name(name):
     return bool(TILESET_RE.match(name or ""))
+
+
+_TR = str.maketrans("ıİçÇşŞğĞöÖüÜ", "iIcCsSgGoOuU")
+
+
+def upload_name(display_name):
+    """Name shown in Mapbox Studio. Mapbox rejects some characters (HTTP 422 for '/'), so keep only
+    ASCII letters, digits, space, - and _ (Turkish letters are spelled without accents), max 64."""
+    s = unicodedata.normalize("NFKD", display_name.translate(_TR)).encode("ascii", "ignore").decode()
+    s = re.sub(r"-{2,}", "-", re.sub(r"[^A-Za-z0-9 _-]+", "-", s)).strip(" -")
+    return s[:64] or "upload"
 
 
 def redact(text, token):
@@ -155,7 +167,7 @@ def run(plan, catalog, catalog_path, api, user, poll_seconds=10, timeout_s=3 * 3
                 log(f"    staging {pct}%")
         api.stage(item.path, creds, progress)
         up = api.create(f"https://{creds['bucket']}.s3.amazonaws.com/{creds['key']}", item.tileset_id,
-                        l["displayName"][:64])
+                        upload_name(l["displayName"]))
         start = time.time()
         while not up.get("complete"):
             if up.get("error"):
