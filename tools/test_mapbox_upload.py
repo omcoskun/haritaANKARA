@@ -109,8 +109,16 @@ def test_run_uploads_and_records_new_source_in_catalog(tmp_path):
     saved = json.loads(path.read_text(encoding="utf-8"))
     assert [l["source"] for l in saved["layers"]] == ["mapbox://tester.ankara-a", "mapbox://tester.ankara-b"]
     assert saved["layers"][0]["displayName"] == "1924 Kızılay"            # other fields untouched, UTF-8 kept
-    assert ("create", "https://bkt.s3.amazonaws.com/k1", "tester.ankara-a", "1924 Kızılay") in api.calls
+    assert ("create", "https://bkt.s3.amazonaws.com/k1", "tester.ankara-a", "1924 Kizilay") in api.calls
     assert "Kızılay" in path.read_text(encoding="utf-8")                  # not escaped as ı
+
+
+@pytest.mark.parametrize("display,name", [("1937 jansen 1/2k", "1937 jansen 1-2k"),          # Mapbox: HTTP 422 on "/"
+                                          ("1957 uybadin - yücel", "1957 uybadin - yucel"),
+                                          ("1939 Kızılay", "1939 Kizilay"), ("İstanbul Çarşı Ğ Ö Ş", "Istanbul Carsi G O S"),
+                                          ("a" * 80, "a" * 64), ("///", "upload")])
+def test_upload_name_is_safe_for_mapbox(display, name):
+    assert mu.upload_name(display) == name
 
 
 def test_run_stops_at_first_failure_and_keeps_earlier_results(tmp_path):
