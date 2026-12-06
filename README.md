@@ -19,7 +19,7 @@ Buldukça da eklemeye devam ediyorum.
 Bulduklarım yalnız bir imajdı, koordinat bilgileri yoktu.     
 En çok zamanımı alan bunları koordinatlandırma işlemi oldu.     
 Bu işlem sonrasında oluşan GeoTiff’leri Mapbox’da yayımladım.     
-Yayımlanan harita ve planları Mapbox GL Js, ReactJs ve görsel tarafta Bootstrap kullanarak online harita haline getirdim. Uydu görüntülerini yine Mapbox sağlıyor.     
+Yayımlanan harita ve planları MapLibre GL JS, ReactJs ve görsel tarafta Bootstrap kullanarak online harita haline getirdim. Uydu görüntülerini yine Mapbox sağlıyor.     
 
 Haritaya şuradan ulaşılabilir -> https://saricicekibrahim.github.io/haritaankara/     
 Ekleme çıkarmalara devam edeceğim, üzerinde çalışacağım başlıklar şurada -> https://github.com/saricicekibrahim/haritaANKARA/issues     
