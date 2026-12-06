@@ -31,14 +31,9 @@ jobs:
           cache: yarn
           cache-dependency-path: mapui/yarn.lock
 
-      # Not --frozen-lockfile: yarn.lock is behind package.json, so yarn
-      # fills in the missing entries on the runner only.
-      - run: yarn install --non-interactive
+      - run: yarn install --frozen-lockfile --non-interactive
 
       - run: yarn build
-        env:
-          # react-scripts 3 (webpack 4) needs this on Node 17 and later
-          NODE_OPTIONS: --openssl-legacy-provider
 
       - uses: actions/configure-pages@v6
 
