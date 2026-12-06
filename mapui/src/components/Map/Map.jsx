@@ -65,10 +65,8 @@ class Map extends React.Component {
         map = new maplibregl.Map({
             container: this.mapContainer,
             style: satelliteStyle(MAP_CONSTANTS.MAPBOX_TOKEN),
-            center: [32.854386, 39.930696],
-            zoom: 12.4,
-            pitch: 40, // pitch in degrees
-            bearing: -20, // bearing in degrees
+            ...MAP_CONSTANTS.START_VIEW,
+            maxBounds: MAP_CONSTANTS.MAX_BOUNDS,
             // The credits sit with the other map credits in the bottom-right corner.
             attributionControl: {
                 customAttribution: [
