@@ -6,6 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import "./Map.css";
 import { layers } from './Layers';
 import { mapboxTileUrl, satelliteStyle, tileJsonUrl } from './mapbox';
+import { closeInOnFirstPosition } from './geolocate';
 import About from '../About/About';
 import {
     Accordion,
@@ -79,7 +80,14 @@ class Map extends React.Component {
         });
 
         map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
-        map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), 'top-right');
+        // The button is a switch: while it is on, the dot and the map follow the user.
+        const locateButton = new maplibregl.GeolocateControl({
+            positionOptions: { enableHighAccuracy: true },
+            trackUserLocation: true,
+            zoomToUserAccuracy: false
+        });
+        closeInOnFirstPosition(map, locateButton);
+        map.addControl(locateButton, 'top-right');
         // Full screen takes the side panel along with the map.
         map.addControl(new maplibregl.FullscreenControl({ container: this.appContainer }), 'top-right');
         map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
