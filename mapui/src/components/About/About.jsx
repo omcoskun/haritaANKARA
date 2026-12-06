@@ -67,7 +67,7 @@ class About extends React.Component {
                     </p>
                     <p>
                         Bulduklarım yalnız bir imajdı, koordinat bilgileri yoktu. En çok zamanımı alan bunları koordinatlandırma
-                        işlemi oldu. Bu işlem sonrasında oluşan GeoTIFF’leri Mapbox’ta yayımladım ve Mapbox GL JS, React ve
+                        işlemi oldu. Bu işlem sonrasında oluşan GeoTIFF’leri Mapbox’ta yayımladım ve MapLibre GL JS, React ve
                         Bootstrap kullanarak online harita haline getirdim. Uydu görüntülerini yine Mapbox sağlıyor.
                     </p>
 

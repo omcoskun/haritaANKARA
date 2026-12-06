@@ -277,25 +277,34 @@
 
 /* Map credits and scale. Mapbox and OpenStreetMap require the credits to stay visible and legible,
    but their colour and size may follow the site's theme. The compact (i) version on narrow screens
-   keeps Mapbox's own style. */
+   keeps MapLibre's own style. */
 
-.mapboxgl-ctrl-bottom-right .mapboxgl-ctrl.mapboxgl-ctrl-attrib:not(.mapboxgl-compact) {
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl.maplibregl-ctrl-attrib:not(.maplibregl-compact) {
     padding: 2px 8px;
     font-size: 11px;
     background: rgba(24, 24, 27, 0.6);
     border-top-left-radius: 6px;
 }
 
-.mapboxgl-ctrl-attrib:not(.mapboxgl-compact) a {
+.maplibregl-ctrl-attrib:not(.maplibregl-compact) a {
     color: rgba(255, 255, 255, 0.75);
 }
 
-.mapboxgl-ctrl-attrib:not(.mapboxgl-compact) a:hover {
+.maplibregl-ctrl-attrib:not(.maplibregl-compact) a:hover {
     color: #fff;
 }
 
-.mapboxgl-ctrl.mapboxgl-ctrl-scale {
+.maplibregl-ctrl.maplibregl-ctrl-scale {
     color: #e4e4e7;
     background: rgba(24, 24, 27, 0.6);
     border-color: rgba(255, 255, 255, 0.75);
+}
+
+/* The Mapbox logo, in the size and place Mapbox's own library gave it. */
+.mapboxLogo {
+    display: block;
+    width: 88px;
+    height: 23px;
+    margin: 0 0 -4px -4px;
+    background: url("./mapbox-logo.svg") no-repeat;
 }

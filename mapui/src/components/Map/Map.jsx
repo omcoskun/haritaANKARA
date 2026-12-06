@@ -1,9 +1,11 @@
 import React from 'react';
-import mapboxgl from 'mapbox-gl';
+import * as maplibregl from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { MAP_CONSTANTS } from "../../Constants"
-import 'mapbox-gl/dist/mapbox-gl.css';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import "./Map.css";
 import { layers } from './Layers';
+import { mapboxTileUrl, satelliteStyle, tileJsonUrl } from './mapbox';
 import About from '../About/About';
 import {
     Accordion,
@@ -13,8 +15,29 @@ import {
     AccordionItemPanel,
 } from 'react-accessible-accordion';
 
-mapboxgl.accessToken = MAP_CONSTANTS.MAPBOX_TOKEN;
+// In a bundled app MapLibre cannot find its worker file by itself.
+maplibregl.setWorkerUrl(workerUrl);
 let map;
+
+// Mapbox's terms ask for its logo on a map that shows its tiles. Its own library added the
+// logo itself; MapLibre does not.
+const mapboxLogo = {
+    onAdd() {
+        this.container = document.createElement('div');
+        this.container.className = 'maplibregl-ctrl';
+        const link = document.createElement('a');
+        link.className = 'mapboxLogo';
+        link.href = 'https://www.mapbox.com/';
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.setAttribute('aria-label', 'Mapbox logo');
+        this.container.appendChild(link);
+        return this.container;
+    },
+    onRemove() {
+        this.container.remove();
+    }
+};
 
 let layersAccordion = [
     { type: MAP_CONSTANTS.MAP_TXT, heading: "Haritalar" },
@@ -39,27 +62,43 @@ class Map extends React.Component {
     }
 
     componentDidMount() {
-        map = new mapboxgl.Map({
+        map = new maplibregl.Map({
             container: this.mapContainer,
-            style: 'mapbox://styles/mapbox/satellite-v9',
+            style: satelliteStyle(MAP_CONSTANTS.MAPBOX_TOKEN),
             center: [32.854386, 39.930696],
             zoom: 12.4,
             pitch: 40, // pitch in degrees
             bearing: -20, // bearing in degrees
-            // The credit sits with the other map credits in the bottom-right corner.
-            customAttribution: '<a href="https://www.linkedin.com/in/ibrahimsaricicek/" target="_blank" rel="noopener noreferrer">Harita Ankara: İbrahim Sarıçiçek</a>'
+            // The credits sit with the other map credits in the bottom-right corner.
+            attributionControl: {
+                customAttribution: [
+                    '<a href="https://www.linkedin.com/in/ibrahimsaricicek/" target="_blank" rel="noopener noreferrer">Harita Ankara: İbrahim Sarıçiçek</a>',
+                    '<a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre</a>'
+                ]
+            },
+            transformRequest: (url, resourceType) =>
+                resourceType === 'Tile' ? { url: mapboxTileUrl(url, window.devicePixelRatio >= 2) } : undefined
         });
 
-        map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), 'top-right');
-        map.addControl(new mapboxgl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), 'top-right');
+        map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+        map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true } }), 'top-right');
         // Full screen takes the side panel along with the map.
-        map.addControl(new mapboxgl.FullscreenControl({ container: this.appContainer }), 'top-right');
-        map.addControl(new mapboxgl.ScaleControl(), 'bottom-right');
+        map.addControl(new maplibregl.FullscreenControl({ container: this.appContainer }), 'top-right');
+        map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
+        map.addControl(mapboxLogo, 'bottom-left');
+
+        // On a narrow screen MapLibre shows the credits open until the map is first moved,
+        // and there they cover the Mapbox logo. Fold them behind the (i) button from the
+        // start, as Mapbox's library did.
+        const openCredits = map.getContainer().querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show');
+        if (openCredits) {
+            openCredits.classList.remove('maplibregl-compact-show');
+        }
 
         map.on('load', () => {
             layers.forEach(layer => {
                 map.addSource(layer.source, {
-                    "url": layer.source,
+                    "url": tileJsonUrl(layer.source, MAP_CONSTANTS.MAPBOX_TOKEN),
                     "type": "raster",
                     "tileSize": 256
                 });
@@ -78,6 +117,7 @@ class Map extends React.Component {
                 });
             }
             );
+
             this.setState({ mapLoaded: true });
         });
     }
@@ -127,18 +167,8 @@ class Map extends React.Component {
 
     panelCoversMap = () => this.panelRight() >= map.getContainer().clientWidth / 2;
 
-    // mapbox-gl v1 only fits two opposite corners of the bounds, so on a rotated map the other two
-    // can end up off the screen. Fit both diagonals and take the one that is further out.
-    cameraForExtent = ([west, south, east, north], options) => {
-        const cameras = [
-            [[west, south], [east, north]],
-            [[west, north], [east, south]]
-        ].map(corners => map.cameraForBounds(corners, options));
-        return cameras.every(Boolean) ? cameras.reduce((a, b) => a.zoom < b.zoom ? a : b) : undefined;
-    }
-
     // Fly to the extent of a layer; with stayIfInView, only if the user is not already looking
-    // at it. The extent comes from the tileset's TileJSON, which mapbox-gl has already loaded
+    // at it. The extent comes from the tileset's TileJSON, which MapLibre has already loaded
     // into the source.
     zoomToLayer = (layer, { stayIfInView = false } = {}) => {
         const source = map.getSource(layer.source);
@@ -168,8 +198,8 @@ class Map extends React.Component {
         const left = this.panelCoversMap() ? 0 : this.panelRight();
         const bearing = map.getBearing();
         const camera =
-            this.cameraForExtent(source.bounds, { bearing, padding: { top: 40, bottom: 60, right: 40, left: left + 40 } }) ||
-            this.cameraForExtent(source.bounds, { bearing });
+            map.cameraForBounds(source.bounds, { bearing, padding: { top: 40, bottom: 60, right: 40, left: left + 40 } }) ||
+            map.cameraForBounds(source.bounds, { bearing });
         if (!camera) return;
 
         map.flyTo({
