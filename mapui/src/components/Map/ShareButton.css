@@ -1,0 +1,60 @@
+/* Minimal, clearly named mount for the share action. Layout/CSS work owns its final placement;
+   these rules only keep the button readable over the map next to the existing top bar. */
+.shareButtonMount {
+    position: absolute;
+    top: 12px;
+    right: 64px;
+    z-index: var(--z-floating-ui, 25);
+}
+
+.shareButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 13px;
+    color: #f4f4f5;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    background: rgba(24, 24, 27, 0.86);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.shareButton:hover:not(:disabled) {
+    background: rgba(39, 39, 42, 0.94);
+}
+
+.shareButton:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.shareButton:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+}
+
+.shareButton-compact {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+}
+
+@media (max-width: 767px) {
+    .shareButtonMount {
+        top: calc(62px + env(safe-area-inset-top, 0px));
+        right: 64px;
+    }
+
+    .shareButton {
+        min-height: 44px;
+    }
+}
