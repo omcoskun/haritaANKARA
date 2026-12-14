@@ -1,6 +1,6 @@
 /* "Geçmiş ve bugün" swipe comparison.
    The wrapper itself is not a stacking context, so each part uses the app's shared scale:
-   map < compare overlay < divider < floating UI < sheet/panel < dialogs/toasts.
+   map 0 < compare overlay 1 < divider 2 < floating chips 10 < panel/sheet 20 < dialogs 40.
    The wrapper ignores pointer events; only the divider handle, the retry icon in the label and
    the exit button take them. */
 
@@ -21,7 +21,7 @@
     right: 0;
     bottom: 0;
     left: 0;
-    z-index: var(--z-compare-overlay, 10);
+    z-index: var(--z-compare-overlay);
     pointer-events: none;
     background: transparent;
 }
@@ -48,7 +48,7 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    z-index: var(--z-compare-divider, 20);
+    z-index: var(--z-compare-divider);
     width: 2px;
     margin-left: -1px;
     background: rgba(255, 255, 255, 0.92);
@@ -58,19 +58,19 @@
 
 .compareHandle {
     position: absolute;
-    top: 50%;
-    z-index: var(--z-compare-divider, 20);
+    top: calc(var(--app-top-inset, 0px) + env(safe-area-inset-top, 0px) + var(--layout-handle-center-y, 50%) - 22px);
+    z-index: var(--z-compare-divider);
     display: flex;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
-    margin: -22px 0 0 -22px;
-    color: #f4f4f5;
+    margin: 0 0 0 -22px;
+    color: var(--text-primary);
     background: rgba(24, 24, 27, 0.88);
     border: 2px solid rgba(255, 255, 255, 0.92);
     border-radius: 50%;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--shadow-handle);
     cursor: ew-resize;
     pointer-events: auto;
     touch-action: none;
@@ -83,7 +83,7 @@
 }
 
 .compareHandle:focus-visible {
-    outline: 3px solid #60a5fa;
+    outline: 3px solid var(--focus-ring-color);
     outline-offset: 2px;
 }
 
@@ -91,32 +91,41 @@
     cursor: ew-resize;
 }
 
-/* Layer names. Pills are centred over their own half and clipped with an ellipsis; a side that
-   gets narrower than 15% hides its pill entirely (see labelVisibility). */
+/* Layer names. Left label starts at the visible map's left edge (right of the side panel when
+   open), right label ends at the visible map's right edge (left of the controls); both sit
+   just below the top bar and are clipped with an ellipsis at half the remaining width. */
 
 .compareLabel {
     position: absolute;
-    /* Below the top toolbar (search + Hikâyeler). */
-    top: 64px;
-    z-index: var(--z-floating-ui, 25);
+    top: calc(var(--app-top-inset, 0px) + env(safe-area-inset-top, 0px) + var(--layout-compare-label-top-offset, 64px));
+    z-index: var(--z-floating);
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
     min-width: 0;
-    max-width: calc(50% - 20px);
-    padding: 4px 10px;
-    color: #f4f4f5;
-    font-size: 12px;
+    max-width: var(--layout-compare-label-max-width, calc(50% - 20px));
+    padding: 3px var(--space-4);
+    color: var(--text-primary);
+    font-size: var(--font-md);
     font-weight: 600;
     line-height: 1.4;
     white-space: nowrap;
-    background: rgba(24, 24, 27, 0.8);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    border-radius: 999px;
+    background: var(--surface-panel);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+    border-radius: var(--radius-pill);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
-    transform: translateX(-50%);
     pointer-events: none;
+}
+
+.compareLabelHistory {
+    left: var(--layout-compare-label-left, 12px);
+}
+
+.compareLabelToday {
+    right: var(--layout-compare-label-right, 12px);
+    left: auto;
+    color: #dbeafe;
 }
 
 .compareLabelText {
@@ -128,11 +137,7 @@
 .compareLabelNote {
     flex: none;
     color: #fca5a5;
-    font-size: 11px;
-}
-
-.compareLabelToday {
-    color: #dbeafe;
+    font-size: var(--font-sm);
 }
 
 .compareRetryIcon {
@@ -140,58 +145,75 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     padding: 0;
-    color: #fef2f2;
-    background: rgba(220, 38, 38, 0.65);
-    border: 1px solid #f87171;
+    color: var(--text-danger-strong);
+    background: var(--danger-bg-strong);
+    border: 1px solid var(--border-danger);
     border-radius: 50%;
     cursor: pointer;
     pointer-events: auto;
 }
 
 .compareRetryIcon:hover {
-    background: rgba(220, 38, 38, 0.9);
+    background: var(--danger-bg-hover);
 }
 
 .compareRetryIcon:focus-visible {
-    outline: 2px solid #60a5fa;
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
+/* Desktop only: the exit button lives in the top bar next to the search box. On the sheet
+   layout the sheet's "Karşılaştır" button toggles to "Karşılaştırmayı kapat" instead. */
 .compareExit {
     position: absolute;
-    bottom: 60px;
-    left: 50%;
-    z-index: var(--z-floating-ui, 25);
+    top: calc(var(--app-top-inset, 0px) + env(safe-area-inset-top, 0px) + var(--layout-top-row-offset, 12px));
+    left: var(--layout-compare-exit-left, 0px);
+    z-index: var(--z-floating);
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0 16px;
-    color: #f4f4f5;
+    justify-content: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    width: var(--layout-compare-exit-width, 184px);
+    height: var(--layout-top-row-height, 44px);
+    padding: 0 var(--space-4);
+    color: var(--text-primary);
     font: inherit;
-    font-size: 13px;
+    font-size: var(--font-base);
     font-weight: 600;
+    white-space: nowrap;
     background: rgba(24, 24, 27, 0.84);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 999px;
+    -webkit-backdrop-filter: var(--blur-md);
+    backdrop-filter: var(--blur-md);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-    transform: translateX(-50%);
     cursor: pointer;
     pointer-events: auto;
 }
 
 .compareExit:hover {
-    background: rgba(24, 24, 27, 0.96);
+    background: var(--surface-3);
+}
+
+.mapApp.is-sheetLayout .compareExit {
+    display: none;
+}
+
+/* A full-height sheet leaves only a sliver of map; keep the labels and handle out of the way
+   until the sheet is collapsed again (the sheet header's "Karşılaştırmayı kapat" stays usable). */
+.mapApp.is-sheetFull .compareLabel,
+.mapApp.is-sheetFull .compareHandle,
+.mapApp.is-sheetFull .compareLine {
+    display: none;
 }
 
 .compareExit:focus-visible,
 .compareHandle:focus-visible {
-    outline: 2px solid #60a5fa;
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
@@ -207,50 +229,20 @@
     border: 0;
 }
 
-/* "Karşılaştır" action in a layer row (LayerItem). The panel uses compact 32 px buttons
-   elsewhere, so this one follows that size. */
+/* "Karşılaştır" action in a layer row (LayerItem). */
 .layerCompareButton {
     flex: none;
-    min-height: 32px;
-    padding: 0 8px;
-    font-size: 11px;
+    min-height: var(--control-size-fine);
+    padding: 0 var(--space-3);
+    font-size: var(--font-sm);
     font-weight: 600;
     border: 1px solid rgba(147, 197, 253, 0.45);
-    border-radius: 7px;
+    border-radius: var(--radius-xs);
 }
 
 .layerCompareButton:disabled {
-    opacity: 0.45;
+    opacity: 0.55;
     cursor: not-allowed;
-}
-
-@media (min-width: 768px) and (max-width: 1200px) {
-    /* The full attribution is wider here; stack the exit button above the timeline toggle. */
-    .compareExit {
-        bottom: 92px;
-    }
-}
-
-@media (max-width: 767px) {
-    .compareLabel {
-        top: 112px;
-        max-width: calc(50% - 16px);
-        padding: 3px 8px;
-        font-size: 11px;
-    }
-
-    /* Above the collapsed sheet, the credits and the timeline toggle. */
-    .compareExit {
-        bottom: calc(var(--sheet-height, 156px) + 130px);
-        padding: 0 10px;
-        font-size: 12px;
-        white-space: nowrap;
-    }
-
-    /* While the sheet is open its own Karşılaştır toggle stays reachable in the header. */
-    .mapApp:has(.mobileSheet:not(.mobileSheet-collapsed)) .compareExit {
-        display: none;
-    }
 }
 
 /* Motion is not part of this feature; the rule documents that and keeps it that way if a

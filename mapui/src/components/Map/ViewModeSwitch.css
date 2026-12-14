@@ -8,57 +8,58 @@
     width: 100%;
     box-sizing: border-box;
     padding: 3px;
-    background: rgba(24, 24, 27, 0.8);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    border-radius: 10px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    background: var(--surface-panel);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-chip);
 }
 
 .viewModeSwitchButton {
     min-width: 0;
     min-height: 36px;
-    padding: 0 8px;
-    color: #d4d4d8;
+    padding: 0 var(--space-3);
+    color: var(--text-secondary);
     font: inherit;
-    font-size: 12px;
+    font-size: var(--font-md);
     font-weight: 600;
     white-space: nowrap;
     background: transparent;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
 }
 
 .viewModeSwitchButton:hover:not(:disabled) {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-strong);
+    background: var(--surface-raised);
 }
 
 .viewModeSwitchButton[aria-pressed='true'] {
-    color: #fff;
-    background: #2563eb;
+    color: var(--text-strong);
+    background: var(--accent);
 }
 
 .viewModeSwitchButton:disabled {
-    opacity: 0.45;
+    color: var(--text-disabled);
+    border: 1px dashed var(--border-strong);
+    opacity: 0.6;
     cursor: not-allowed;
 }
 
 .viewModeSwitchButton:focus-visible {
-    outline: 2px solid #60a5fa;
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
-@media (max-width: 767px) {
-    .viewModeSwitchButton {
-        min-height: 44px;
-        font-size: 12px;
-    }
+.mapApp.is-sheetLayout .viewModeSwitchButton {
+    min-height: var(--touch-target);
+    font-size: var(--font-md);
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .viewModeSwitch {
-        transition: none;
+@media (pointer: coarse) {
+    .viewModeSwitchButton {
+        min-height: var(--touch-target);
+        font-size: var(--font-md);
     }
 }

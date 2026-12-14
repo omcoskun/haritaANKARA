@@ -2,18 +2,35 @@
 // without a browser; the components only apply the results.
 //
 // Breakpoints (documented so the layout choice stays predictable):
-// - width < 768px: the side panel becomes a bottom sheet (phones and narrow portrait tablets).
-// - width >= 768px: the desktop side panel is kept, including landscape tablets.
-// A portrait tablet wider than 768px (e.g. 820x1180) still gets the side panel: there is room
-// for it, and the sheet costs more vertical map space on a tall screen.
+// - width < 768px: phones use the bottom sheet.
+// - width >= 768px: the side panel on landscape screens (including tablets such as 1024x768)
+//   and desktop; the desktop panel leaves 712px of map at 1024px wide.
+// - portrait tablets below 1024px (e.g. 768x1024, 820x1180) also use the bottom sheet:
+//   at 768 portrait the side panel would leave only 456px of map and squeeze the search bar
+//   and compare labels against the top-right controls.
+// At 1024x768 landscape the panel leaves 712px of map (>= 360px), so the panel is kept.
+// The layout choice lives in utils/layoutRects.js; this function is its single source.
 
 export const MOBILE_BREAKPOINT = 768;
+export const TABLET_PORTRAIT_MAX_WIDTH = 1024;
+
+export function isSheetViewport(width, height) {
+    const numericWidth = Number(width);
+    if (!Number.isFinite(numericWidth) || numericWidth < MOBILE_BREAKPOINT) return true;
+    const numericHeight = Number(height);
+    if (!Number.isFinite(numericHeight)) return false;
+    return numericWidth < TABLET_PORTRAIT_MAX_WIDTH && numericHeight > numericWidth;
+}
 
 export const SHEET_STATES = ['collapsed', 'half', 'full'];
 
 // Share of the visible map height each open state takes. "half" is 45%, "full" at most 88%.
 export const SHEET_HALF_FRACTION = 0.45;
 export const SHEET_FULL_FRACTION = 0.88;
+// On short screens the full sheet leaves at least this strip of map at the top so the search
+// bar and the logo/credits can stay on screen without overlapping each other.
+export const SHEET_SHORT_MAX_HEIGHT = 700;
+export const SHEET_FULL_TOP_RESERVE = 110;
 
 // The sheet's header holds the handle, the active layer name, its opacity and the two buttons.
 // It is measured in the browser; this is only the fallback for the first render.
@@ -57,7 +74,7 @@ export function readViewport(win) {
     const viewport = target.visualViewport;
     const width = Math.round((viewport && viewport.width) || target.innerWidth || 0);
     const height = Math.round((viewport && viewport.height) || target.innerHeight || 0);
-    return { width, height, isMobile: isMobileViewport(width) };
+    return { width, height, isMobile: isSheetViewport(width, height) };
 }
 
 // Calls back when the width or the visible height changes: window resizes, orientation changes
@@ -96,7 +113,10 @@ export function sheetHeights(viewportHeight, headerHeight = DEFAULT_HEADER_HEIGH
     const measured = Number(headerHeight) || DEFAULT_HEADER_HEIGHT;
     const collapsed = height > 0 ? clamp(measured, 0, height) : Math.max(0, measured);
     const half = Math.max(collapsed, Math.round(height * SHEET_HALF_FRACTION));
-    const full = Math.max(half, Math.round(height * SHEET_FULL_FRACTION));
+    let full = Math.max(half, Math.round(height * SHEET_FULL_FRACTION));
+    if (height > 0 && height < SHEET_SHORT_MAX_HEIGHT) {
+        full = Math.max(half, Math.min(full, height - SHEET_FULL_TOP_RESERVE));
+    }
     return { collapsed, half, full };
 }
 

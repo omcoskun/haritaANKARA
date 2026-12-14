@@ -65,10 +65,13 @@ import {
 } from '../../utils/viewState';
 import { resolveEscapeAction } from '../../utils/escapePriority';
 import {
+    DEFAULT_HEADER_HEIGHT,
+    isSheetViewport,
     readViewport,
     sheetMapPadding,
     subscribeViewport
 } from '../../utils/viewport';
+import { computeLayout } from '../../utils/layoutRects';
 import { TURKISH_MAP_LOCALE } from '../../utils/maplibreLocale';
 import {
     KIZILAY_1934_EXAMPLE,
@@ -126,8 +129,6 @@ const mapboxLogo = {
     }
 };
 
-// Below this width the side panel would cover most of the map, so it starts closed.
-const NARROW_SCREEN = 768;
 const SHEET_STATES = ['collapsed', 'half', 'full'];
 
 class Map extends React.Component {
@@ -156,9 +157,16 @@ class Map extends React.Component {
         this.toastCounter = 0;
         // Room the mobile sheet takes at the bottom of the map, in pixels (see setMapPadding).
         this.sheetPaddingPx = 0;
+        this.coarsePointer = false;
+        try {
+            this.coarsePointer = typeof window.matchMedia === 'function'
+                && window.matchMedia('(pointer: coarse)').matches;
+        } catch (error) {
+            this.coarsePointer = false;
+        }
         this.state = {
             mapLoaded: false,
-            panelOpen: window.innerWidth >= NARROW_SCREEN,
+            panelOpen: !isSheetViewport(viewport.width, viewport.height),
             aboutOpen: false,
             // Shared app state used by parallel feature work.
             // openLayers is ordered from the bottom layer to the top layer.
@@ -171,6 +179,10 @@ class Map extends React.Component {
             activeCategory: null,
             labelsVisible: false,
             sheetState: 'collapsed',
+            sheetHeaderHeight: DEFAULT_HEADER_HEIGHT,
+            timelineOpen: false,
+            timelinePanelHeight: 0,
+            controlsMenuOpen: false,
             // A first visit sees the intro card; a shared link opens straight into the map.
             welcomeOpen: shouldShowWelcome({ seen: readWelcomeSeen(), hash: window.location.hash }),
             viewport,
@@ -205,10 +217,12 @@ class Map extends React.Component {
             container: this.appContainer,
             labelsVisible: this.state.labelsVisible,
             onLabelsToggle: this.setLabelsVisible,
-            onGeolocationMessage: this.showToast
+            onGeolocationMessage: this.showToast,
+            onMenuOpenChange: this.setControlsMenuOpen
         });
         map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
         map.addControl(mapboxLogo, 'bottom-left');
+        this.syncControlsLayout(this.getLayout());
 
         // The bottom sheet and the panel follow the visible size: address bar, rotation, resize.
         this.stopViewportWatch = subscribeViewport(window, viewport => {
@@ -219,6 +233,7 @@ class Map extends React.Component {
         // The bottom sheet mounts before the map (children first), so its height is published
         // again now that the app container ref exists.
         this.handleSheetVisibleHeight(this.sheetPaddingPx);
+        this.syncMapPadding();
 
         // On a narrow screen MapLibre shows the credits open until the map is first moved,
         // and there they cover the Mapbox logo. Fold them behind the (i) button from the
@@ -267,9 +282,62 @@ class Map extends React.Component {
         if (prevState.labelsVisible !== this.state.labelsVisible && this.mapControls) {
             this.mapControls.setLabelsVisible(this.state.labelsVisible);
         }
-        // Crossing the layout breakpoint: desktop gets the side panel, a phone the sheet.
-        if (prevState.viewport.isMobile !== this.state.viewport.isMobile) {
-            this.setPanelOpen(!this.state.viewport.isMobile);
+        // Crossing the layout breakpoint: panel layout gets the side panel, sheet layout the sheet.
+        const wasSheet = isSheetViewport(prevState.viewport.width, prevState.viewport.height);
+        const isSheet = isSheetViewport(this.state.viewport.width, this.state.viewport.height);
+        if (wasSheet !== isSheet) {
+            this.setPanelOpen(!isSheet);
+        }
+        this.syncControlsLayout(this.getLayout());
+    }
+
+    // The preview site can reserve a top-centre pill through --app-top-inset. Reading it here
+    // keeps the geometry snapshot (and the control collapse decision) in step with the CSS.
+    readTopInset = () => {
+        if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') return 0;
+        const element = this.appContainer || (document && (document.body || document.documentElement));
+        if (!element) return 0;
+        try {
+            const raw = window.getComputedStyle(element).getPropertyValue('--app-top-inset');
+            const value = parseFloat(raw);
+            return Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
+        } catch (error) {
+            return 0;
+        }
+    }
+
+    // One geometry snapshot for the chrome (see utils/layoutRects.js). Map.jsx publishes its
+    // CSS variables on .mapApp and keeps the controls' collapsed/hidden state in sync.
+    getLayout = (state = this.state) => {
+        const { viewport } = state;
+        const sheetMode = isSheetViewport(viewport.width, viewport.height);
+        const welcomeVisible = state.welcomeOpen
+            && state.viewMode !== 'swipe'
+            && (!sheetMode || state.sheetState === 'collapsed');
+        return computeLayout({
+            width: viewport.width,
+            height: viewport.height,
+            topInset: this.readTopInset(),
+            touch: this.coarsePointer,
+            panelOpen: state.panelOpen,
+            sheetState: state.sheetState,
+            sheetHeaderHeight: state.sheetHeaderHeight,
+            timelineOpen: state.timelineOpen,
+            timelinePanelHeight: state.timelineOpen ? state.timelinePanelHeight : 0,
+            welcomeOpen: welcomeVisible,
+            compareActive: state.viewMode === 'swipe',
+            comparePosition: state.compare.position,
+            labelsVisible: state.labelsVisible
+        });
+    }
+
+    syncControlsLayout = (layout) => {
+        if (!this.mapControls) return;
+        if (typeof this.mapControls.setCollapsed === 'function') {
+            this.mapControls.setCollapsed(layout.controlsCollapsed);
+        }
+        if (typeof this.mapControls.setHidden === 'function') {
+            this.mapControls.setHidden(layout.controlsHidden);
         }
     }
 
@@ -783,6 +851,27 @@ class Map extends React.Component {
         this.setState(state => state.welcomeOpen === next ? null : { welcomeOpen: next });
     }
 
+    setTimelineOpen = (open) => {
+        const next = Boolean(open);
+        this.setState(state => state.timelineOpen === next ? null : { timelineOpen: next });
+    }
+
+    setTimelinePanelHeight = (height) => {
+        const next = Math.max(0, Math.round(Number(height) || 0));
+        this.setState(state => state.timelinePanelHeight === next ? null : { timelinePanelHeight: next });
+    }
+
+    setControlsMenuOpen = (open) => {
+        const next = Boolean(open);
+        this.setState(state => state.controlsMenuOpen === next ? null : { controlsMenuOpen: next });
+    }
+
+    handleSheetHeaderHeight = (height) => {
+        const next = Math.max(0, Math.round(Number(height) || 0));
+        if (next <= 0) return;
+        this.setState(state => state.sheetHeaderHeight === next ? null : { sheetHeaderHeight: next });
+    }
+
     isCompareHandleFocused = () => {
         if (typeof document === 'undefined' || !document.activeElement) return false;
         const active = document.activeElement;
@@ -797,15 +886,21 @@ class Map extends React.Component {
         const searchListboxOpen = Boolean(this.searchBox && this.searchBox.hasOpenListbox && this.searchBox.hasOpenListbox());
         const action = resolveEscapeAction({
             dialogOpen,
+            controlsMenuOpen: this.state.controlsMenuOpen,
             searchListboxOpen,
             welcomeVisible: this.isWelcomeVisible(),
             viewMode: this.state.viewMode,
             compareHandleFocused: this.isCompareHandleFocused(),
-            isMobile: this.state.viewport.isMobile,
+            isMobile: isSheetViewport(this.state.viewport.width, this.state.viewport.height),
             sheetState: this.state.sheetState,
             panelOpen: this.state.panelOpen
         });
         switch (action) {
+            case 'closeControlsMenu':
+                event.preventDefault();
+                if (this.mapControls && this.mapControls.closeMenu) this.mapControls.closeMenu();
+                this.setControlsMenuOpen(false);
+                break;
             case 'closeSearch':
                 event.preventDefault();
                 if (this.searchBox && this.searchBox.handleEscape) this.searchBox.handleEscape();
@@ -831,10 +926,13 @@ class Map extends React.Component {
         }
     }
 
-    // The intro card is only in the way while the sheet is closed on a phone and never in swipe.
-    isWelcomeVisible = () => this.state.welcomeOpen
-        && this.state.viewMode !== 'swipe'
-        && (!this.state.viewport.isMobile || this.state.sheetState === 'collapsed');
+    // The intro card is only in the way while the sheet is closed and never in swipe.
+    isWelcomeVisible = () => {
+        const sheetMode = isSheetViewport(this.state.viewport.width, this.state.viewport.height);
+        return this.state.welcomeOpen
+            && this.state.viewMode !== 'swipe'
+            && (!sheetMode || this.state.sheetState === 'collapsed');
+    }
 
     // Geolocation errors and other notices: a small toast that hides itself after a few seconds.
     showToast = (message) => {
@@ -859,12 +957,10 @@ class Map extends React.Component {
     }
 
     // The bottom sheet reports its height; the map keeps that strip free so zoom-to-layer and
-    // flyTo centre their result above the sheet instead of behind it.
+    // flyTo centre their result above the sheet instead of behind it. The CSS custom property
+    // --sheet-height itself comes from the layout snapshot (getLayout).
     handleSheetVisibleHeight = (height) => {
         const visible = Math.max(0, Math.round(Number(height) || 0));
-        if (this.appContainer) {
-            this.appContainer.style.setProperty('--sheet-height', `${visible}px`);
-        }
         if (visible === this.sheetPaddingPx) return;
         this.sheetPaddingPx = visible;
         this.syncMapPadding();
@@ -1025,11 +1121,20 @@ class Map extends React.Component {
             toast
         } = this.state;
         const topVisibleLayerId = this.getTopVisibleLayerId();
-        const isMobile = viewport.isMobile;
+        const layout = this.getLayout();
+        const isMobile = layout.mode === 'sheet';
         const panelVisible = panelOpen && !isMobile;
+        const appClassName = [
+            'mapApp',
+            isMobile ? 'is-sheetLayout' : 'is-panelLayout',
+            isMobile && sheetState !== 'collapsed' ? 'is-sheetOpen' : '',
+            isMobile && sheetState === 'full' ? 'is-sheetFull' : '',
+            layout.controlsCollapsed ? 'is-controlsCollapsed' : '',
+            viewport.height < 700 ? 'is-shortLayout' : ''
+        ].filter(Boolean).join(' ');
 
         return (
-            <div className="mapApp" ref={this.setAppContainer}>
+            <div className={appClassName} style={layout.cssVars} ref={this.setAppContainer}>
                 <aside id="mapSidePanel" className={`sidePanel${panelOpen ? '' : ' closed'}${isMobile ? ' isMobileHidden' : ''}`} aria-label="Katmanlar">
                     <header className="sidePanel-header">
                         <div>
@@ -1155,6 +1260,7 @@ class Map extends React.Component {
                         onFlatView={this.showFlatView}
                         onHomeView={this.showHomeView}
                         onVisibleHeightChange={this.handleSheetVisibleHeight}
+                        onHeaderHeightChange={this.handleSheetHeaderHeight}
                         registerLayerToggle={this.registerLayerToggle} />
                 )}
                 <WelcomePanel
@@ -1170,8 +1276,12 @@ class Map extends React.Component {
                     viewMode={this.state.viewMode}
                     openLayers={openLayers}
                     layerStatuses={layerStatuses}
+                    open={this.state.timelineOpen}
+                    hidden={!layout.timelineVisible}
                     getView={this.getView}
                     getKnownBounds={this.getKnownBounds}
+                    onOpenChange={this.setTimelineOpen}
+                    onPanelHeightChange={this.setTimelinePanelHeight}
                     onEnableLayer={this.enableLayer}
                     onDisableLayer={this.disableLayer}
                     onSetActiveYear={this.setActiveYear}

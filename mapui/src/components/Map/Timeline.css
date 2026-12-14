@@ -1,17 +1,20 @@
 .timelineRoot {
     position: absolute;
-    left: 50%;
-    bottom: 12px;
-    z-index: var(--z-floating-ui, 25);
+    left: var(--layout-timeline-left, 0px);
+    bottom: var(--layout-timeline-bottom, 44px);
+    z-index: var(--z-floating);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
-    width: min(760px, calc(100% - 24px));
-    color: #f4f4f5;
-    font-size: 13px;
-    transform: translateX(-50%);
+    gap: var(--space-3);
+    width: var(--layout-timeline-width, min(760px, calc(100% - 24px)));
+    color: var(--text-primary);
+    font-size: var(--font-base);
     pointer-events: none;
+}
+
+.timelineRoot.isHidden {
+    display: none;
 }
 
 .timelineRoot > * {
@@ -21,41 +24,49 @@
 .timelineToggle {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 7px;
-    min-height: 40px;
-    padding: 0 14px;
-    color: #f4f4f5;
+    box-sizing: border-box;
+    min-width: var(--layout-timeline-toggle-width, 160px);
+    min-height: var(--layout-timeline-toggle-height, 40px);
+    height: var(--layout-timeline-toggle-height, 40px);
+    padding: 0 var(--space-6);
+    color: var(--text-primary);
     font: inherit;
-    font-size: 13px;
+    font-size: var(--font-base);
     font-weight: 600;
-    background: rgba(24, 24, 27, 0.86);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 999px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    white-space: nowrap;
+    background: var(--surface-1);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-chip);
     cursor: pointer;
 }
 
 .timelineToggle:hover {
-    background: rgba(24, 24, 27, 0.95);
+    background: var(--surface-3);
 }
 
 .timelineToggle.isOpen {
-    border-color: rgba(96, 165, 250, 0.55);
+    border-color: var(--border-accent);
 }
 
 .timelinePanel {
-    width: 100%;
-    max-height: min(46vh, 360px);
-    padding: 10px 12px 12px;
+    align-self: flex-start;
+    box-sizing: border-box;
+    width: var(--layout-timeline-panel-width, 100%);
+    max-height: var(--layout-timeline-max-height, min(46vh, 360px));
+    padding: var(--space-4) var(--space-5) var(--space-5);
+    overflow-x: hidden;
     overflow-y: auto;
-    background: rgba(24, 24, 27, 0.9);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    background: var(--surface-2);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-panel);
 }
 
 .timelineHeader {
@@ -63,57 +74,57 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 8px;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
 }
 
 .timelineCategories {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--space-2);
 }
 
 .timelineCategory {
-    min-height: 32px;
-    padding: 0 10px;
-    color: #d4d4d8;
+    min-height: var(--control-size-fine);
+    padding: 0 var(--space-4);
+    color: var(--text-secondary);
     font: inherit;
-    font-size: 12px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 999px;
+    font-size: var(--font-md);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
     cursor: pointer;
 }
 
 .timelineCategory:hover {
-    background: rgba(255, 255, 255, 0.14);
+    background: var(--surface-subtle-hover);
 }
 
 .timelineCategory.isActive {
-    color: #fff;
-    background: rgba(37, 99, 235, 0.6);
-    border-color: #60a5fa;
+    color: var(--text-strong);
+    background: var(--accent-soft);
+    border-color: var(--focus-ring-color);
 }
 
 .timelineNav {
     display: flex;
-    gap: 6px;
+    gap: var(--space-2);
 }
 
 .timelineNavButton {
-    min-height: 32px;
+    min-height: var(--control-size-fine);
     padding: 0 9px;
-    color: #e4e4e7;
+    color: var(--text-secondary);
     font: inherit;
-    font-size: 12px;
+    font-size: var(--font-md);
     background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
     cursor: pointer;
 }
 
 .timelineNavButton:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--surface-subtle-hover);
 }
 
 .timelineNavButton:disabled {
@@ -123,8 +134,8 @@
 
 .timelineYears {
     display: flex;
-    gap: 6px;
-    padding: 2px 2px 8px;
+    gap: var(--space-2);
+    padding: 2px 2px var(--space-3);
     overflow-x: auto;
     scroll-snap-type: x proximity;
     -webkit-overflow-scrolling: touch;
@@ -139,28 +150,28 @@
     justify-content: center;
     gap: 5px;
     min-width: 62px;
-    min-height: 44px;
-    padding: 0 12px;
-    color: #e4e4e7;
+    min-height: var(--touch-target);
+    padding: 0 var(--space-5);
+    color: var(--text-secondary);
     font: inherit;
-    font-size: 13px;
+    font-size: var(--font-base);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
     scroll-snap-align: center;
     cursor: pointer;
 }
 
 .timelineYear:hover {
-    background: rgba(255, 255, 255, 0.13);
+    background: var(--surface-subtle-hover);
 }
 
 .timelineYear.isActive {
-    color: #fff;
+    color: var(--text-strong);
     background: rgba(37, 99, 235, 0.7);
-    border-color: #93c5fd;
+    border-color: var(--text-accent);
     box-shadow: 0 0 0 1px rgba(147, 197, 253, 0.4);
 }
 
@@ -172,62 +183,62 @@
     height: 16px;
     padding: 0 3px;
     color: #dbeafe;
-    font-size: 10px;
-    background: rgba(255, 255, 255, 0.18);
-    border-radius: 999px;
+    font-size: var(--font-xs);
+    background: var(--surface-raised-hover);
+    border-radius: var(--radius-pill);
 }
 
 .timelineToday {
-    color: #bbf7d0;
+    color: var(--text-success);
     border-color: rgba(134, 239, 172, 0.35);
 }
 
 .timelineToday.isActive {
     color: #052e16;
-    background: #86efac;
-    border-color: #86efac;
+    background: var(--success);
+    border-color: var(--success);
 }
 
 .timelineDetail {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
 }
 
 .timelineChooser {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
 }
 
 .timelineChooserLabel {
-    color: #a1a1aa;
-    font-size: 11px;
+    color: var(--text-muted);
+    font-size: var(--font-sm);
 }
 
 .timelineChooserButton {
-    min-height: 32px;
-    padding: 0 10px;
-    color: #e4e4e7;
+    min-height: var(--control-size-fine);
+    padding: 0 var(--space-4);
+    color: var(--text-secondary);
     font: inherit;
-    font-size: 12px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 999px;
+    font-size: var(--font-md);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
     cursor: pointer;
 }
 
 .timelineChooserButton.isActive {
-    color: #fff;
+    color: var(--text-strong);
     background: rgba(37, 99, 235, 0.55);
-    border-color: #60a5fa;
+    border-color: var(--focus-ring-color);
 }
 
 .timelineHint {
     margin: 0;
-    color: #a1a1aa;
-    font-size: 11px;
+    color: var(--text-muted);
+    font-size: var(--font-sm);
     line-height: 1.4;
 }
 
@@ -236,30 +247,30 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 8px 10px;
-    background: rgba(120, 53, 15, 0.35);
-    border: 1px solid rgba(251, 191, 36, 0.35);
-    border-radius: 8px;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--warning-bg);
+    border: 1px solid var(--border-warning);
+    border-radius: var(--radius-sm);
 }
 
 .timelineNotice p {
     margin: 0;
-    color: #fde68a;
-    font-size: 12px;
+    color: var(--text-warning-strong);
+    font-size: var(--font-md);
     line-height: 1.4;
 }
 
 .timelineActionButton {
     min-height: 36px;
-    padding: 0 12px;
+    padding: 0 var(--space-5);
     color: #1c1917;
     font: inherit;
-    font-size: 12px;
+    font-size: var(--font-md);
     font-weight: 600;
-    background: #fde68a;
+    background: var(--text-warning-strong);
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
 }
 
@@ -269,73 +280,43 @@
 
 .timelinePlanNote {
     margin: 0;
-    padding: 7px 10px;
-    color: #fcd34d;
-    font-size: 11px;
+    padding: 7px var(--space-4);
+    color: var(--text-warning);
+    font-size: var(--font-sm);
     line-height: 1.45;
-    background: rgba(113, 63, 18, 0.3);
-    border-left: 3px solid #f59e0b;
-    border-radius: 4px;
+    background: var(--warning-note-bg);
+    border-left: 3px solid var(--warning-border);
+    border-radius: var(--radius-xs);
 }
 
 .timelineError {
     margin: 0;
-    color: #fecaca;
-    font-size: 11px;
+    color: var(--text-danger);
+    font-size: var(--font-sm);
     line-height: 1.4;
 }
 
 .timelinePanel button:focus-visible,
 .timelineToggle:focus-visible {
-    outline: 2px solid #60a5fa;
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
-@media (min-width: 768px) and (max-width: 1200px) {
-    /* The full-width attribution reaches the centre here; keep the toggle above it. */
-    .timelineRoot {
-        bottom: 44px;
-    }
+/* Touch layout: 44px targets and horizontally scrollable years. */
+.mapApp.is-sheetLayout .timelineCategory,
+.mapApp.is-sheetLayout .timelineNavButton,
+.mapApp.is-sheetLayout .timelineChooserButton,
+.mapApp.is-sheetLayout .timelineActionButton {
+    min-height: var(--touch-target);
 }
 
-@media (max-width: 767px) {
-    /* The mobile layer sheet takes the bottom strip; keep the timeline toggle clear of the sheet,
-       the Mapbox logo and the credits (the attribution can wrap to three lines on 320px). */
-    .timelineRoot {
-        bottom: calc(var(--sheet-height, 156px) + 82px);
-    }
-
-    /* A fully opened sheet covers almost the whole map; the timeline is reachable after collapsing. */
-    .mapApp:has(.mobileSheet-full) .timelineRoot {
-        display: none;
-    }
+.mapApp.is-sheetLayout .timelinePanel {
+    padding: var(--space-3) var(--space-3) var(--space-4);
 }
 
-@media (max-width: 640px) {
-    .timelineRoot {
-        bottom: calc(var(--sheet-height, 156px) + 82px);
-        width: calc(100% - 16px);
-    }
-
-    .timelinePanel {
-        max-height: 50vh;
-        padding: 8px 8px 10px;
-    }
-
-    .timelineYear {
-        min-width: 64px;
-        min-height: 44px;
-    }
-
-    .timelineCategory,
-    .timelineNavButton,
-    .timelineChooserButton {
-        min-height: 44px;
-    }
-
-    .timelineActionButton {
-        min-height: 44px;
-    }
+.mapApp.is-sheetLayout .timelineYear {
+    min-width: 64px;
+    min-height: var(--touch-target);
 }
 
 @media (prefers-reduced-motion: reduce) {

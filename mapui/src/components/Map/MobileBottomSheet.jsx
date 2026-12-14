@@ -48,6 +48,7 @@ class MobileBottomSheet extends React.Component {
         this.suppressClick = false;
         // Last height sent to the map, so the same value is not published twice.
         this.lastReportedHeight = null;
+        this.lastReportedHeaderHeight = null;
         this.state = { dragging: false };
     }
 
@@ -79,7 +80,13 @@ class MobileBottomSheet extends React.Component {
 
     measureHeader = () => {
         const height = this.header ? this.header.offsetHeight : 0;
-        if (height > 0) this.headerHeight = height;
+        if (height > 0) {
+            this.headerHeight = height;
+            if (this.props.onHeaderHeightChange && height !== this.lastReportedHeaderHeight) {
+                this.lastReportedHeaderHeight = height;
+                this.props.onHeaderHeightChange(height);
+            }
+        }
     }
 
     // The sheet is laid out at its tallest height and moved down with a transform; only the
@@ -311,9 +318,14 @@ class MobileBottomSheet extends React.Component {
         const controllable = Boolean(activeLayer) && canControlLayer(status);
         const value = activeLayer && opacity[activeLayer.id] !== undefined ? opacity[activeLayer.id] : 100;
         const compareActive = this.props.viewMode === 'swipe';
+        const compareDisabled = !compareActive && (!activeLayer || !controllable);
         const compareDisabledReason = activeLayer && !controllable
             ? COMPARE_ERROR_REASON
             : (!activeLayer ? 'Önce bir katman açın' : null);
+        const compareLabel = compareActive ? 'Karşılaştırmayı kapat' : 'Karşılaştır';
+        const compareTitle = compareActive
+            ? 'Karşılaştırmayı kapat'
+            : (compareDisabledReason || 'Tarihî görüntüyü günümüzle karşılaştır');
 
         return (
             <header
@@ -379,15 +391,16 @@ class MobileBottomSheet extends React.Component {
                         type="button"
                         className={`mobileSheetAction mobileSheetAction-primary${compareActive ? ' isActive' : ''}`}
                         onClick={this.handleCompare}
-                        disabled={!activeLayer || !controllable}
+                        disabled={compareDisabled}
+                        aria-disabled={compareDisabled ? 'true' : undefined}
                         aria-pressed={compareActive}
-                        title={compareDisabledReason || (compareActive ? 'Karşılaştırmayı kapat' : 'Tarihî görüntüyü günümüzle karşılaştır')}
+                        title={compareTitle}
                         ref={el => {
                             if (!el) return;
                             if (activeLayer && !controllable) el.setAttribute('aria-description', COMPARE_ERROR_REASON);
                             else el.removeAttribute('aria-description');
                         }}>
-                        Karşılaştır
+                        {compareLabel}
                     </button>
                     <button
                         type="button"

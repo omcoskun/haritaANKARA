@@ -32,11 +32,14 @@ class Timeline extends React.Component {
         this.timelineLayerId = null;
         this.compareFrame = null;
         this.attachedMap = null;
+        this.panel = null;
+        this.lastReportedPanelHeight = null;
         this.unmounted = false;
     }
 
     componentDidMount() {
         this.attachMap(this.props.map);
+        this.reportPanelHeight();
     }
 
     componentDidUpdate(prevProps) {
@@ -50,6 +53,7 @@ class Timeline extends React.Component {
                 this.setState({ selectedYear: nextYear });
             }
         }
+        this.reportPanelHeight();
     }
 
     componentWillUnmount() {
@@ -59,6 +63,19 @@ class Timeline extends React.Component {
             window.cancelAnimationFrame(this.compareFrame);
             this.compareFrame = null;
         }
+    }
+
+    isOpen = () => (
+        this.props.open === undefined ? Boolean(this.state.open) : Boolean(this.props.open)
+    )
+
+    // The open panel reports its measured height so Map.jsx can keep the compare handle clear.
+    reportPanelHeight = () => {
+        if (!this.props.onPanelHeightChange) return;
+        const height = this.isOpen() && this.panel ? this.panel.offsetHeight : 0;
+        if (height === this.lastReportedPanelHeight) return;
+        this.lastReportedPanelHeight = height;
+        this.props.onPanelHeightChange(height);
     }
 
     // Coverage depends on the current map centre; refresh it when the camera settles.
@@ -74,11 +91,13 @@ class Timeline extends React.Component {
     }
 
     handleMapMove = () => {
-        if (!this.unmounted && this.state.open) this.forceUpdate();
+        if (!this.unmounted && this.isOpen()) this.forceUpdate();
     }
 
     toggleOpen = () => {
-        this.setState(state => ({ open: !state.open }));
+        const next = !this.isOpen();
+        if (this.props.onOpenChange) this.props.onOpenChange(next);
+        else this.setState({ open: next });
     }
 
     scheduleCompare = (layerId) => {
@@ -225,7 +244,9 @@ class Timeline extends React.Component {
     }
 
     render() {
-        const { open, selectedYear } = this.state;
+        const open = this.isOpen();
+        const { selectedYear } = this.state;
+        const hidden = Boolean(this.props.hidden);
         const timeline = buildTimeline(this.props.layers || []);
         const filtered = this.props.activeCategory
             ? timeline.filter(group => candidatesFor(group, this.props.activeCategory).length > 0)
@@ -242,9 +263,13 @@ class Timeline extends React.Component {
         };
 
         return (
-            <div className="timelineRoot">
+            <div className={`timelineRoot${hidden ? ' isHidden' : ''}`}>
                 {open && (
-                    <section id="timelinePanel" className="timelinePanel" aria-label="Zaman çizelgesi">
+                    <section
+                        id="timelinePanel"
+                        className="timelinePanel"
+                        aria-label="Zaman çizelgesi"
+                        ref={el => { this.panel = el; }}>
                         <div className="timelineHeader">
                             <div className="timelineCategories" role="group" aria-label="Kategori filtresi">
                                 <button
@@ -326,7 +351,7 @@ class Timeline extends React.Component {
                         <circle cx="12" cy="12" r="9" />
                         <path d="M12 7v5l3 2" />
                     </svg>
-                    {open ? 'Zaman çizelgesini kapat' : 'Zaman çizelgesi'}
+                    {open ? 'Çizelgeyi kapat' : 'Zaman çizelgesi'}
                 </button>
             </div>
         );
