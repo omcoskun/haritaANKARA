@@ -71,7 +71,7 @@ const REQUIRED_LANDMARKS = [
 
 // Start with the extra dresel.systems fallback, which answered when the brief's three endpoints
 // were unavailable; they are still tried first if it fails.
-let preferredEndpoint = OVERPASS_ENDPOINTS.length - 1;
+let preferredEndpoint = 0;
 const endpointFailures = new Array(OVERPASS_ENDPOINTS.length).fill(0);
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const log = (...args) => console.log(...args);
@@ -434,9 +434,9 @@ async function overpass(query, cacheName, { timeoutMs = OVERPASS_TIMEOUT_MS } = 
             const host = new URL(endpoint).host;
             try {
                 log(`Overpass: ${cacheName} -> ${host} (deneme ${round + 1})`);
-                const attemptTimeout = (host.includes('openstreetmap.fr') || host.includes('dresel.systems'))
-                    ? timeoutMs
-                    : Math.min(timeoutMs, 12_000);
+                // Overpass queries for a whole district can take a minute; give every endpoint the
+                // full timeout instead of cutting the busy-but-working ones off early.
+                const attemptTimeout = timeoutMs;
                 const response = await fetch(endpoint, {
                     method: 'POST',
                     headers: {
