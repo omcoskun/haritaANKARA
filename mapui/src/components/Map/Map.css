@@ -125,6 +125,10 @@
 .mapApp .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
     position: static;
     width: var(--touch-target);
+    /* The 24 px "i" icon must stay a single centred glyph when the button grows to 44 px. */
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 24px 24px;
     height: var(--touch-target);
     background-color: transparent;
     border-radius: var(--radius-md);
