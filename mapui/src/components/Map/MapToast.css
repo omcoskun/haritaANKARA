@@ -1,0 +1,79 @@
+/* Toast surface (spec 6.13): surface 3, max 420 px, min height 48 px, padding 8/12, radius 12,
+   20 px status icon and a 44 x 44 close target. Position comes from layoutRects. */
+
+.mapApp .mapToast {
+    position: absolute;
+    top: var(--layout-toast-top, 64px);
+    left: var(--layout-toast-center-x, 50%);
+    z-index: var(--z-toast);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    width: max-content;
+    min-height: 48px;
+    max-width: min(420px, calc(100% - 24px));
+    padding: var(--space-2) var(--space-3);
+    color: var(--text-primary);
+    color-scheme: dark;
+    font-size: var(--font-base);
+    line-height: var(--line-base);
+    background: var(--surface-3);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-toast);
+    transform: translateX(-50%);
+    pointer-events: auto;
+    animation: mapToastIn 160ms var(--ease-out);
+}
+
+@keyframes mapToastIn {
+    from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+}
+
+.mapApp .mapToastIcon {
+    flex: none;
+    color: var(--text-accent);
+}
+
+.mapApp .mapToast-alert .mapToastIcon {
+    color: var(--text-danger);
+}
+
+.mapApp .mapToastText {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.mapApp .mapToastClose {
+    flex: none;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    min-height: var(--touch-target);
+    margin: -8px -10px -8px 0;
+    color: var(--text-secondary);
+    background: transparent;
+}
+
+.mapApp .mapToastClose:hover {
+    color: var(--text-primary);
+    background: var(--surface-subtle-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mapApp .mapToast {
+        animation: none !important;
+    }
+}
