@@ -80,6 +80,7 @@ vi.mock('maplibre-gl', () => {
         Map: FakeMap,
         Marker: FakeMarker,
         ScaleControl: FakeControl,
+        AttributionControl: FakeControl,
         NavigationControl: FakeControl,
         GeolocateControl: FakeControl,
         FullscreenControl: FakeControl,

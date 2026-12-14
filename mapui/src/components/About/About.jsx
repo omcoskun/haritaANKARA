@@ -70,6 +70,9 @@ class About extends React.Component {
                         işlemi oldu. Bu işlem sonrasında oluşan GeoTIFF’leri Mapbox’ta yayımladım ve MapLibre GL JS, React ve
                         Bootstrap kullanarak online harita haline getirdim. Uydu görüntülerini yine Mapbox sağlıyor.
                     </p>
+                    <p className="aboutAttribution">
+                        Yer adları: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap katkıcıları</a>, ODbL
+                    </p>
 
                     <h3>Bana ulaşın</h3>
                     <p>

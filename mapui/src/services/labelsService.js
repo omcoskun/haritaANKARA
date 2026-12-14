@@ -1,5 +1,6 @@
-// Present-day place and street labels. The place labels come from the curated local data file;
-// street names are an optional extra from OpenFreeMap vector tiles (OpenMapTiles / OpenStreetMap,
+// Present-day place and street labels. The place labels come from the lazily loaded
+// OpenStreetMap core gazetteer (places-core.json; ilçe, mahalle, semt and yer entries); street
+// names are an optional extra from OpenFreeMap vector tiles (OpenMapTiles / OpenStreetMap,
 // ODbL). Nothing is requested until the user switches labels on, and a failing street source
 // leaves the local labels in place.
 
@@ -24,13 +25,14 @@ export const DEFAULT_LABEL_TOGGLES = {
 // The zoom at which each kind of place name starts to appear.
 export function minZoomForKind(kind) {
     if (kind === 'ilçe') return 10;
-    if (kind === 'semt' || kind === 'mahalle') return 12.5;
+    if (kind === 'semt' || kind === 'mahalle' || kind === 'köy') return 12.5;
     return 14;
 }
 
 export function groupForKind(kind) {
     if (kind === 'ilçe') return 'ilce';
-    if (kind === 'semt' || kind === 'mahalle') return 'semt';
+    if (kind === 'semt' || kind === 'mahalle' || kind === 'köy') return 'semt';
+    if (kind === 'şehir' || kind === 'bulvar' || kind === 'cadde' || kind === 'sokak' || kind === 'yol') return null;
     return 'yapi';
 }
 
@@ -92,7 +94,7 @@ export function createPlacesGeoJSON(places = [], toggles = DEFAULT_LABEL_TOGGLES
     places.forEach(place => {
         if (!place || !Array.isArray(place.center) || place.center.length !== 2) return;
         const groupId = groupForKind(place.kind);
-        if (!isGroupEnabled(toggles, groupId)) return;
+        if (!groupId || !isGroupEnabled(toggles, groupId)) return;
         features.push({
             type: 'Feature',
             properties: {
