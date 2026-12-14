@@ -1,8 +1,11 @@
 import React from 'react';
 import Icon from './Icon';
 import { formatLayerYear, LAYER_CATEGORIES } from '../../data/layers';
+import { getLayerPresentation, getLayerTitle } from '../../utils/layerPresentation';
 
 export const GEOREFERENCE_NOTE = 'Tarihî haritalar elle koordinatlandırıldığı için günümüz haritasıyla birkaç metre ile onlarca metre arasında kayma olabilir.';
+
+export const GEOREFERENCE_SUMMARY = 'Eski haritalar elle hizalandığı için günümüzle aralarında birkaç metre veya daha fazla fark olabilir.';
 
 const CATEGORY_LABELS = LAYER_CATEGORIES.reduce((labels, category) => {
     labels[category.id] = category.label;
@@ -35,6 +38,9 @@ export function getLayerInfoRows(layer) {
     return rows;
 }
 
+const MAIN_ROW_LABELS = ['Yıl', 'Hazırlayan kurum', 'Ölçek', 'Açıklama'];
+const DETAIL_ROW_LABELS = ['Kaynak', 'Koordinatlandırma notları', 'Veri doğruluğu notları'];
+
 export function LayerInfoTrigger({ layer, onOpen, className = '' }) {
     if (!layer) return null;
     const label = `${layer.shortName || layer.displayName} katman bilgileri`;
@@ -53,7 +59,20 @@ export function LayerInfoTrigger({ layer, onOpen, className = '' }) {
     );
 }
 
-// One shared information dialog mounted at map level (spec 5/6.11). The selected layer is
+function InfoRow({ row }) {
+    return (
+        <div className="layerInfoRow">
+            <dt>{row.label}</dt>
+            <dd>
+                {row.href
+                    ? <a href={row.href} target="_blank" rel="noopener noreferrer">{row.value}</a>
+                    : row.value}
+            </dd>
+        </div>
+    );
+}
+
+// One shared information dialog mounted at map level (spec 6.11). The selected layer is
 // passed explicitly; both catalog and active-layer information actions open this dialog.
 export class LayerInfoDialog extends React.Component {
     constructor(props) {
@@ -102,6 +121,13 @@ export class LayerInfoDialog extends React.Component {
     render() {
         const layer = this.props.layer;
         const rows = layer ? getLayerInfoRows(layer) : [];
+        const title = layer ? getLayerTitle(layer) : '';
+        const presentation = layer ? getLayerPresentation(layer) : null;
+        const categoryRow = rows.find(row => row.label === 'Kategori');
+        const categoryText = presentation ? presentation.categorySingular : (categoryRow ? categoryRow.value : '');
+        const mainRows = rows.filter(row => MAIN_ROW_LABELS.includes(row.label));
+        const detailRows = rows.filter(row => DETAIL_ROW_LABELS.includes(row.label));
+        const originalRow = rows.find(row => row.label === 'Orijinal görüntü');
         return (
             <dialog
                 ref={el => { this.dialog = el; }}
@@ -111,28 +137,74 @@ export class LayerInfoDialog extends React.Component {
                 {layer && (
                     <div className="layerInfoContent">
                         <header className="layerInfoHeader">
-                            <h3 id="layer-info-title">{layer.displayName}</h3>
+                            <div className="layerInfoIdentity">
+                                <h3 id="layer-info-title">{title}</h3>
+                                {categoryText && (
+                                    <p className="layerInfoCategory">{categoryText}</p>
+                                )}
+                            </div>
                             <button
                                 type="button"
-                                className="iconButton appButton appButton-icon"
+                                className="iconButton appButton appButton-icon layerInfoClose"
                                 onClick={this.handleClose}
                                 aria-label="Bilgi penceresini kapat">
                                 <Icon name="close" />
                             </button>
                         </header>
-                        <dl className="layerInfoList">
-                            {rows.map(row => (
-                                <div key={row.label} className="layerInfoRow">
-                                    <dt>{row.label}</dt>
-                                    <dd>
-                                        {row.href
-                                            ? <a href={row.href} target="_blank" rel="noopener noreferrer">Orijinal görüntüyü aç</a>
-                                            : row.value}
-                                    </dd>
+
+                        <div className="layerInfoBody">
+                            {mainRows.length > 0 && (
+                                <dl className="layerInfoList">
+                                    {mainRows.map(row => <InfoRow key={row.label} row={row} />)}
+                                </dl>
+                            )}
+
+                            {originalRow && originalRow.href && (
+                                <a
+                                    className="layerInfoAction"
+                                    href={originalRow.href}
+                                    target="_blank"
+                                    rel="noopener noreferrer">
+                                    <span>Orijinal görüntüyü aç</span>
+                                    <span className="layerInfoActionIcon" aria-hidden="true">
+                                        <Icon name="chevronRight" size={20} />
+                                    </span>
+                                </a>
+                            )}
+
+                            <details className="layerInfoDetails">
+                                <summary className="layerInfoDetailsSummary">
+                                    <span>Kaynak ayrıntıları</span>
+                                    <span className="layerInfoDetailsChevron" aria-hidden="true">
+                                        <Icon name="chevronRight" size={20} />
+                                    </span>
+                                </summary>
+                                <div className="layerInfoDetailsBody">
+                                    {detailRows.length > 0 && (
+                                        <dl className="layerInfoList layerInfoDetailsList">
+                                            {detailRows.map(row => <InfoRow key={row.label} row={row} />)}
+                                        </dl>
+                                    )}
+                                    <p className="layerInfoDetailsNote">{GEOREFERENCE_NOTE}</p>
                                 </div>
-                            ))}
-                        </dl>
-                        <p className="layerInfoNote">{GEOREFERENCE_NOTE}</p>
+                            </details>
+
+                            <p className="layerInfoNote">
+                                <span className="layerInfoNoteIcon" aria-hidden="true">
+                                    <Icon name="info" size={16} />
+                                </span>
+                                <span>{GEOREFERENCE_SUMMARY}</span>
+                            </p>
+                        </div>
+
+                        <div className="layerInfoFooter">
+                            <button
+                                type="button"
+                                className="layerInfoCloseButton appButton appButton-secondary"
+                                onClick={this.handleClose}>
+                                Kapat
+                            </button>
+                        </div>
                     </div>
                 )}
             </dialog>

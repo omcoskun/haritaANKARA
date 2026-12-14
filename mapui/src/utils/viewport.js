@@ -46,6 +46,17 @@ export const SHEET_DRAG_THRESHOLD = 6;
 export const SHEET_VELOCITY_THRESHOLD = 0.55;
 export const SHEET_FAST_FLING_VELOCITY = 1.25;
 export const SHEET_PROJECTION_MS = 160;
+export const SHEET_VELOCITY_WINDOW_MS = 80;
+export const SHEET_DIRECTION_LOCK_RATIO = 1.2;
+export const SHEET_OVERDRAG_LIMIT = 20;
+export const SHEET_OVERDRAG_SCALE = 60;
+export const SHEET_SETTLE_NORMAL_MS = 240;
+export const SHEET_SETTLE_LONG_MS = 300;
+export const SHEET_SETTLE_FLING_MS = 180;
+
+// Manual in-sheet scrolling at the top boundary (spec 7.10).
+export const SHEET_MANUAL_SCROLL_MAX_VELOCITY = 2; // px/ms
+export const SHEET_MANUAL_SCROLL_DECELERATION = 0.003; // px/ms²
 
 // The map always keeps this share of its height visible, even with the sheet open, so that
 // zoom-to-layer still has somewhere to draw.
@@ -196,10 +207,157 @@ function snapStops(heights) {
     return stops;
 }
 
+// Rubber-band resistance outside the snap range (spec 7.9). The asymptote is 20 px.
+export function rubberBand(distance) {
+    const numeric = Number(distance) || 0;
+    const sign = Math.sign(numeric);
+    const magnitude = Math.abs(numeric);
+    return sign * SHEET_OVERDRAG_LIMIT * (1 - Math.exp(-magnitude / SHEET_OVERDRAG_SCALE));
+}
+
+export function resistedHeight(value, min, max) {
+    const numeric = Number(value);
+    const safeMin = Number(min) || 0;
+    const safeMax = Number.isFinite(Number(max)) ? Number(max) : safeMin;
+    if (!Number.isFinite(numeric)) return safeMin;
+    if (numeric < safeMin) return safeMin + rubberBand(numeric - safeMin);
+    if (numeric > safeMax) return safeMax + rubberBand(numeric - safeMax);
+    return numeric;
+}
+
+// Temporary visual height while dragging: direct manipulation inside the snap range and
+// resisted movement outside it. Positive deltaY moves downward.
+export function sheetDragHeight({ startHeight, deltaY = 0, heights } = {}) {
+    const raw = (Number(startHeight) || 0) - (Number(deltaY) || 0);
+    if (!heights) return raw;
+    return resistedHeight(raw, heights.collapsed, heights.full);
+}
+
+// Velocity from recent samples inside the 80 ms window (spec 7.9):
+// (latest.y - oldest.y) / max(1, latest.time - oldest.time).
+export function computeReleaseVelocity(samples = [], releaseTime, windowMs = SHEET_VELOCITY_WINDOW_MS) {
+    if (!Array.isArray(samples) || samples.length < 2) return 0;
+    const valid = samples.filter(sample => (
+        sample && Number.isFinite(sample.y) && Number.isFinite(sample.time)
+    ));
+    if (valid.length < 2) return 0;
+    const latestSample = valid[valid.length - 1];
+    const now = Number.isFinite(releaseTime) ? releaseTime : latestSample.time;
+    // A stationary release after 80 ms counts as zero velocity.
+    if (now - latestSample.time > windowMs) return 0;
+    const cutoff = now - windowMs;
+    const windowSamples = valid.filter(sample => sample.time >= cutoff);
+    if (windowSamples.length < 2) return 0;
+    const oldest = windowSamples[0];
+    const latest = windowSamples[windowSamples.length - 1];
+    const elapsed = Math.max(1, latest.time - oldest.time);
+    return (latest.y - oldest.y) / elapsed;
+}
+
+// Axis lock after the 6 px tap tolerance: vertical only when the vertical movement clearly
+// dominates the horizontal one by the 1.2 ratio.
+export function lockGestureAxis(dx, dy, tolerance = SHEET_DRAG_THRESHOLD) {
+    const absX = Math.abs(Number(dx) || 0);
+    const absY = Math.abs(Number(dy) || 0);
+    if (Math.max(absX, absY) < tolerance) return null;
+    if (absY >= absX * SHEET_DIRECTION_LOCK_RATIO) return 'vertical';
+    if (absX >= absY * SHEET_DIRECTION_LOCK_RATIO) return 'horizontal';
+    return 'horizontal';
+}
+
+// Ordered snap states available for the current geometry (drops the intermediate half stop
+// when it cannot exist). Direction +1 expands, -1 collapses.
+export function sheetSnapStops(heights) {
+    if (!heights) return ['collapsed'];
+    const collapsed = Number(heights.collapsed) || 0;
+    const half = Number(heights.half);
+    const full = Number(heights.full);
+    const stops = ['collapsed'];
+    if (Number.isFinite(half) && half > collapsed + 0.5 && (!Number.isFinite(full) || half < full - 0.5)) {
+        stops.push('half');
+    }
+    if (Number.isFinite(full) && full > collapsed + 0.5) stops.push('full');
+    return stops;
+}
+
+export function stepSheetState(state, direction, heights) {
+    const stops = sheetSnapStops(heights);
+    const current = normalizeSheetState(state);
+    let index = stops.indexOf(current);
+    if (index === -1) {
+        const currentHeight = sheetVisibleHeight(current, heights);
+        let bestDistance = Infinity;
+        stops.forEach((name, stopIndex) => {
+            const distance = Math.abs((Number(heights && heights[name]) || 0) - currentHeight);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                index = stopIndex;
+            }
+        });
+    }
+    if (index === -1) index = 0;
+    const step = direction < 0 ? -1 : 1;
+    return stops[clampIndex(index + step, 0, stops.length - 1)];
+}
+
+export function prefersReducedMotion(win) {
+    const target = win === undefined
+        ? (typeof window !== 'undefined' ? window : null)
+        : win;
+    if (!target || typeof target.matchMedia !== 'function') return false;
+    try {
+        return Boolean(target.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (error) {
+        return false;
+    }
+}
+
+// Motion spec sheet times: fling 180 ms, long travel 300 ms, normal 240 ms.
+export function sheetSettleDuration({ distance = 0, flingVelocity = 0, heights } = {}) {
+    if (!Number.isFinite(Number(distance)) || Math.abs(Number(distance)) <= 0.5) return 0;
+    if (Math.abs(Number(flingVelocity) || 0) >= SHEET_VELOCITY_THRESHOLD) return SHEET_SETTLE_FLING_MS;
+    const span = heights
+        ? Math.max(0, (Number(heights.full) || 0) - (Number(heights.collapsed) || 0))
+        : 0;
+    if (span > 0 && Math.abs(distance) > span * 0.5) return SHEET_SETTLE_LONG_MS;
+    return SHEET_SETTLE_NORMAL_MS;
+}
+
+// cubic-bezier(0.22, 0.75, 0.20, 1) — the sheet settling curve from the design tokens.
+export function sheetEase(x) {
+    const progress = Math.min(1, Math.max(0, Number(x) || 0));
+    if (progress === 0 || progress === 1) return progress;
+    const x1 = 0.22;
+    const y1 = 0.75;
+    const x2 = 0.20;
+    const y2 = 1;
+    const sampleX = t => (
+        (3 * (1 - t) * (1 - t) * t * x1)
+        + (3 * (1 - t) * t * t * x2)
+        + (t * t * t)
+    );
+    const sampleY = t => (
+        (3 * (1 - t) * (1 - t) * t * y1)
+        + (3 * (1 - t) * t * t * y2)
+        + (t * t * t)
+    );
+    let low = 0;
+    let high = 1;
+    let t = progress;
+    for (let i = 0; i < 20; i += 1) {
+        const x = sampleX(t);
+        if (Math.abs(x - progress) < 1e-5) break;
+        if (x < progress) low = t;
+        else high = t;
+        t = (low + high) / 2;
+    }
+    return sampleY(t);
+}
+
 // Decides the state the sheet settles in after a drag (spec 7.9):
 // by position (where the finger let go) and by velocity (a flick counts, even when it barely
 // moved the sheet). Positive velocity means downward movement.
-export function resolveSheetSnap({ state, deltaY = 0, velocityY = 0, heights } = {}) {
+export function resolveSheetSnap({ state, deltaY = 0, velocityY = 0, heights, currentHeight } = {}) {
     if (!heights) return normalizeSheetState(state);
     const stops = snapStops(heights);
     const current = normalizeSheetState(state);
@@ -213,7 +371,10 @@ export function resolveSheetSnap({ state, deltaY = 0, velocityY = 0, heights } =
     const minHeight = stops[0].height;
     const maxHeight = stops[stops.length - 1].height;
     const base = sheetVisibleHeight(current, heights);
-    const dragged = base - (Number(deltaY) || 0);
+    const numericHeight = Number(currentHeight);
+    const dragged = Number.isFinite(numericHeight)
+        ? numericHeight
+        : base - (Number(deltaY) || 0);
     const velocity = Number.isFinite(Number(velocityY)) ? Number(velocityY) : 0;
     const projected = clamp(
         dragged - velocity * SHEET_PROJECTION_MS,

@@ -277,8 +277,10 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
+    box-sizing: border-box;
+    height: 60px;
     min-height: 60px;
-    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-3);
+    padding: 0 var(--space-3);
     border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -300,6 +302,10 @@
     font-size: var(--font-2xl);
     font-weight: var(--weight-semibold);
     line-height: var(--line-lg);
+}
+
+.mapApp .sidePanelHeaderActions {
+    gap: var(--space-1);
 }
 
 .mapApp .sidePanel-subtitle {
@@ -364,66 +370,144 @@
     outline-offset: var(--focus-offset);
 }
 
-/* Layer groups (react-accessible-accordion) */
-.mapApp .sidePanel .accordion__item + .accordion__item {
+.mapApp.isSheetDragging .mapControlColumn {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Layer groups and category rows (react-accessible-accordion) */
+.mapApp .sidePanel .accordion__item + .accordion__item,
+.mapApp .mobileSheet .accordion__item + .accordion__item {
     border-top: 1px solid var(--border-subtle);
 }
 
-.mapApp .sidePanel .accordion__button {
+.mapApp .accordion__button {
     display: flex;
     align-items: center;
     gap: var(--space-3);
+    box-sizing: border-box;
+    width: 100%;
     min-height: 52px;
-    padding: var(--space-3);
-    color: var(--text-primary);
+    padding: 0 var(--space-3);
+    color: var(--text-secondary);
+    font-family: var(--font-family);
     font-size: var(--font-lg);
     font-weight: var(--weight-semibold);
     line-height: var(--line-base);
+    text-align: left;
+    background: transparent;
+    border: 0;
     border-radius: var(--radius-sm);
     cursor: pointer;
+    touch-action: manipulation;
     user-select: none;
 }
 
-.mapApp .sidePanel .accordion__button:hover {
+.mapApp .accordion__button:hover {
+    color: var(--text-primary);
     background: var(--surface-subtle-hover);
 }
 
-.mapApp .sidePanel .accordion__button::before {
-    content: '';
-    width: 7px;
-    height: 7px;
-    margin: 0 2px;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: rotate(-45deg);
-    transition: transform var(--transition-fast);
+.mapApp .accordion__button[aria-expanded='true'] {
+    color: var(--text-primary);
+    background: var(--surface-subtle);
 }
 
-.mapApp .sidePanel .accordion__button[aria-expanded='true']::before {
-    transform: rotate(45deg);
+.mapApp .sidePanel .accordion__panel,
+.mapApp .mobileSheet .accordion__panel {
+    padding: 0 0 var(--space-2);
 }
 
-.mapApp .sidePanel .accordion__panel {
-    padding: 0 0 var(--space-3);
+.mapApp .categoryRowContent {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    width: 100%;
+}
+
+.mapApp .categoryIcon {
+    flex: none;
+    color: var(--text-secondary);
+}
+
+.mapApp .categoryIcon-map {
+    color: var(--category-map);
+}
+
+.mapApp .categoryIcon-plan {
+    color: var(--category-plan);
+}
+
+.mapApp .categoryIcon-aerialPhoto {
+    color: var(--category-aerial);
+}
+
+.mapApp .categoryLabel {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mapApp .categoryCount {
+    flex: none;
+    color: var(--text-secondary);
+    font-size: var(--font-md);
+    font-weight: var(--weight-regular);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--line-sm);
 }
 
 .mapApp .countBadge {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
     min-width: 20px;
-    margin-left: auto;
-    padding: 1px 8px;
+    height: 20px;
+    padding: 0 5px;
     color: var(--text-on-accent);
-    font-size: var(--font-sm);
+    font-size: var(--font-xs);
     font-weight: var(--weight-semibold);
     font-variant-numeric: tabular-nums;
+    line-height: var(--line-xs);
     text-align: center;
     background: var(--accent);
     border-radius: var(--radius-pill);
 }
 
+.mapApp .categoryChevron {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    color: var(--text-muted);
+    transition: transform var(--transition-fast);
+}
+
+.mapApp .accordion__button[aria-expanded='true'] .categoryChevron {
+    transform: rotate(90deg);
+}
+
+.mapApp .disclosureChevron {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    transition: transform var(--transition-fast);
+}
+
 /* Active layers */
 .mapApp .activeLayers {
     margin: 0 0 var(--space-3);
-    padding: var(--space-3);
+    padding: 0 0 var(--space-3);
     border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -432,7 +516,8 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    margin-bottom: var(--space-2);
+    min-height: var(--touch-target);
+    margin-bottom: var(--space-1);
 }
 
 .mapApp .activeLayersTitle {
@@ -444,33 +529,31 @@
 }
 
 .mapApp .activeLayersCloseAll {
+    display: inline-flex;
+    align-items: center;
     min-height: var(--touch-target);
-    padding: 0 var(--space-3);
+    padding: 0 var(--space-2);
     color: var(--text-secondary);
     font: inherit;
     font-size: var(--font-md);
     font-weight: var(--weight-semibold);
     line-height: var(--line-sm);
     background: transparent;
-    border: 1px solid var(--border-default);
+    border: 0;
     border-radius: var(--radius-sm);
     cursor: pointer;
+    touch-action: manipulation;
 }
 
 .mapApp .activeLayersCloseAll:hover:not(:disabled) {
-    background: var(--surface-raised);
+    color: var(--text-primary);
+    background: var(--surface-subtle-hover);
 }
 
 .mapApp .activeLayersCloseAll:disabled {
     color: var(--text-disabled);
     background: var(--surface-disabled);
     cursor: not-allowed;
-}
-
-.mapApp .activeLayersEmpty {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: var(--font-md);
 }
 
 .mapApp .activeLayersList {
@@ -483,52 +566,124 @@
 }
 
 .mapApp .activeLayerItem {
-    padding: var(--space-2) var(--space-3);
+    position: relative;
+    box-sizing: border-box;
+    padding: var(--space-2) var(--space-3) var(--space-3);
     background: var(--surface-subtle);
     border-radius: var(--radius-sm);
 }
 
 .mapApp .activeLayerItem.isTop {
-    background: var(--accent-tint);
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.mapApp .activeLayerItem-compact {
+    display: flex;
+    align-items: center;
+    min-height: 60px;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
 }
 
 .mapApp .activeLayerHead {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
-    font-size: var(--font-xl);
-    line-height: var(--line-base);
+    gap: var(--space-2);
+    min-height: var(--touch-target);
+}
+
+.mapApp .activeLayerHeadActions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0;
+}
+
+.mapApp .activeLayerNameButton {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    min-height: var(--touch-target);
+    margin: 0;
+    padding: 0;
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    touch-action: manipulation;
 }
 
 .mapApp .activeLayerName {
+    min-width: 0;
+    overflow: hidden;
     color: var(--text-primary);
     font-size: var(--font-xl);
     font-weight: var(--weight-semibold);
     line-height: var(--line-base);
-    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mapApp .activeLayerCompactIdentity {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+}
+
+.mapApp .activeLayerCompactIdentity .activeLayerName {
+    max-width: 100%;
+    font-size: var(--font-base);
+    font-weight: var(--weight-medium);
+}
+
+.mapApp .activeLayerMeta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+    font-size: var(--font-sm);
+    line-height: var(--line-xs);
+    white-space: nowrap;
 }
 
 .mapApp .activeTopBadge {
     flex: none;
-    padding: 1px var(--space-2);
-    color: var(--text-accent);
-    font-size: var(--font-xs);
-    font-weight: var(--weight-semibold);
-    background: var(--accent-soft);
-    border-radius: var(--radius-pill);
+    color: var(--text-secondary);
+    font-size: var(--font-sm);
+    font-weight: var(--weight-regular);
+    line-height: var(--line-xs);
 }
 
 .mapApp .activeLayerItem .layerStatus {
-    margin-left: 0;
+    margin: var(--space-1) 0 0;
 }
 
 .mapApp .activeLayerActions {
+    position: relative;
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
     gap: var(--space-1);
-    margin-top: var(--space-2);
+    min-height: var(--touch-target);
+    margin-top: var(--space-1);
+}
+
+.mapApp .activeLayerActionsSpacer {
+    flex: 1 1 auto;
+}
+
+.mapApp .activeLayerCompare {
+    min-width: 88px;
+    height: var(--touch-target);
+    min-height: var(--touch-target);
+    padding: 0 var(--space-3);
 }
 
 .mapApp .activeLayerButton {
@@ -538,19 +693,21 @@
     justify-content: center;
     width: var(--touch-target);
     height: var(--touch-target);
+    min-width: var(--touch-target);
     min-height: var(--touch-target);
     padding: 0;
     color: var(--text-secondary);
     font: inherit;
-    background: var(--surface-raised);
-    border: 1px solid transparent;
+    background: transparent;
+    border: 0;
     border-radius: var(--radius-sm);
     cursor: pointer;
+    touch-action: manipulation;
 }
 
 .mapApp .activeLayerButton:hover:not(:disabled) {
     color: var(--text-strong);
-    background: var(--surface-raised-hover);
+    background: var(--surface-subtle-hover);
 }
 
 .mapApp .activeLayerButton:disabled {
@@ -560,19 +717,135 @@
 }
 
 .mapApp .activeLayerOpacity {
-    margin-top: var(--space-1);
+    margin: var(--space-1) 0;
+}
+
+.mapApp .activeLayerMenuWrap {
+    position: relative;
+    flex: none;
+}
+
+.mapApp .activeLayerMenu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    z-index: var(--z-popover);
+    display: flex;
+    flex-direction: column;
+    min-width: 176px;
+    padding: var(--space-1);
+    background: var(--surface-2);
+    -webkit-backdrop-filter: var(--blur-md);
+    backdrop-filter: var(--blur-md);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-panel-strong);
+}
+
+.mapApp .activeLayerMenuItem {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: var(--touch-target);
+    padding: 0 var(--space-3);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--font-base);
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.mapApp .activeLayerMenuItem:hover:not(:disabled) {
+    background: var(--surface-subtle-hover);
+}
+
+.mapApp .activeLayerMenuItem:disabled {
+    color: var(--text-disabled);
+    cursor: not-allowed;
+}
+
+.mapApp .activeLayerCompactRow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    width: 100%;
+}
+
+.mapApp .activeLayerCompactActions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0;
+}
+
+.mapApp .activeLayerCompactError {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 var(--space-1);
+    color: var(--text-danger);
+}
+
+.mapApp .activeLayerViewMode {
+    margin-top: var(--space-3);
+    border-top: 1px solid var(--border-subtle);
+}
+
+.mapApp .activeLayerViewModeSummary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    min-height: var(--touch-target);
+    padding: 0 var(--space-3);
+    color: var(--text-secondary);
+    font-size: var(--font-base);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-base);
+    list-style: none;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.mapApp .activeLayerViewModeSummary::-webkit-details-marker {
+    display: none;
+}
+
+.mapApp .activeLayerViewMode[open] .disclosureChevron {
+    transform: rotate(90deg);
+}
+
+.mapApp .activeLayerViewModeBody {
+    padding: 0 var(--space-1) var(--space-1);
 }
 
 /* Layers */
 .mapApp .layerList {
+    display: flex;
+    flex-direction: column;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
 .mapApp .layerItem {
-    padding: var(--space-2) var(--space-2);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 60px;
+    padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-sm);
+    transition: background-color var(--transition-fast);
+}
+
+.mapApp .layerItem:hover {
+    background: var(--surface-subtle-hover);
 }
 
 .mapApp .layerItem.active {
@@ -584,19 +857,57 @@
     box-shadow: inset 3px 0 0 var(--accent);
 }
 
+.mapApp .layerItem.isDisabled .layerToggle,
+.mapApp .layerItem.isDisabled .layerTitle {
+    color: var(--text-disabled);
+    cursor: not-allowed;
+}
+
 .mapApp .layerRow {
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    min-height: 52px;
+}
+
+.mapApp .layerYearColumn {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: var(--touch-target);
+}
+
+.mapApp .layerYearBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 52px;
+    height: 28px;
+    color: var(--text-secondary);
+    font-size: var(--font-base);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--line-base);
+    background: var(--surface-subtle);
+    border-radius: var(--radius-sm);
+}
+
+.mapApp .layerItem.active .layerYearBadge {
+    color: var(--text-accent-strong);
+    background: var(--surface-raised);
 }
 
 .mapApp .layerToggle {
     display: flex;
-    flex: 1;
+    flex: 1 1 auto;
     align-items: center;
-    gap: var(--space-3);
+    min-width: 0;
     min-height: var(--touch-target);
     margin: 0;
+    padding: 0;
     color: var(--text-primary);
     font-size: var(--font-base);
     font-weight: var(--weight-medium);
@@ -604,7 +915,60 @@
     cursor: pointer;
 }
 
-.mapApp .layerToggle input {
+.mapApp .layerText {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.mapApp .layerTitle {
+    overflow-wrap: anywhere;
+}
+
+.mapApp .layerSubtitle {
+    color: var(--text-muted);
+    font-size: var(--font-sm);
+    font-weight: var(--weight-regular);
+    line-height: var(--line-xs);
+}
+
+.mapApp .infoButton,
+.mapApp .layerInfoButton {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+    padding: 0;
+    color: var(--text-muted);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.mapApp .infoButton:hover,
+.mapApp .layerInfoButton:hover {
+    color: var(--text-strong);
+    background: var(--surface-subtle-hover);
+}
+
+.mapApp .layerCheckTarget {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    margin: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.mapApp .layerCheckbox {
     width: 20px;
     height: 20px;
     margin: 0;
@@ -612,51 +976,25 @@
     cursor: pointer;
 }
 
-.mapApp .layerToggle input:disabled,
-.mapApp .layerToggle input:disabled + span {
-    color: var(--text-disabled);
+.mapApp .layerCheckbox:disabled {
     cursor: not-allowed;
 }
 
-.mapApp .zoomButton {
-    flex: none;
-}
-
-.mapApp .infoButton {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: var(--touch-target);
-    height: var(--touch-target);
-    color: var(--text-muted);
-    font-size: var(--font-xl);
-}
-
-.mapApp .infoButton:hover {
-    color: var(--text-strong);
-    background: var(--surface-subtle-hover);
-}
-
-.mapApp .layerCatalogControls {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding-left: 32px;
-}
-
-.mapApp .layerCatalogControls .opacityRow {
-    flex: 1 1 auto;
-    min-width: 0;
+.mapApp .layerCheckbox:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
 }
 
 /* Layer info dialog */
 .mapApp .layerInfoDialog {
     z-index: var(--z-dialog);
-    width: calc(100% - 32px);
+    box-sizing: border-box;
+    width: min(420px, calc(100% - 32px));
     max-width: 420px;
-    max-height: min(640px, calc(100% - 32px));
+    max-height: min(640px, calc(100% - 48px));
+    margin: auto;
     padding: 0;
+    overflow: hidden;
     color: var(--text-secondary);
     color-scheme: dark;
     font-size: var(--font-base);
@@ -675,15 +1013,24 @@
 }
 
 .mapApp .layerInfoContent {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    max-height: inherit;
     padding: var(--space-5);
 }
 
 .mapApp .layerInfoHeader {
     display: flex;
-    align-items: center;
+    flex: none;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: var(--space-4);
-    margin-bottom: var(--space-4);
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+}
+
+.mapApp .layerInfoIdentity {
+    min-width: 0;
 }
 
 .mapApp .layerInfoHeader h3 {
@@ -694,26 +1041,52 @@
     line-height: var(--line-lg);
 }
 
+.mapApp .layerInfoCategory {
+    margin: 2px 0 0;
+    color: var(--text-secondary);
+    font-size: var(--font-md);
+    line-height: var(--line-sm);
+}
+
+.mapApp .layerInfoClose {
+    flex: none;
+    color: var(--text-secondary);
+    background: transparent;
+}
+
+.mapApp .layerInfoBody {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
 .mapApp .layerInfoList {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-2);
     margin: 0;
+    padding: 0;
 }
 
 .mapApp .layerInfoRow {
     display: grid;
-    grid-template-columns: minmax(94px, 35%) 1fr;
+    grid-template-columns: minmax(110px, 40%) minmax(0, 1fr);
     gap: var(--space-3);
+    align-items: baseline;
 }
 
 .mapApp .layerInfoRow dt {
     color: var(--text-muted);
+    font-size: var(--font-md);
+    line-height: var(--line-sm);
 }
 
 .mapApp .layerInfoRow dd {
     margin: 0;
     color: var(--text-primary);
+    font-size: var(--font-base);
+    line-height: var(--line-base);
     overflow-wrap: anywhere;
 }
 
@@ -721,7 +1094,97 @@
     color: var(--text-accent);
 }
 
+.mapApp .layerInfoAction {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    min-height: var(--touch-target);
+    margin-top: var(--space-3);
+    padding: 0 var(--space-3);
+    color: var(--text-primary);
+    font-size: var(--font-base);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-base);
+    text-decoration: none;
+    background: var(--surface-raised);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.mapApp .layerInfoAction:hover {
+    color: var(--text-primary);
+    text-decoration: none;
+    background: var(--surface-raised-hover);
+}
+
+.mapApp .layerInfoActionIcon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    transform: rotate(-45deg);
+}
+
+.mapApp .layerInfoDetails {
+    margin-top: var(--space-2);
+    border-top: 1px solid var(--border-subtle);
+}
+
+.mapApp .layerInfoDetailsSummary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    min-height: var(--touch-target);
+    padding: 0 var(--space-1);
+    color: var(--text-secondary);
+    font-size: var(--font-base);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-base);
+    list-style: none;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.mapApp .layerInfoDetailsSummary::-webkit-details-marker {
+    display: none;
+}
+
+.mapApp .layerInfoDetailsChevron {
+    display: inline-flex;
+    flex: none;
+    color: var(--text-muted);
+    transition: transform var(--transition-fast);
+}
+
+.mapApp .layerInfoDetails[open] .layerInfoDetailsChevron {
+    transform: rotate(90deg);
+}
+
+.mapApp .layerInfoDetailsBody {
+    padding: 0 var(--space-1) var(--space-2);
+}
+
+.mapApp .layerInfoDetailsList {
+    gap: 6px;
+}
+
+.mapApp .layerInfoDetailsNote {
+    margin: var(--space-2) 0 0;
+    color: var(--text-muted);
+    font-size: var(--font-sm);
+    line-height: var(--line-xs);
+}
+
 .mapApp .layerInfoNote {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
     margin: var(--space-4) 0 0;
     padding-top: var(--space-3);
     color: var(--text-muted);
@@ -730,15 +1193,50 @@
     border-top: 1px solid var(--border-subtle);
 }
 
+.mapApp .layerInfoNoteIcon {
+    display: inline-flex;
+    flex: none;
+    color: var(--text-muted);
+}
+
+.mapApp .layerInfoFooter {
+    display: none;
+    flex: none;
+    padding-top: var(--space-3);
+}
+
+.mapApp .layerInfoCloseButton {
+    width: 100%;
+}
+
+.mapApp.is-sheetLayout .layerInfoDialog {
+    position: fixed;
+    inset: auto auto 0 var(--layout-dock-left, 0px);
+    width: var(--layout-dock-width, 100%);
+    max-width: var(--sheet-max-width, 560px);
+    max-height: min(75vh, calc((var(--layout-viewport-height, 100dvh) - var(--layout-top-row-top, 8px) + 8px - var(--layout-safe-bottom, 0px)) * 0.75));
+    margin: 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+}
+
+.mapApp.is-sheetLayout .layerInfoContent {
+    padding: var(--space-4) var(--space-4) calc(var(--space-4) + var(--layout-safe-bottom, 0px));
+}
+
+.mapApp.is-sheetLayout .layerInfoFooter {
+    display: block;
+}
+
 .mapApp .layerInfoDialog a:focus-visible,
-.mapApp .layerInfoDialog button:focus-visible {
+.mapApp .layerInfoDialog button:focus-visible,
+.mapApp .layerInfoDialog summary:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-offset);
 }
 
 /* Layer status */
 .mapApp .layerStatus {
-    margin: var(--space-1) 0 0 32px;
+    margin: var(--space-1) var(--space-2) var(--space-1) 64px;
     font-size: var(--font-sm);
     line-height: var(--line-xs);
 }
@@ -751,8 +1249,8 @@
     font-weight: var(--weight-semibold);
 }
 
-.mapApp .layerStatus-active .layerStatusBadge {
-    color: var(--text-success);
+.mapApp .layerStatus-loading .layerStatusBadge {
+    color: var(--text-secondary);
 }
 
 .mapApp .layerStatus-partial .layerStatusBadge {
@@ -781,9 +1279,17 @@
 
 .mapApp .layerStatusMessage {
     margin: 0 0 var(--space-2);
-    color: var(--text-danger);
+    color: var(--text-muted);
     font-size: var(--font-sm);
     line-height: var(--line-xs);
+}
+
+.mapApp .layerStatus-partial .layerStatusMessage {
+    color: var(--text-warning);
+}
+
+.mapApp .layerStatus-error .layerStatusMessage {
+    color: var(--text-danger);
 }
 
 .mapApp .retryButton {
@@ -797,21 +1303,11 @@
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     cursor: pointer;
+    touch-action: manipulation;
 }
 
 .mapApp .retryButton:hover {
     background: var(--surface-raised-hover);
-}
-
-.mapApp .layerDisabledActions {
-    padding-left: 32px;
-}
-
-.mapApp .layerCompareButton:disabled {
-    color: var(--text-disabled);
-    background: var(--surface-disabled);
-    cursor: not-allowed;
-    text-decoration: none;
 }
 
 /* Button that opens the panel again (desktop closed state). */
@@ -848,6 +1344,31 @@
 
 .mapApp .menuButton svg {
     flex: none;
+}
+
+.mapApp .menuButton.hasActiveCount {
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+    font-size: var(--font-md);
+    line-height: var(--line-sm);
+}
+
+.mapApp .menuButtonCount {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    margin-left: auto;
+    padding: 0 4px;
+    color: var(--text-on-accent);
+    font-size: var(--font-xs);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--line-xs);
+    background: var(--accent);
+    border-radius: var(--radius-pill);
 }
 
 /* Toast for geolocation errors and other notices (MapToast.jsx). */

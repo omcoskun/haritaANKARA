@@ -1,103 +1,77 @@
 import React from 'react';
 import LayerStatus from './LayerStatus';
 import { LayerInfoTrigger } from './LayerInfo';
-import Icon from './Icon';
-import OpacitySlider from './OpacitySlider';
 import {
-    COMPARE_ERROR_REASON,
-    LAYER_STATUS,
-    UNKNOWN_BOUNDS_TOOLTIP
+    LAYER_STATUS
 } from '../../services/layerService';
+import { getLayerPresentation } from '../../utils/layerPresentation';
 
+// A catalog row (spec 6.6): year badge, readable presentation title, information and the
+// native checkbox. Opacity and comparison controls live only in the active-layer interface.
 function LayerItem({
     layer,
     isOpen,
     isOnTop,
     status,
     errorReason,
-    opacityValue,
     mapLoaded,
-    boundsUnknown,
-    showActions,
     onEnable,
     onDisable,
-    onZoom,
-    onOpacityChange,
     onRetry,
-    onCompare,
     onInfo,
     registerToggleRef
 }) {
-    const zoomTitle = boundsUnknown ? UNKNOWN_BOUNDS_TOOLTIP : 'Katmana yakınlaştır';
-    const zoomLabel = boundsUnknown
-        ? `${layer.displayName}: ${UNKNOWN_BOUNDS_TOOLTIP}`
-        : `${layer.displayName} katmanına yakınlaştır`;
+    const presentation = getLayerPresentation(layer);
+    const inputId = `layer-toggle-${layer.id}`;
+    const showStatus = isOpen
+        && (status === LAYER_STATUS.LOADING
+            || status === LAYER_STATUS.PARTIAL
+            || status === LAYER_STATUS.ERROR);
+    const subtitle = presentation && presentation.unknownYear
+        ? presentation.metadata
+        : null;
 
     return (
-        <li className={`layerItem${isOpen ? ' active' : ''}${isOnTop ? ' onTop' : ''}`} aria-current={isOnTop || undefined}>
+        <li
+            className={[
+                'layerItem',
+                isOpen ? 'active' : '',
+                isOnTop ? 'onTop' : '',
+                !mapLoaded ? 'isDisabled' : ''
+            ].filter(Boolean).join(' ')}
+            aria-current={isOnTop || undefined}>
             <div className="layerRow">
-                <label className="layerToggle">
+                <span className="layerYearColumn" aria-hidden="true">
+                    <span className="layerYearBadge">{presentation.yearBadge}</span>
+                </span>
+                <label className="layerToggle" htmlFor={inputId}>
+                    <span className="layerText">
+                        <span className="layerTitle">{presentation.rowTitle}</span>
+                        {subtitle && <span className="layerSubtitle">{subtitle}</span>}
+                    </span>
+                </label>
+                <LayerInfoTrigger layer={layer} onOpen={onInfo} className="layerInfoButton" />
+                <label className="layerCheckTarget" htmlFor={inputId}>
                     <input
+                        id={inputId}
                         type="checkbox"
+                        className="layerCheckbox"
                         ref={el => registerToggleRef && registerToggleRef(layer.id, el)}
                         checked={isOpen}
                         onChange={(event) => {
                             if (event.target.checked) onEnable(layer.id);
                             else onDisable(layer.id);
                         }}
-                        disabled={!mapLoaded} />
-                    <span>{layer.displayName}</span>
+                        disabled={!mapLoaded}
+                        aria-label={layer.displayName} />
                 </label>
-                <LayerInfoTrigger layer={layer} onOpen={onInfo} />
-                {showActions && (
-                    <button
-                        type="button"
-                        className="iconButton appButton appButton-icon zoomButton"
-                        onClick={() => onZoom(layer.id)}
-                        disabled={boundsUnknown}
-                        title={zoomTitle}
-                        aria-label={zoomLabel}>
-                        <Icon name="layerExtent" size={18} />
-                    </button>
-                )}
             </div>
-            {isOpen && (
+            {showStatus && (
                 <LayerStatus
                     layer={layer}
                     status={status}
                     errorReason={errorReason}
                     onRetry={(layerToRetry) => onRetry(layerToRetry.id)} />
-            )}
-            {showActions && (
-                <div className="layerCatalogControls">
-                    <OpacitySlider layer={layer} value={opacityValue} onChange={onOpacityChange} />
-                    {onCompare && (
-                        <button
-                            type="button"
-                            className="linkButton layerCompareButton appButton appButton-secondary"
-                            onClick={() => onCompare(layer.id)}
-                            title="Günümüzle karşılaştır"
-                            aria-label={`${layer.displayName} katmanını karşılaştır`}>
-                            Karşılaştır
-                        </button>
-                    )}
-                </div>
-            )}
-            {isOpen && status === LAYER_STATUS.ERROR && onCompare && (
-                <div className="opacityRow layerDisabledActions">
-                    <button
-                        type="button"
-                        className="linkButton layerCompareButton"
-                        disabled
-                        title={COMPARE_ERROR_REASON}
-                        ref={el => {
-                            if (!el) return;
-                            el.setAttribute('aria-description', COMPARE_ERROR_REASON);
-                        }}
-                        aria-label={`${layer.displayName} katmanını karşılaştır`}>
-                        Karşılaştır
-                    </button>
-                </div>
             )}
         </li>
     );
