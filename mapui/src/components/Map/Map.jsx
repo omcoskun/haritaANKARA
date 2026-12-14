@@ -10,6 +10,8 @@ import { closeInOnFirstPosition } from './geolocate';
 import About from '../About/About';
 import LayerPanel from './LayerPanel';
 import ActiveLayers from './ActiveLayers';
+import MapComparison from './MapComparison';
+import ViewModeSwitch from './ViewModeSwitch';
 import {
     createSourceSpec,
     getMapboxToken,
@@ -48,6 +50,7 @@ import {
 } from '../../utils/pendingZoom';
 import {
     createViewState,
+    isHistoricalVisible,
     normalizeViewMode,
     reduceViewState
 } from '../../utils/viewState';
@@ -113,6 +116,8 @@ class Map extends React.Component {
         this.layerCheckboxes = {};
         this.currentSelectionLayerId = null;
         this.unmounted = false;
+        // Saving the mode the swipe was opened from lets "Karşılaştırmayı kapat" return to it.
+        this.viewModeBeforeComparison = null;
         this.mapboxToken = getMapboxToken();
         this.sourceOverrides = getSourceOverrides();
         warnUnknownOverrideIds(this.sourceOverrides, layers);
@@ -271,7 +276,7 @@ class Map extends React.Component {
         if (this.unmounted) return;
         this.setState(state => {
             const currentView = { viewMode: state.viewMode, compare: state.compare };
-            const resolvedAction = action.type === 'setCompareLayers'
+            const resolvedAction = action.type === 'setCompareLayers' || action.type === 'startComparison'
                 ? { ...action, openLayers: state.openLayers }
                 : action;
             const nextView = reduceViewState(currentView, resolvedAction);
@@ -286,11 +291,14 @@ class Map extends React.Component {
     syncHistoricalVisibility = (mode = this.state.viewMode) => {
         if (!this.map) return;
         const viewMode = normalizeViewMode(mode);
+        // In swipe mode the comparison overlay draws the compared layer, so nothing historical
+        // is drawn on the main map (no duplicate tile requests and a clean "today" right side).
+        const visible = isHistoricalVisible(viewMode);
         this.state.openLayers.forEach(id => {
             if (getLayerStatus(this.state.layerStatuses, id) === LAYER_STATUS.ERROR) {
                 setMapLayerVisible(this.map, id, false);
             } else {
-                setMapLayerVisible(this.map, id, viewMode !== 'today');
+                setMapLayerVisible(this.map, id, visible);
             }
         });
     }
@@ -424,7 +432,7 @@ class Map extends React.Component {
                 opacity: value / 100,
                 recreate
             });
-            if (this.state.viewMode === 'today') {
+            if (!isHistoricalVisible(this.state.viewMode)) {
                 setMapLayerVisible(this.map, layer.id, false);
             }
             return { ok: true };
@@ -550,11 +558,31 @@ class Map extends React.Component {
     // Shared method API: view/compare state.
     setViewMode = (mode) => {
         const normalizedMode = normalizeViewMode(mode);
+        if (normalizedMode === 'swipe' && this.state.viewMode !== 'swipe') {
+            this.viewModeBeforeComparison = this.state.viewMode;
+        }
         this.applyViewState({ type: 'setViewMode', mode: normalizedMode });
         this.syncHistoricalVisibility(normalizedMode);
-        if (normalizedMode === 'swipe') {
-            // TODO(Phase 3 - MapComparison): implement the swipe comparison overlay and divider.
+    }
+
+    // Shared method API: startComparison(id) — opens the swipe view with the given layer (or the
+    // top visible layer when no id is given).
+    startComparison = (layerId) => {
+        const id = typeof layerId === 'string' ? layerId : this.getTopVisibleLayerId();
+        if (!id || !this.state.openLayers.includes(id)) return;
+        if (this.state.viewMode !== 'swipe') {
+            this.viewModeBeforeComparison = this.state.viewMode;
         }
+        this.applyViewState({ type: 'startComparison', leftLayerId: id, rightLayerId: null }, () => {
+            if (!this.unmounted) this.setViewMode('swipe');
+        });
+    }
+
+    // Shared method API: exitComparison().
+    exitComparison = () => {
+        const previous = this.viewModeBeforeComparison;
+        this.viewModeBeforeComparison = null;
+        this.setViewMode(previous && previous !== 'swipe' ? previous : 'normal');
     }
 
     setComparePosition = (position) => {
@@ -749,7 +777,8 @@ class Map extends React.Component {
                             onDisableAll={this.disableAll}
                             onOpacityChange={this.setOpacity}
                             onZoomLayer={this.zoomToLayerById}
-                            onRetryLayer={this.handleRetryById} />
+                            onRetryLayer={this.handleRetryById}
+                            onCompareLayer={this.startComparison} />
                         <LayerPanel
                             categories={LAYER_CATEGORIES}
                             layers={layers}
@@ -765,6 +794,7 @@ class Map extends React.Component {
                             onZoomLayer={this.zoomToLayerById}
                             onOpacityChange={this.setOpacity}
                             onRetryLayer={this.handleRetryById}
+                            onCompareLayer={this.startComparison}
                             registerLayerToggle={this.registerLayerToggle} />
                     </div>
                 </aside>
@@ -783,7 +813,23 @@ class Map extends React.Component {
 
                 {/* MOUNT POINT: <SearchBox /> — top-of-map place search (Phase 4). */}
                 {/* MOUNT POINT: <MapControls /> — zoom/locate/fullscreen/north/reset/labels controls (Phase 2b). */}
-                {/* MOUNT POINT: <MapComparison /> — opacity/swipe comparison overlay and divider (Phase 3). */}
+                {/* Phase 3: swipe comparison overlay + divider and the four viewing methods. */}
+                <ViewModeSwitch
+                    viewMode={this.state.viewMode}
+                    hasOpenLayer={topVisibleLayerId !== null}
+                    onChange={this.setViewMode} />
+                <MapComparison
+                    map={this.map}
+                    mapLoaded={mapLoaded}
+                    viewMode={this.state.viewMode}
+                    compare={this.state.compare}
+                    openLayers={openLayers}
+                    layerStatuses={layerStatuses}
+                    opacity={opacity}
+                    onPositionChange={this.setComparePosition}
+                    onSetCompareLayers={this.setCompareLayers}
+                    onRetryLayer={this.handleRetryById}
+                    onExit={this.exitComparison} />
                 {/* MOUNT POINT: <MobileBottomSheet /> — replaces the side panel on mobile with sheetState (Phase 2b). */}
                 {/* MOUNT POINT: <WelcomePanel /> — first-visit intro controlled by welcomeOpen (Phase 2b). */}
                 {/* MOUNT POINT: <Timeline /> — bottom timeline using activeYear (Phase 4). */}

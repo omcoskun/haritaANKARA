@@ -19,7 +19,8 @@ function ActiveLayers({
     onDisableAll,
     onOpacityChange,
     onZoomLayer,
-    onRetryLayer
+    onRetryLayer,
+    onCompareLayer
 }) {
     const layersById = {};
     layers.forEach(layer => { layersById[layer.id] = layer; });
@@ -79,6 +80,14 @@ function ActiveLayers({
                                         onClick={() => onDisableLayer(layerId)}>
                                         Kapat
                                     </button>
+                                    {canControl && (
+                                        <button
+                                            type="button"
+                                            className="activeLayerButton"
+                                            onClick={() => onCompareLayer(layerId)}>
+                                            Karşılaştır
+                                        </button>
+                                    )}
                                     {canControl && (
                                         <button
                                             type="button"
