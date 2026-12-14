@@ -893,6 +893,30 @@ class MapComparison extends React.Component {
         );
     }
 
+    renderCatalogActions() {
+        const { layout, onResumeComparison, onExit } = this.props;
+        if (!layout || layout.mode !== 'sheet' || layout.bottomSurface !== 'catalog') return null;
+        return (
+            <div className="compareCatalogActions" role="group" aria-label="Karşılaştırma eylemleri">
+                <button
+                    type="button"
+                    className="compareCatalogButton appButton appButton-secondary"
+                    onClick={() => {
+                        if (onResumeComparison) onResumeComparison();
+                    }}>
+                    Karşılaştırmaya dön
+                </button>
+                <button
+                    type="button"
+                    className="compareCatalogButton appButton appButton-secondary"
+                    onClick={onExit}
+                    aria-label="Karşılaştırmayı kapat">
+                    Bitir
+                </button>
+            </div>
+        );
+    }
+
     render() {
         const { compare, layerStatuses, onExit, labelsObscured } = this.props;
         const current = compare || {};
@@ -1024,6 +1048,7 @@ class MapComparison extends React.Component {
                             <Icon name="close" size={18} />
                             <span>Karşılaştırmayı kapat</span>
                         </button>
+                        {this.renderCatalogActions()}
                     </React.Fragment>
                 )}
             </div>

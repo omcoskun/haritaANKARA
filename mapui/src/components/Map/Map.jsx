@@ -1710,7 +1710,8 @@ class Map extends React.Component {
                     onPositionChange={this.setComparePosition}
                     onSetCompareLayers={this.setCompareLayers}
                     onRetryLayer={this.handleRetryById}
-                    onExit={this.exitComparison} />
+                    onExit={this.exitComparison}
+                    onResumeComparison={() => this.setSheetState('collapsed')} />
 
                 {/* One coherent top toolbar: one sharing control fixed in the top toolbar and the
                     search box. Rendered after the comparison labels so its panels cover them. */}
