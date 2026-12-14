@@ -291,6 +291,13 @@
     outline-offset: 2px;
 }
 
+@media (max-width: 767px) {
+    /* The mobile layer sheet takes the bottom strip; keep the timeline toggle above it. */
+    .mapApp:has(.mobileSheet) .timelineRoot {
+        bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
 @media (max-width: 640px) {
     .timelineRoot {
         bottom: calc(8px + env(safe-area-inset-bottom, 0px));
