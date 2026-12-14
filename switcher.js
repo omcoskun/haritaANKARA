@@ -20,11 +20,11 @@
     if (list.length < 2) return;
     var host = document.createElement('div');
     host.setAttribute('data-surum-secici', '');
-    // Masaüstünde sağ üstte (harita düğmelerinin solunda), dar ekranda üst kenarda ortada küçük bir hap.
+    // Masaüstünde sol altta (Mapbox logosunun yanında), dar ekranda üst kenarda ortada küçük bir hap.
     function place() {
       var narrow = window.innerWidth < 900;
       host.style.cssText = 'position:fixed;z-index:2147483000;max-width:94vw;' +
-        (narrow ? 'top:0;left:50%;transform:translateX(-50%);' : 'top:8px;right:64px;');
+        (narrow ? 'top:0;left:50%;transform:translateX(-50%);' : 'bottom:10px;left:116px;');
     }
     place(); window.addEventListener('resize', place);
     var root = host.attachShadow({ mode: 'open' });
