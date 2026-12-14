@@ -251,28 +251,28 @@ class SearchBox extends React.Component {
             || (typeof window !== 'undefined' ? window.innerHeight : 0)
             || readPx('--layout-viewport-height');
         if (!(viewportHeight > 0)) return;
-        const safeBottom = readPx('--layout-safe-bottom');
-        const usableHeight = Math.max(0, viewportHeight - safeBottom);
-        const bottomOccupied = readPx('--layout-bottom-occupied');
-        let bottomEdge = viewportHeight - bottomOccupied - 52; // credits row (48) + 4 px clearance
-        if (typeof document.querySelector === 'function') {
-            const handle = document.querySelector('.mapApp .compareHandle');
-            if (handle && typeof handle.getBoundingClientRect === 'function') {
-                const handleRect = handle.getBoundingClientRect();
-                if (handleRect && handleRect.height > 0 && handleRect.top > rowRect.bottom + 8) {
-                    bottomEdge = Math.min(bottomEdge, handleRect.top - 8);
-                }
-            }
-        }
-        // Account for the 8 px gap, dropdown padding and the optional streets status note so
-        // the whole surface (not just the list) stays clear of the handle and bottom area.
         const streetsStatus = this.state.streetsStatus;
         const footerReserve = streetsStatus === 'loading' || streetsStatus === 'error' ? 32 : 0;
-        const availableSpace = Math.max(
-            0,
-            bottomEdge - (rowRect.bottom + 8) - 8 - footerReserve
-        );
-        const maxHeight = searchResultsMaxHeight({ usableHeight, availableSpace });
+        const layoutRaw = style ? style.getPropertyValue('--layout-search-results-max-height') : '';
+        const layoutMax = parseFloat(layoutRaw);
+        let baseMaxHeight;
+        if (Number.isFinite(layoutMax)) {
+            // The layout model already limits results to available space above the bottom
+            // surface, credits, timeline trigger, contextual surfaces and compare handle.
+            baseMaxHeight = layoutMax;
+        } else {
+            const safeBottom = readPx('--layout-safe-bottom');
+            const usableHeight = Math.max(0, viewportHeight - safeBottom);
+            const bottomOccupied = readPx('--layout-bottom-occupied');
+            const bottomEdge = viewportHeight - bottomOccupied - 52;
+            const availableSpace = Math.max(
+                0,
+                bottomEdge - (rowRect.bottom + 8) - 8 - footerReserve
+            );
+            baseMaxHeight = searchResultsMaxHeight({ usableHeight, availableSpace });
+        }
+        // Account for the optional streets status note inside the dropdown.
+        const maxHeight = Math.max(0, Math.floor(baseMaxHeight - footerReserve));
         if (maxHeight !== this.state.listMaxHeight) {
             this.setState({ listMaxHeight: maxHeight });
         }

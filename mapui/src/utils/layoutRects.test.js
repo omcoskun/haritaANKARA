@@ -611,6 +611,50 @@ describe('responsive positions and ownership', () => {
         expect(short.timelinePanel.height).toBe(56);
     });
 
+    test('search results height is limited by available layout space above chrome', () => {
+        const short = computeLayout({ width: 844, height: 390 });
+        expect(short.searchResultsMaxHeight).toBe(156);
+        expect(short.searchResultsMaxHeight).toBeLessThanOrEqual(
+            short.timelineToggle.y - (short.search.y + short.search.height)
+        );
+        expect(short.searchResults.top + short.searchResultsMaxHeight)
+            .toBeLessThanOrEqual(short.timelineToggle.y - 8);
+        expect(short.searchResults.top + short.searchResultsMaxHeight)
+            .toBeLessThanOrEqual(short.attribution.y - 8);
+
+        const mobile = computeLayout({ width: 390, height: 844 });
+        expect(mobile.searchResultsMaxHeight).toBe(320);
+        expect(mobile.searchResults.top + mobile.searchResultsMaxHeight)
+            .toBeLessThanOrEqual(mobile.sheet.y - 8);
+        expect(mobile.cssVars['--layout-search-results-max-height'])
+            .toBe(`${mobile.searchResultsMaxHeight}px`);
+    });
+
+    test('layer info dialog avoids the panel, top row, credits and timeline trigger', () => {
+        const short = computeLayout({ width: 844, height: 390, panelOpen: true });
+        expect(short.layerInfo).toBeTruthy();
+        expect(short.layerInfo.x).toBeGreaterThanOrEqual(rectRight(short.panel) + 12);
+        expect(short.layerInfo.x + short.layerInfo.width).toBeLessThanOrEqual(844 - 12);
+        expect(short.layerInfo.centerY - short.layerInfo.maxHeight / 2)
+            .toBeGreaterThanOrEqual(short.topRow.y + short.topRow.height + 8 - 0.5);
+        expect(short.layerInfo.centerY + short.layerInfo.maxHeight / 2)
+            .toBeLessThanOrEqual(short.attribution.y - 8 + 0.5);
+        expect(short.layerInfo.maxHeight).toBeGreaterThan(0);
+        // A blocking dialog hides the desktop timeline trigger underneath it.
+        const dialogOpen = computeLayout({ width: 844, height: 390, panelOpen: true, dialogOpen: true });
+        expect(dialogOpen.timelineToggle).toBeNull();
+        expect(dialogOpen.timelineVisible).toBe(false);
+
+        const tablet = computeLayout({ width: 1024, height: 768, panelOpen: true });
+        expect(tablet.layerInfo.x).toBeGreaterThanOrEqual(rectRight(tablet.panel) + 12);
+        const desktop = computeLayout({ width: 1440, height: 900 });
+        expect(desktop.layerInfo.x).toBe(Math.round((1440 - 420) / 2));
+        expect(desktop.layerInfo.width).toBe(420);
+        expect(desktop.cssVars['--layout-layer-info-left']).toBe(`${desktop.layerInfo.x}px`);
+        expect(desktop.cssVars['--layout-layer-info-max-height'])
+            .toBe(`${desktop.layerInfo.maxHeight}px`);
+    });
+
     test('CSS variables mirror the computed geometry', () => {
         const layout = computeLayout({
             width: 390, height: 844, touch: true, compareActive: true,
