@@ -3,7 +3,7 @@ import { MAP_CONSTANTS } from "../../Constants";
 export const layers = [
     {
         "id": "ibrahimsaricicek-1924",
-        "source": "mapbox://ibrahimsaricicek.9ngn7hoy",
+        "source": "mapbox://omcoskun.ankara-1924-v2",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "1924",
@@ -11,7 +11,7 @@ export const layers = [
     },
     {
         "id": "ibrahimsaricicek-1934",
-        "source": "mapbox://ibrahimsaricicek.0weu0xrh",
+        "source": "mapbox://omcoskun.ankara-1934",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "1934",
@@ -19,7 +19,7 @@ export const layers = [
     },
     {
         "id": "ibrahimsaricicek-1940",
-        "source": "mapbox://ibrahimsaricicek.42fn4k4w",
+        "source": "mapbox://omcoskun.ankara-1940",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "1940",
@@ -27,7 +27,7 @@ export const layers = [
     },
     {
         "id": "ibrahimsaricicek-1960",
-        "source": "mapbox://ibrahimsaricicek.1ye7icnp",
+        "source": "mapbox://omcoskun.ankara-1960",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "1960",
@@ -35,7 +35,7 @@ export const layers = [
     },
     {
         "id": "ibrahimsaricicek-1967",
-        "source": "mapbox://ibrahimsaricicek.8lf50ct8",
+        "source": "mapbox://omcoskun.ankara-1967",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "1967",
@@ -43,7 +43,7 @@ export const layers = [
     },
     {
         "id": "ibrahimsaricicek-1972",
-        "source": "mapbox://ibrahimsaricicek.6ur7v89f",
+        "source": "mapbox://omcoskun.ankara-1972",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "1972",
@@ -51,7 +51,7 @@ export const layers = [
     },
     {
         "id": "ibrahimsaricicek-1982",
-        "source": "mapbox://ibrahimsaricicek.9f9huxo4",
+        "source": "mapbox://omcoskun.ankara-1982",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "1982",
@@ -59,7 +59,7 @@ export const layers = [
     },
     {
         "id": "ibrahimsaricicek-1998",
-        "source": "mapbox://ibrahimsaricicek.271ogmjx",
+        "source": "mapbox://omcoskun.ankara-1998",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "1998",
@@ -67,7 +67,7 @@ export const layers = [
     },
     {
         "id": "ibrahimsaricicek-2000",
-        "source": "mapbox://ibrahimsaricicek.3gthe4bm",
+        "source": "mapbox://omcoskun.ankara-2000",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "2000",
@@ -75,7 +75,7 @@ export const layers = [
     },
     {
         "id": "ibrahimsaricicek-jansen2k",
-        "source": "mapbox://ibrahimsaricicek.6q2job56",
+        "source": "mapbox://omcoskun.ankara-1937-jansen-2000",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "1937 jansen 1/2k",
@@ -83,7 +83,7 @@ export const layers = [
     },
     {
         "id": "ibrahimsaricicek-jansen10k",
-        "source": "mapbox://ibrahimsaricicek.af8xz8o4",
+        "source": "mapbox://omcoskun.ankara-1937-jansen-10000",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "1937 jansen 1/10k",
@@ -91,7 +91,7 @@ export const layers = [
     },
     {
         "id": "ibrahimsaricicek-1950",
-        "source": "mapbox://ibrahimsaricicek.b1wu32q2",
+        "source": "mapbox://omcoskun.ankara-1950",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "1950",
@@ -99,7 +99,7 @@ export const layers = [
     },
     {
         "id": "ibrahimsaricicek-uybadin",
-        "source": "mapbox://ibrahimsaricicek.4m7bqzvr",
+        "source": "mapbox://omcoskun.ankara-1957-uybadin-yucel",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "1957 uybadin - yücel",
@@ -107,7 +107,7 @@ export const layers = [
     },
     {
         "id": "clbshfshp005214o7ad5sw4pi",
-        "source": "mapbox://ibrahimsaricicek.c4y1chmh",
+        "source": "mapbox://omcoskun.ankara-1934-hava-kizilay",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "1934 Kızılay",
@@ -115,7 +115,7 @@ export const layers = [
     },
     {
         "id": "ibrahimsaricicek-havaUlus",
-        "source": "mapbox://ibrahimsaricicek.55rjw10l",
+        "source": "mapbox://omcoskun.ankara-1939-hava-ulus",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "1939 Ulus",
@@ -123,7 +123,7 @@ export const layers = [
     },
     {
         "id": "ibrahimsaricicek-havaYenisehir",
-        "source": "mapbox://ibrahimsaricicek.1q7gsalu",
+        "source": "mapbox://omcoskun.ankara-1939-hava-yenisehir",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "1939 Yenisehir",
@@ -131,7 +131,7 @@ export const layers = [
     },
     {
         "id": "ibrahimsaricicek-havaKizilay",
-        "source": "mapbox://ibrahimsaricicek.2lfjm4l2",
+        "source": "mapbox://omcoskun.ankara-1939-hava-kizilay",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "1939 Kızılay",
@@ -139,7 +139,7 @@ export const layers = [
     },
     {
         "id": "clbmjmh92000e14rx6s6rq7gz",
-        "source": "mapbox://ibrahimsaricicek.4nntm00c",
+        "source": "mapbox://omcoskun.ankara-2011-hava",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "2011",
@@ -147,10 +147,170 @@ export const layers = [
     },
     {
         "id": "clbmhv89d000d14pg66gc1vz9",
-        "source": "mapbox://ibrahimsaricicek.8gmmk331",
+        "source": "mapbox://omcoskun.ankara-2018-hava",
         'minzoom': 0,
         'maxzoom': 22,
         displayName: "2018",
+        type: MAP_CONSTANTS.AERIAL_TXT
+    },
+    {
+        "id": "ankara-resimli-eglenceli",
+        "source": "mapbox://omcoskun.ankara-resimli-eglenceli",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "Resimli Ankara haritası (eğlenceli)",
+        type: MAP_CONSTANTS.MAP_TXT
+    },
+    {
+        "id": "ankara-gazi-ciftlikleri",
+        "source": "mapbox://ibrahimsaricicek.ankara-1929-gazi-ciftlikleri",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "1929 Gazi Merkez Çiftlikleri haritası",
+        type: MAP_CONSTANTS.MAP_TXT
+    },
+    {
+        "id": "ankara-1924-orijinal",
+        "source": "mapbox://ibrahimsaricicek.ankara-1924-orijinal",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "1924 (orijinal)",
+        type: MAP_CONSTANTS.MAP_TXT
+    },
+    {
+        "id": "ankara-1960s",
+        "source": "mapbox://ibrahimsaricicek.ankara-1960s",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "1960'lar",
+        type: MAP_CONSTANTS.MAP_TXT
+    },
+    {
+        "id": "ankara-jansen-22584",
+        "source": "mapbox://omcoskun.ankara-1928-jansen-22584",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "1928 Jansen — Yenişehir ve eski şehir 1/2000",
+        type: MAP_CONSTANTS.PLAN_TXT
+    },
+    {
+        "id": "ankara-jansen-4000",
+        "source": "mapbox://omcoskun.ankara-1928-jansen-4000",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "~1928 Jansen — genel imar planı 1/4000",
+        type: MAP_CONSTANTS.PLAN_TXT
+    },
+    {
+        "id": "ankara-jansen-aoc",
+        "source": "mapbox://omcoskun.ankara-1936-jansen-aoc-2500",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "1936 Jansen — Orman Çiftliği planı 1/2500",
+        type: MAP_CONSTANTS.PLAN_TXT
+    },
+    {
+        "id": "ankara-jansen-angora",
+        "source": "mapbox://omcoskun.ankara-1928-jansen-angora",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "1928 Jansen — 'Angora' bölgeleme planı (başka baskı)",
+        type: MAP_CONSTANTS.PLAN_TXT
+    },
+    {
+        "id": "ankara-jansen-22598",
+        "source": "mapbox://ibrahimsaricicek.ankara-1928-jansen-22598",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "1928 Jansen — bölgeleme şeması",
+        type: MAP_CONSTANTS.PLAN_TXT
+    },
+    {
+        "id": "ankara-jansen-22581",
+        "source": "mapbox://ibrahimsaricicek.ankara-1928-jansen-22581",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "~1928 Jansen — genel plan",
+        type: MAP_CONSTANTS.PLAN_TXT
+    },
+    {
+        "id": "ankara-1930-umumi-insaat",
+        "source": "mapbox://ibrahimsaricicek.ankara-1930-umumi-insaat",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "~1930 Ankara Umumi İnşaat Planı (şematik)",
+        type: MAP_CONSTANTS.PLAN_TXT
+    },
+    {
+        "id": "ankara-jansen-500-kale",
+        "source": "mapbox://ibrahimsaricicek.ankara-1936-jansen-500-kale",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "1936 Jansen 1/500 — Kale, Eski Pazar, Ahi Elvan",
+        type: MAP_CONSTANTS.PLAN_TXT
+    },
+    {
+        "id": "ankara-jansen-500-pazar",
+        "source": "mapbox://ibrahimsaricicek.ankara-1938-jansen-500-pazar",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "1938 Jansen 1/500 — Eski Pazar",
+        type: MAP_CONSTANTS.PLAN_TXT
+    },
+    {
+        "id": "ankara-hacettepe",
+        "source": "mapbox://omcoskun.ankara-hava-hacettepe",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "Hacettepe (hava fotoğrafı, tarihi belirsiz)",
+        type: MAP_CONSTANTS.AERIAL_TXT
+    },
+    {
+        "id": "ankara-hava-gar",
+        "source": "mapbox://ibrahimsaricicek.ankara-hava-gar",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "Gar (hava fotoğrafı)",
+        type: MAP_CONSTANTS.AERIAL_TXT
+    },
+    {
+        "id": "ankara-hava-gar-okan",
+        "source": "mapbox://ibrahimsaricicek.ankara-hava-gar-okan",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "Gar (hava fotoğrafı, Okan)",
+        type: MAP_CONSTANTS.AERIAL_TXT
+    },
+    {
+        "id": "ankara-hava-kale",
+        "source": "mapbox://ibrahimsaricicek.ankara-hava-kale",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "Kale (hava fotoğrafı)",
+        type: MAP_CONSTANTS.AERIAL_TXT
+    },
+    {
+        "id": "ankara-hava-kale-okan",
+        "source": "mapbox://ibrahimsaricicek.ankara-hava-kale-okan",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "Kale (hava fotoğrafı, Okan)",
+        type: MAP_CONSTANTS.AERIAL_TXT
+    },
+    {
+        "id": "ankara-1957-hava",
+        "source": "mapbox://ibrahimsaricicek.ankara-1957-hava",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "1957 (hava fotoğrafı)",
+        type: MAP_CONSTANTS.AERIAL_TXT
+    },
+    {
+        "id": "ankara-1932-hava",
+        "source": "mapbox://ibrahimsaricicek.ankara-1932-hava",
+        'minzoom': 0,
+        'maxzoom': 22,
+        displayName: "1932 (hava fotoğrafı)",
         type: MAP_CONSTANTS.AERIAL_TXT
     }
 ]
