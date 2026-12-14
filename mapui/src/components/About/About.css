@@ -1,96 +1,104 @@
-.aboutDialog {
+.mapApp .aboutDialog {
     z-index: var(--z-dialog);
     width: calc(100% - 32px);
     max-width: 560px;
-    max-height: calc(100% - 32px);
+    max-height: min(640px, calc(100% - 32px));
     padding: 0;
     color: var(--text-secondary);
     color-scheme: dark;
-    font-size: 15px;
-    line-height: 1.6;
+    font-size: var(--font-base);
+    line-height: var(--line-base);
     background: var(--surface-3);
+    -webkit-backdrop-filter: var(--blur-lg);
+    backdrop-filter: var(--blur-lg);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-dialog);
 }
 
-.aboutDialog::backdrop {
-    background: rgba(0, 0, 0, 0.5);
-    -webkit-backdrop-filter: blur(2px);
-    backdrop-filter: blur(2px);
+.mapApp .aboutDialog::backdrop {
+    background: var(--scrim);
 }
 
-.aboutDialog-content {
-    padding: var(--space-8) var(--space-9);
+.mapApp .aboutDialog-content {
+    padding: var(--space-5);
 }
 
-.aboutDialog-header {
+.mapApp .aboutDialog-header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: var(--space-5);
+    gap: var(--space-4);
     margin-bottom: var(--space-3);
 }
 
-.aboutDialog h2 {
-    margin: 2px 0 0;
-    color: var(--text-strong);
-    font-size: var(--font-3xl);
-    font-weight: 600;
+.mapApp .aboutDialog h2 {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--font-2xl);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-lg);
 }
 
-.aboutDialog h3 {
-    margin: var(--space-8) 0 var(--space-2);
-    color: var(--text-strong);
-    font-size: 15px;
-    font-weight: 600;
+.mapApp .aboutDialog h3 {
+    margin: var(--space-5) 0 var(--space-2);
+    color: var(--text-primary);
+    font-size: var(--font-lg);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-base);
 }
 
-.aboutDialog p {
-    margin: 0 0 var(--space-4);
+.mapApp .aboutDialog p {
+    margin: 0 0 var(--space-3);
 }
 
-.aboutDialog ul {
-    margin: 0 0 var(--space-4);
-    padding-left: var(--space-8);
+.mapApp .aboutDialog ul {
+    margin: 0 0 var(--space-3);
+    padding-left: var(--space-5);
 }
 
-.aboutDialog p.aboutAttribution {
-    margin-top: 12px;
-    color: #a1a1aa;
-    font-size: 13px;
+.mapApp .aboutDialog p.aboutAttribution {
+    margin-top: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--font-sm);
+    line-height: var(--line-xs);
 }
 
-.aboutDialog p.aboutAttribution a {
-    color: #bfdbfe;
+.mapApp .aboutDialog p.aboutAttribution a {
+    color: var(--text-accent);
     text-decoration: underline;
 }
 
-.aboutDialog-links {
+.mapApp .aboutDialog-links {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-3);
-    margin-top: 18px;
-    padding-top: var(--space-7);
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
     border-top: 1px solid var(--border-subtle);
 }
 
-.aboutDialog-links a {
-    padding: var(--space-2) var(--space-5);
+.mapApp .aboutDialog-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
+    padding: 0 var(--space-3);
     color: var(--text-primary);
-    font-size: var(--font-lg);
+    font-size: var(--font-base);
+    font-weight: var(--weight-semibold);
     background: var(--surface-raised);
     border-radius: var(--radius-sm);
+    text-decoration: none;
 }
 
-.aboutDialog-links a:hover {
-    color: var(--text-strong);
+.mapApp .aboutDialog-links a:hover {
+    color: var(--text-primary);
     text-decoration: none;
     background: var(--surface-raised-hover);
 }
 
-.aboutDialog a:focus-visible,
-.aboutDialog button:focus-visible {
+.mapApp .aboutDialog a:focus-visible,
+.mapApp .aboutDialog button:focus-visible {
     outline: var(--focus-ring);
-    outline-offset: 2px;
+    outline-offset: var(--focus-offset);
 }

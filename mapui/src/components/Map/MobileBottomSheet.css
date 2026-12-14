@@ -1,61 +1,68 @@
 /* Mobile layer sheet. Replaces the side panel on phones and portrait tablets (see
-   utils/viewport.js and utils/layoutRects.js).
+   utils/viewport.js and utils/layoutRects.js). Width and horizontal anchor come from the
+   dock geometry; the component sets the full travel height inline and translates it into view. */
 
-   The sheet is laid out at its tallest height (88% of the visible viewport, set inline by the
-   component) and moved down with a transform, so the expanded content stays in one place while
-   the header is dragged. */
-
-.mobileSheet {
+.mapApp .mobileSheet {
     position: absolute;
-    right: 0;
     bottom: 0;
-    left: 0;
+    left: var(--layout-dock-left, 0px);
     z-index: var(--z-sheet-panel);
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
+    width: var(--layout-dock-width, 100%);
+    max-width: var(--sheet-max-width, 560px);
     color: var(--text-primary);
     color-scheme: dark;
-    font-size: var(--font-lg);
+    font-size: var(--font-base);
+    line-height: var(--line-base);
     background: var(--surface-2);
-    -webkit-backdrop-filter: var(--blur-lg);
-    backdrop-filter: var(--blur-lg);
-    border-top: 1px solid var(--border-default);
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    box-shadow: var(--shadow-sheet);
+    -webkit-backdrop-filter: var(--blur-md);
+    backdrop-filter: var(--blur-md);
+    border: 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    box-shadow: inset 0 1px 0 var(--border-subtle), var(--shadow-sheet);
+    overflow: hidden;
+    overscroll-behavior: none;
     transition: transform var(--transition-sheet);
     will-change: transform;
 }
 
-/* While a finger is on the handle the sheet follows it exactly. */
-.mobileSheet.isDragging {
+.mapApp .mobileSheet.isDragging {
     transition: none;
 }
 
-.mobileSheetHeader {
+.mapApp .mobileSheetHeader {
     display: flex;
     flex: none;
     flex-direction: column;
     gap: var(--space-2);
-    padding: 0 var(--space-5) var(--space-4);
-    /* The header is the drag surface: the browser must not pan the map or scroll the page. */
+    box-sizing: border-box;
+    padding: 0 var(--space-3) var(--space-3);
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
 }
 
-/* The bottom safe-area inset only matters while the buttons sit at the bottom of the screen. */
-.mobileSheet-collapsed .mobileSheetHeader {
-    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+.mapApp .mobileSheetHeader-compact {
+    gap: 0;
+    padding: 0 0 calc(var(--space-2) + var(--layout-safe-bottom, 0px));
 }
 
-.mobileSheetGrabber {
+.mapApp .mobileSheetHeader-compact .mobileSheetSummary,
+.mapApp .mobileSheetHeader-compact .mobileSheetOpacity {
+    box-sizing: border-box;
+    padding: 0 var(--space-3);
+}
+
+.mapApp .mobileSheetGrabber {
     display: flex;
     flex: none;
     align-items: center;
     justify-content: center;
+    box-sizing: border-box;
     width: 100%;
-    height: 28px;
+    height: 12px;
     margin: 0;
     padding: 0;
     background: transparent;
@@ -64,170 +71,186 @@
     touch-action: none;
 }
 
-.mobileSheetGrabber:active {
+.mapApp .mobileSheetGrabber:active {
     cursor: grabbing;
 }
 
-.mobileSheetGrabberBar {
-    width: 42px;
+.mapApp .mobileSheetGrabberBar {
+    display: block;
+    width: 36px;
     height: 4px;
-    background: rgba(255, 255, 255, 0.45);
+    background: var(--text-muted);
     border-radius: var(--radius-pill);
+    opacity: 0.75;
 }
 
-.mobileSheetSummary {
+.mapApp .mobileSheet.isDragging .mobileSheetGrabberBar,
+.mapApp .mobileSheetGrabber:active .mobileSheetGrabberBar {
+    background: var(--accent);
+    opacity: 1;
+}
+
+.mapApp .mobileSheetSummary {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
-    min-height: 28px;
+    gap: var(--space-2);
+    min-height: var(--touch-target);
 }
 
-.mobileSheetLayerName {
-    color: var(--text-strong);
-    font-size: 15px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
+.mapApp .mobileSheetLayerName {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-primary);
+    font-size: var(--font-xl);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-base);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.mobileSheetHint {
-    margin: 0;
-    color: #c4c4cc;
-    font-size: var(--font-base);
-    line-height: 1.35;
-}
-
-.mobileSheetClose {
-    display: inline-flex;
+.mapApp .mobileSheetSummaryActions {
+    display: flex;
     flex: none;
     align-items: center;
-    justify-content: center;
-    width: var(--touch-target);
-    height: var(--touch-target);
-    margin: -10px -10px -10px 0;
-    padding: 0;
+    gap: var(--space-1);
+}
+
+.mapApp .mobileSheetClose {
+    flex: none;
     color: var(--text-secondary);
-    font-size: 22px;
-    line-height: 1;
     background: transparent;
-    border: 0;
-    border-radius: var(--radius-md);
-    cursor: pointer;
 }
 
-.mobileSheetClose:hover {
-    color: var(--text-strong);
-    background: var(--surface-subtle-hover);
-}
-
-/* In half/full the header row holds the share button and the close button side by side. */
-.mobileSheet-half .mobileSheetSummary,
-.mobileSheet-full .mobileSheetSummary {
-    min-height: var(--touch-target);
-}
-
-.mobileSheet-half .mobileSheetClose,
-.mobileSheet-full .mobileSheetClose {
+.mapApp .mobileSheetOpacity {
     margin: 0;
 }
 
-.mobileSheetOpacity {
+.mapApp .mobileSheetActions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 112px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--touch-target);
+}
+
+.mapApp .mobileSheetCollapsedIdleActions {
     display: flex;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-2);
+    box-sizing: border-box;
+    min-height: var(--touch-target);
+    padding: 0 var(--space-3);
 }
 
-.mobileSheetActions {
-    display: flex;
-    gap: var(--space-3);
-    margin-top: 2px;
+.mapApp .mobileSheet-half .mobileSheetHeader > .mobileSheetActions,
+.mapApp .mobileSheet-full .mobileSheetHeader > .mobileSheetActions {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
-.mobileSheetAction {
-    flex: 1 1 0;
+.mapApp .mobileSheetCollapsedIdleActions .mobileSheetAction-layers {
+    flex: 1 1 auto;
+    justify-content: flex-start;
+    padding: 0 var(--space-3);
+    color: var(--text-accent-strong);
+    background: var(--accent-soft);
+}
+
+.mapApp .mobileSheetCollapsedIdleActions .mobileSheetAction-layers:hover:not(:disabled) {
+    background: var(--accent-tint);
+}
+
+.mapApp .mobileSheetCollapsedIdleActions .mobileSheetAction-years {
+    flex: 0 0 104px;
+}
+
+.mapApp .mobileSheetCollapsedActions {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0 var(--space-2);
+    gap: var(--space-2);
+}
+
+.mapApp .mobileSheetAction {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
     min-width: 0;
+    height: var(--touch-target);
     min-height: var(--touch-target);
     padding: 0 var(--space-2);
-    color: var(--text-secondary);
-    font: inherit;
+    color: var(--text-primary);
+    font-family: var(--font-family);
     font-size: var(--font-md);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-sm);
     white-space: nowrap;
     background: var(--surface-raised);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
+    border: 0;
+    border-radius: var(--radius-sm);
     cursor: pointer;
     touch-action: manipulation;
 }
 
-.mobileSheetAction:hover:not(:disabled) {
+.mapApp .mobileSheetAction:hover:not(:disabled) {
     background: var(--surface-raised-hover);
 }
 
-/* Disabled is unmistakable: muted surface, dashed border, no blue fill, plus native disabled,
-   aria-disabled and a title explaining why. */
-.mobileSheetAction:disabled,
-.mobileSheetAction-primary:disabled,
-.mobileSheetAction[aria-disabled='true'] {
+.mapApp .mobileSheetAction:active:not(:disabled) {
+    background: var(--surface-pressed);
+}
+
+.mapApp .mobileSheetAction:disabled,
+.mapApp .mobileSheetAction[aria-disabled='true'] {
     color: var(--text-disabled);
     background: var(--surface-disabled);
-    border-color: var(--border-subtle);
-    border-style: dashed;
     box-shadow: none;
-    opacity: 1;
     cursor: not-allowed;
 }
 
-.mobileSheetAction-primary {
-    color: var(--text-strong);
-    background: var(--accent);
-    border-color: #3b82f6;
+.mapApp .mobileSheetAction-compare.isActive {
+    color: var(--text-primary);
+    background: var(--accent-tint);
+    box-shadow: inset 0 0 0 1px var(--border-accent);
 }
 
-.mobileSheetAction-primary:hover:not(:disabled) {
-    background: var(--accent-strong);
-}
-
-.mobileSheetAction-primary.isActive {
-    background: var(--accent-strong);
-    border-color: var(--text-accent);
-    border-style: solid;
-    box-shadow: inset 0 0 0 1px rgba(147, 197, 253, 0.55);
-}
-
-.mobileSheetBody {
+.mapApp .mobileSheetBody {
     flex: 1 1 auto;
     min-height: 0;
-    padding: 0 var(--space-3) calc(var(--space-7) + env(safe-area-inset-bottom));
+    padding: 0 var(--space-3) calc(var(--space-4) + var(--layout-safe-bottom, 0px));
     overflow-y: auto;
+    overflow-x: hidden;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    /* Vertical scrolling stays with the list; the component only takes over a pull from the top. */
     touch-action: pan-y;
 }
 
 /* Sheet version of the accordion, matching the side panel. */
-.mobileSheet .accordion__item + .accordion__item {
+.mapApp .mobileSheet .accordion__item + .accordion__item {
     border-top: 1px solid var(--border-subtle);
 }
 
-.mobileSheet .accordion__button {
+.mapApp .mobileSheet .accordion__button {
     display: flex;
     align-items: center;
-    gap: var(--space-4);
-    min-height: var(--touch-target);
-    padding: var(--space-4) var(--space-3);
-    font-weight: 600;
+    gap: var(--space-3);
+    min-height: 52px;
+    padding: var(--space-3);
+    color: var(--text-primary);
+    font-size: var(--font-lg);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-base);
     border-radius: var(--radius-sm);
     cursor: pointer;
     user-select: none;
 }
 
-.mobileSheet .accordion__button:hover {
-    background: var(--surface-subtle);
+.mapApp .mobileSheet .accordion__button:hover {
+    background: var(--surface-subtle-hover);
 }
 
-.mobileSheet .accordion__button::before {
+.mapApp .mobileSheet .accordion__button::before {
     content: '';
     width: 7px;
     height: 7px;
@@ -238,34 +261,33 @@
     transition: transform var(--transition-fast);
 }
 
-.mobileSheet .accordion__button[aria-expanded='true']::before {
+.mapApp .mobileSheet .accordion__button[aria-expanded='true']::before {
     transform: rotate(45deg);
 }
 
-.mobileSheet .accordion__panel {
+.mapApp .mobileSheet .accordion__panel {
     padding: 0 0 var(--space-3);
 }
 
-.mobileSheet .activeLayers {
-    margin: 0 var(--space-1) var(--space-3);
+.mapApp .mobileSheet .activeLayers {
+    margin: 0 0 var(--space-3);
 }
 
-.mobileSheetAdvanced {
-    margin: var(--space-4) var(--space-1) 0;
-    padding: var(--space-4) var(--space-3) var(--space-1);
+.mapApp .mobileSheetAdvanced {
+    margin: var(--space-4) 0 0;
+    padding: var(--space-4) 0 var(--space-1);
     border-top: 1px solid var(--border-subtle);
 }
 
-.mobileSheetAdvancedTitle {
+.mapApp .mobileSheetAdvancedTitle {
     margin: 0 0 var(--space-2);
-    color: var(--text-muted);
-    font-size: var(--font-sm);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    color: var(--text-secondary);
+    font-size: var(--font-lg);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-base);
 }
 
-.mobileSheetOption {
+.mapApp .mobileSheetOption {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -283,47 +305,46 @@
     cursor: pointer;
 }
 
-.mobileSheetOption:hover {
+.mapApp .mobileSheetOption:hover {
     background: var(--surface-raised);
 }
 
-.mobileSheetOption[aria-pressed='true'] {
-    color: var(--text-strong);
+.mapApp .mobileSheetOption[aria-pressed='true'] {
+    color: var(--text-primary);
     background: var(--accent-tint);
 }
 
-.mobileSheetOptionState {
+.mapApp .mobileSheetOptionState {
     color: var(--text-muted);
     font-size: var(--font-md);
 }
 
-.mobileSheetAdvancedNote {
-    margin: var(--space-3) var(--space-3) 0;
+.mapApp .mobileSheetAdvancedNote {
+    margin: var(--space-3) 0 0;
     color: var(--text-muted);
     font-size: var(--font-sm);
-    line-height: 1.4;
+    line-height: var(--line-xs);
 }
 
-.mobileSheet button:focus-visible,
-.mobileSheet input:focus-visible,
-.mobileSheet a:focus-visible,
-.mobileSheet .accordion__button:focus-visible {
+.mapApp .mobileSheet button:focus-visible,
+.mapApp .mobileSheet input:focus-visible,
+.mapApp .mobileSheet a:focus-visible,
+.mapApp .mobileSheet .accordion__button:focus-visible {
     outline: var(--focus-ring);
-    outline-offset: 2px;
+    outline-offset: var(--focus-offset);
 }
 
-/* The range input handles its own horizontal touch, and the header must not drag from it. */
-.mobileSheet input[type='range'] {
-    touch-action: auto;
+.mapApp .mobileSheet input[type='range'] {
+    touch-action: pan-y;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .mobileSheet,
-    .mobileSheet.isDragging {
+    .mapApp .mobileSheet,
+    .mapApp .mobileSheet.isDragging {
         transition: none;
     }
 
-    .mobileSheet .accordion__button::before {
+    .mapApp .mobileSheet .accordion__button::before {
         transition: none;
     }
 }

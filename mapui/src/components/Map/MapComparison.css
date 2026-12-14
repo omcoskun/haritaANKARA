@@ -1,152 +1,157 @@
-/* "Geçmiş ve bugün" swipe comparison.
-   The wrapper itself is not a stacking context, so each part uses the app's shared scale:
-   map 0 < compare overlay 1 < divider 2 < floating chips 10 < panel/sheet 20 < dialogs 40.
-   The wrapper ignores pointer events; only the divider handle, the retry icon in the label and
-   the exit button take them. */
+/* "Geçmiş ve bugün" swipe comparison. The wrapper itself is not a stacking context, so each
+   part uses the app's shared scale: map 0 < compare overlay 1 < divider 2 < floating chips 10
+   < timeline 15 < panel/sheet 20 < popovers 30 < dialogs 40. */
 
-.mapComparison {
+.mapApp .mapComparison {
     position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    inset: 0;
     overflow: hidden;
     pointer-events: none;
 }
 
-/* The extra map: transparent canvas with only the compared historical layer. */
-.mapCompareOverlay {
+.mapApp .mapCompareOverlay {
     position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    inset: 0;
     z-index: var(--z-compare-overlay);
-    pointer-events: none;
     background: transparent;
+    pointer-events: none;
 }
 
-.mapComparison:not(.isActive) .mapCompareOverlay {
+.mapApp .mapComparison:not(.isActive) .mapCompareOverlay {
     display: none;
 }
 
-.mapCompareOverlay,
-.mapCompareOverlay.maplibregl-map,
-.mapCompareOverlay .maplibregl-canvas,
-.mapCompareOverlay .maplibregl-canvas-container {
+.mapApp .mapCompareOverlay,
+.mapApp .mapCompareOverlay.maplibregl-map,
+.mapApp .mapCompareOverlay .maplibregl-canvas,
+.mapApp .mapCompareOverlay .maplibregl-canvas-container {
     background: transparent;
 }
 
-.mapCompareOverlay canvas {
+.mapApp .mapCompareOverlay canvas {
     pointer-events: none !important;
 }
 
-/* No transitions here: the divider must follow the finger without lag, and it must not animate
-   for users who ask for reduced motion. */
-
-.compareLine {
+/* The divider follows the pointer without easing. */
+.mapApp .compareLine {
     position: absolute;
     top: 0;
     bottom: 0;
     z-index: var(--z-compare-divider);
     width: 2px;
-    margin-left: -1px;
-    background: rgba(255, 255, 255, 0.92);
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+    margin: 0;
+    background: var(--text-primary);
+    box-shadow: 0 0 0 1px var(--scrim);
+    transform: translateX(-50%);
     pointer-events: none;
 }
 
-.compareHandle {
+.mapApp .compareHandle {
     position: absolute;
-    top: calc(var(--app-top-inset, 0px) + env(safe-area-inset-top, 0px) + var(--layout-handle-center-y, 50%) - 22px);
+    top: var(--layout-handle-center-y, 50%);
     z-index: var(--z-compare-divider);
     display: flex;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
-    margin: 0 0 0 -22px;
+    margin: 0;
     color: var(--text-primary);
-    background: rgba(24, 24, 27, 0.88);
-    border: 2px solid rgba(255, 255, 255, 0.92);
+    background: var(--surface-3);
+    border: 2px solid var(--text-primary);
     border-radius: 50%;
     box-shadow: var(--shadow-handle);
     cursor: ew-resize;
     pointer-events: auto;
     touch-action: none;
+    transform: translate(-50%, -50%);
     -webkit-user-select: none;
     user-select: none;
 }
 
-.compareHandle:hover {
-    background: rgba(24, 24, 27, 0.98);
+.mapApp .compareHandle:hover {
+    background: var(--surface-solid);
 }
 
-.compareHandle:focus-visible {
-    outline: 3px solid var(--focus-ring-color);
-    outline-offset: 2px;
+.mapApp .compareHandle:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+    box-shadow: 0 0 0 2px var(--focus-halo), var(--shadow-handle);
 }
 
-.mapComparison.isDragging {
+.mapApp .mapComparison.isDragging .compareHandle {
+    border-color: var(--accent);
+}
+
+.mapApp .mapComparison.isDragging {
     cursor: ew-resize;
 }
 
-/* Layer names. Left label starts at the visible map's left edge (right of the side panel when
-   open), right label ends at the visible map's right edge (left of the controls); both sit
-   just below the top bar and are clipped with an ellipsis at half the remaining width. */
-
-.compareLabel {
+.mapApp .compareLabel {
     position: absolute;
-    top: calc(var(--app-top-inset, 0px) + env(safe-area-inset-top, 0px) + var(--layout-compare-label-top-offset, 64px));
+    top: var(--layout-compare-label-top, 64px);
     z-index: var(--z-floating);
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+    box-sizing: border-box;
     min-width: 0;
     max-width: var(--layout-compare-label-max-width, calc(50% - 20px));
-    padding: 3px var(--space-4);
+    height: 28px;
+    padding: 0 10px;
     color: var(--text-primary);
-    font-size: var(--font-md);
-    font-weight: 600;
-    line-height: 1.4;
+    font-size: var(--font-xs);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-xs);
     white-space: nowrap;
-    background: var(--surface-panel);
-    -webkit-backdrop-filter: var(--blur-sm);
-    backdrop-filter: var(--blur-sm);
-    border-radius: var(--radius-pill);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    background: var(--surface-3);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-chip);
     pointer-events: none;
 }
 
-.compareLabelHistory {
+.mapApp .compareLabel::before {
+    content: '';
+    flex: none;
+    width: 6px;
+    height: 6px;
+    background: var(--text-primary);
+    border-radius: 50%;
+}
+
+.mapApp .compareLabelHistory {
     left: var(--layout-compare-label-left, 12px);
 }
 
-.compareLabelToday {
-    right: var(--layout-compare-label-right, 12px);
-    left: auto;
-    color: #dbeafe;
+.mapApp .compareLabelHistory::before {
+    background: var(--accent);
 }
 
-.compareLabelText {
+.mapApp .compareLabelToday {
+    right: var(--layout-compare-label-right, 12px);
+    left: auto;
+    color: var(--text-primary);
+}
+
+.mapApp .compareLabelText {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.compareLabelNote {
+.mapApp .compareLabelNote {
     flex: none;
-    color: #fca5a5;
-    font-size: var(--font-sm);
+    color: var(--text-danger);
+    font-size: var(--font-xs);
 }
 
-.compareRetryIcon {
+.mapApp .compareRetryIcon {
     display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     padding: 0;
     color: var(--text-danger-strong);
     background: var(--danger-bg-strong);
@@ -156,20 +161,19 @@
     pointer-events: auto;
 }
 
-.compareRetryIcon:hover {
+.mapApp .compareRetryIcon:hover {
     background: var(--danger-bg-hover);
 }
 
-.compareRetryIcon:focus-visible {
+.mapApp .compareRetryIcon:focus-visible {
     outline: var(--focus-ring);
-    outline-offset: 2px;
+    outline-offset: var(--focus-offset);
 }
 
-/* Desktop only: the exit button lives in the top bar next to the search box. On the sheet
-   layout the sheet's "Karşılaştır" button toggles to "Karşılaştırmayı kapat" instead. */
-.compareExit {
+/* Desktop only: the exit button lives in the top bar next to the search box. */
+.mapApp .compareExit {
     position: absolute;
-    top: calc(var(--app-top-inset, 0px) + env(safe-area-inset-top, 0px) + var(--layout-top-row-offset, 12px));
+    top: var(--layout-top-row-top, 12px);
     left: var(--layout-compare-exit-left, 0px);
     z-index: var(--z-floating);
     display: inline-flex;
@@ -179,77 +183,60 @@
     box-sizing: border-box;
     width: var(--layout-compare-exit-width, 184px);
     height: var(--layout-top-row-height, 44px);
-    padding: 0 var(--space-4);
+    padding: 0 var(--space-3);
     color: var(--text-primary);
-    font: inherit;
+    font-family: var(--font-family);
     font-size: var(--font-base);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-base);
     white-space: nowrap;
-    background: rgba(24, 24, 27, 0.84);
-    -webkit-backdrop-filter: var(--blur-md);
-    backdrop-filter: var(--blur-md);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-pill);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    background: var(--surface-1);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-chip);
     cursor: pointer;
     pointer-events: auto;
 }
 
-.compareExit:hover {
-    background: var(--surface-3);
+.mapApp .compareExit:hover {
+    background: var(--surface-2);
 }
 
 .mapApp.is-sheetLayout .compareExit {
     display: none;
 }
 
-/* A full-height sheet leaves only a sliver of map; keep the labels and handle out of the way
-   until the sheet is collapsed again (the sheet header's "Karşılaştırmayı kapat" stays usable). */
+/* A full-height sheet leaves only a sliver of map; keep comparison controls out of the way. */
 .mapApp.is-sheetFull .compareLabel,
 .mapApp.is-sheetFull .compareHandle,
 .mapApp.is-sheetFull .compareLine {
     display: none;
 }
 
-.compareExit:focus-visible,
-.compareHandle:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: 2px;
-}
-
-.compareSrOnly {
+.mapApp .compareSrOnly {
     position: absolute;
     width: 1px;
     height: 1px;
-    margin: -1px;
+    margin: 0;
     padding: 0;
     overflow: hidden;
     clip: rect(0 0 0 0);
+    clip-path: inset(50%);
     white-space: nowrap;
     border: 0;
 }
 
-/* "Karşılaştır" action in a layer row (LayerItem). */
-.layerCompareButton {
-    flex: none;
-    min-height: var(--control-size-fine);
-    padding: 0 var(--space-3);
-    font-size: var(--font-sm);
-    font-weight: 600;
-    border: 1px solid rgba(147, 197, 253, 0.45);
-    border-radius: var(--radius-xs);
-}
-
-.layerCompareButton:disabled {
-    opacity: 0.55;
+.mapApp .layerCompareButton:disabled {
+    color: var(--text-disabled);
+    background: var(--surface-disabled);
     cursor: not-allowed;
 }
 
-/* Motion is not part of this feature; the rule documents that and keeps it that way if a
-   transition is ever added. */
 @media (prefers-reduced-motion: reduce) {
-    .mapComparison,
-    .mapComparison * {
+    .mapApp .mapComparison,
+    .mapApp .mapComparison * {
         transition: none !important;
         animation: none !important;
     }

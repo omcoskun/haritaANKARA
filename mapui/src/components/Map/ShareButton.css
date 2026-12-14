@@ -1,126 +1,53 @@
-/* "Paylaş" placement follows the layout model (utils/layoutRects.js):
-   - panel layout: icon + label in the side panel header next to the close button;
-   - sheet layout, collapsed: 44x44 icon chip in the top row left of the search;
-   - sheet layout, half/full: 44x44 icon in the sheet header row. */
+/* "Paylaş": one 44x44 fixed toolbar control (spec 6.12) placed by layoutRects. It stays in
+   the same position while the panel, sheet or timeline opens and closes. */
 
-.shareButton {
+.mapApp .shareButton {
+    position: absolute;
+    top: var(--layout-share-top, 8px);
+    left: var(--layout-share-left, 8px);
+    z-index: var(--z-floating);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
     box-sizing: border-box;
-    min-height: 40px;
-    padding: 0 13px;
-    color: #f4f4f5;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    background: rgba(24, 24, 27, 0.86);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 999px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
-    cursor: pointer;
-    touch-action: manipulation;
-}
-
-.shareButton:hover:not(:disabled) {
-    background: rgba(39, 39, 42, 0.94);
-}
-
-.shareButton:disabled {
-    opacity: 0.6;
-    cursor: default;
-}
-
-.shareButton:focus-visible {
-    outline: 2px solid #60a5fa;
-    outline-offset: 2px;
-}
-
-.shareButton-compact {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
     padding: 0;
-}
-
-.shareButtonLabel {
-    white-space: nowrap;
-}
-
-.sidePanelHeaderText {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.sidePanelHeaderActions {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-3);
-}
-
-.sidePanelHeaderActions .shareButton {
-    width: 96px;
-    height: var(--layout-control-size, 32px);
-    min-height: var(--layout-control-size, 32px);
-    padding: 0 var(--space-4);
-    color: var(--text-primary);
-    background: var(--surface-raised);
-    border-color: var(--border-strong);
-    border-radius: var(--radius-md);
-    box-shadow: none;
-}
-
-.sidePanelHeaderActions .shareButton:hover:not(:disabled) {
-    background: var(--surface-raised-hover);
-}
-
-.topShareButtonMount {
-    position: absolute;
-    top: calc(var(--app-top-inset, 0px) + env(safe-area-inset-top, 0px) + var(--layout-top-row-offset, 8px));
-    left: var(--layout-share-left, 8px);
-    z-index: var(--z-floating);
-    width: 44px;
-    height: 44px;
-}
-
-.topShareButtonMount .shareButton {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-    padding: 0;
-    color: var(--text-primary);
+    color: var(--text-secondary);
     background: var(--surface-1);
     -webkit-backdrop-filter: var(--blur-sm);
     backdrop-filter: var(--blur-sm);
-    border-color: var(--border-default);
+    border: 1px solid var(--border-default);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-chip);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
-.mobileSheetSummaryActions {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-3);
-}
-
-.mobileSheetSummaryActions .shareButton,
-.mobileSheetSummaryActions .shareButton-compact {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-    padding: 0;
+.mapApp .shareButton:hover:not(:disabled) {
     color: var(--text-primary);
-    background: var(--surface-raised);
-    border-color: var(--border-strong);
-    border-radius: var(--radius-md);
-    box-shadow: none;
+    background: var(--surface-2);
 }
 
-.mobileSheetSummaryActions .shareButton:hover:not(:disabled) {
+.mapApp .shareButton:active:not(:disabled) {
     background: var(--surface-raised-hover);
+}
+
+.mapApp .shareButton:disabled {
+    color: var(--text-disabled);
+    background: var(--surface-disabled);
+    cursor: not-allowed;
+}
+
+.mapApp .shareButton[aria-busy='true'] {
+    color: var(--text-muted);
+    background: var(--surface-1);
+}
+
+.mapApp .shareButton:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
 }

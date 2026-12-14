@@ -1,28 +1,26 @@
 /* Compact segmented control for the four viewing methods. It lives inside the desktop side
-   panel (near "Açık katmanlar") or inside the mobile sheet, never as a floating top bar. */
+   panel or the mobile sheet, never as a floating top bar. */
 
-.viewModeSwitch {
+.mapApp .viewModeSwitch {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 2px;
-    width: 100%;
+    gap: var(--space-1);
     box-sizing: border-box;
-    padding: 3px;
-    background: var(--surface-panel);
-    -webkit-backdrop-filter: var(--blur-sm);
-    backdrop-filter: var(--blur-sm);
+    width: 100%;
+    padding: var(--space-1);
+    background: var(--surface-subtle);
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow-chip);
 }
 
-.viewModeSwitchButton {
+.mapApp .viewModeSwitchButton {
     min-width: 0;
-    min-height: 36px;
-    padding: 0 var(--space-3);
+    min-height: 44px;
+    padding: 0 var(--space-2);
     color: var(--text-secondary);
     font: inherit;
     font-size: var(--font-md);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-sm);
     white-space: nowrap;
     background: transparent;
     border: 0;
@@ -30,36 +28,23 @@
     cursor: pointer;
 }
 
-.viewModeSwitchButton:hover:not(:disabled) {
-    color: var(--text-strong);
+.mapApp .viewModeSwitchButton:hover:not(:disabled) {
+    color: var(--text-primary);
     background: var(--surface-raised);
 }
 
-.viewModeSwitchButton[aria-pressed='true'] {
-    color: var(--text-strong);
+.mapApp .viewModeSwitchButton[aria-pressed='true'] {
+    color: var(--text-on-accent);
     background: var(--accent);
 }
 
-.viewModeSwitchButton:disabled {
+.mapApp .viewModeSwitchButton:disabled {
     color: var(--text-disabled);
-    border: 1px dashed var(--border-strong);
-    opacity: 0.6;
+    background: var(--surface-disabled);
     cursor: not-allowed;
 }
 
-.viewModeSwitchButton:focus-visible {
+.mapApp .viewModeSwitchButton:focus-visible {
     outline: var(--focus-ring);
-    outline-offset: 2px;
-}
-
-.mapApp.is-sheetLayout .viewModeSwitchButton {
-    min-height: var(--touch-target);
-    font-size: var(--font-md);
-}
-
-@media (pointer: coarse) {
-    .viewModeSwitchButton {
-        min-height: var(--touch-target);
-        font-size: var(--font-md);
-    }
+    outline-offset: var(--focus-offset);
 }

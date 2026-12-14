@@ -1,18 +1,23 @@
-.searchBox {
+/* Search field, results and selected place panel. Geometry comes from layoutRects; surfaces
+   follow spec section 3.5 (field surface 1 radius 12 blur small, results surface 2 radius 12
+   blur medium). */
+
+.mapApp .searchBox {
     position: relative;
     width: 100%;
     color: var(--text-primary);
     font-size: var(--font-base);
 }
 
-.searchInputRow {
+.mapApp .searchInputRow {
     position: relative;
     z-index: var(--z-floating);
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
+    box-sizing: border-box;
     height: var(--layout-top-row-height, 44px);
-    padding: 0 var(--space-2) 0 var(--space-5);
+    padding: 0 var(--space-1) 0 var(--space-3);
     background: var(--surface-1);
     -webkit-backdrop-filter: var(--blur-sm);
     backdrop-filter: var(--blur-sm);
@@ -21,302 +26,263 @@
     box-shadow: var(--shadow-chip);
 }
 
-.searchIcon {
+.mapApp .searchIcon {
     flex: none;
     color: var(--text-muted);
 }
 
-.searchInput {
+.mapApp .searchInput {
     flex: 1;
     min-width: 0;
     height: 100%;
     padding: 0;
     color: var(--text-primary);
     font: inherit;
-    font-size: var(--font-lg);
+    font-size: var(--font-xl);
+    font-weight: var(--weight-regular);
+    line-height: var(--line-lg);
     background: transparent;
     border: 0;
     outline: none;
 }
 
-.searchInput::placeholder {
+.mapApp .searchInput::placeholder {
     color: var(--text-muted);
 }
 
-.searchClear {
+.mapApp .searchClear {
     flex: none;
-    width: var(--control-size-fine);
-    height: var(--control-size-fine);
-    padding: 0;
     color: var(--text-secondary);
-    font-size: 20px;
-    line-height: 1;
     background: transparent;
-    border: 0;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
 }
 
-.searchClear:hover {
+.mapApp .searchClear:hover {
     color: var(--text-strong);
     background: var(--surface-subtle-hover);
 }
 
-.searchInputRow:focus-within {
-    border-color: var(--focus-ring-color);
-    box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.35), var(--shadow-chip);
+.mapApp .searchInputRow:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 0;
+    box-shadow: 0 0 0 2px var(--focus-halo), var(--shadow-chip);
 }
 
-.searchDropdown,
-.searchResultPanel {
+.mapApp .searchDropdown,
+.mapApp .searchResultPanel {
     position: relative;
     z-index: var(--z-popover);
     margin-top: var(--space-2);
     background: var(--surface-2);
-    -webkit-backdrop-filter: var(--blur-sm);
-    backdrop-filter: var(--blur-sm);
+    -webkit-backdrop-filter: var(--blur-md);
+    backdrop-filter: var(--blur-md);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-panel);
 }
 
-.searchList {
-    max-height: min(300px, 50vh);
+.mapApp .searchList {
+    max-height: min(320px, 40vh);
     margin: 0;
     padding: var(--space-1);
     overflow-y: auto;
+    overscroll-behavior: contain;
     list-style: none;
 }
 
-.searchOption {
+.mapApp .searchOption {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 2px var(--space-4);
-    min-height: 40px;
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-xs);
-    cursor: pointer;
-}
-
-.searchOption.isActive,
-.searchOption:hover {
-    background: rgba(59, 130, 246, 0.25);
-}
-
-.searchOptionName {
-    min-width: 0;
-    color: var(--text-primary);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.searchOptionContext {
-    flex: none;
-    max-width: 100%;
-    margin-left: auto;
-    color: #a1a1aa;
-    font-size: 11px;
-    line-height: 1.3;
-    text-align: right;
-}
-
-.searchOptionKind {
-    flex: none;
-    color: var(--text-muted);
-    font-size: var(--font-sm);
-}
-
-.searchLoading {
-    display: inline-block;
-    margin-top: 6px;
-    padding: 5px 10px;
-    color: #a1a1aa;
-    font-size: 11px;
-    background: rgba(24, 24, 27, 0.86);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
-}
-
-.searchLoadingError {
-    color: #fca5a5;
-}
-
-.searchEmpty {
-    padding: var(--space-4) var(--space-5);
-    color: var(--text-muted);
-    font-size: var(--font-md);
-}
-
-.searchResultPanel {
-    padding: var(--space-4) var(--space-5) var(--space-5);
-}
-
-.searchResultHeader {
-    display: flex;
+    flex-direction: column;
     align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-3);
-}
-
-.searchResultName {
-    color: var(--text-strong);
-    font-size: var(--font-xl);
-    font-weight: 600;
-}
-
-.searchResultKind {
-    display: inline-block;
-    margin: 2px 0 0 var(--space-3);
-    padding: 1px var(--space-2);
-    color: #cbd5e1;
-    font-size: var(--font-sm);
-    line-height: 1.5;
-    background: var(--surface-raised);
-    border-radius: var(--radius-pill);
-}
-
-.searchResultClear {
-    flex: none;
-    width: 30px;
-    height: 30px;
-    margin: -4px -4px 0 0;
-    padding: 0;
-    color: var(--text-secondary);
-    font-size: 20px;
-    line-height: 1;
-    background: transparent;
-    border: 0;
+    justify-content: center;
+    gap: 2px;
+    box-sizing: border-box;
+    min-height: 56px;
+    padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-sm);
     cursor: pointer;
 }
 
-.searchResultClear:hover {
-    color: var(--text-strong);
-    background: var(--surface-subtle-hover);
+.mapApp .searchOption.isActive,
+.mapApp .searchOption:hover {
+    background: var(--accent-tint);
+    box-shadow: inset 3px 0 0 var(--accent);
 }
 
-.searchResultTitle {
-    margin: var(--space-2) 0 var(--space-3);
+.mapApp .searchOptionName {
+    min-width: 0;
+    color: var(--text-primary);
+    font-size: var(--font-base);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-base);
+    overflow-wrap: anywhere;
+}
+
+.mapApp .searchOptionContext {
+    max-width: 100%;
     color: var(--text-muted);
     font-size: var(--font-sm);
-    font-weight: 600;
-    letter-spacing: 0.02em;
+    line-height: var(--line-xs);
+    overflow-wrap: anywhere;
 }
 
-.searchChips {
+.mapApp .searchLoading {
+    display: inline-block;
+    margin-top: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--font-sm);
+    line-height: var(--line-xs);
+    background: var(--surface-1);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+}
+
+.mapApp .searchLoadingError {
+    color: var(--text-danger);
+}
+
+.mapApp .searchEmpty {
+    padding: var(--space-4);
+    color: var(--text-muted);
+    font-size: var(--font-md);
+    line-height: var(--line-sm);
+}
+
+.mapApp .searchResultPanel {
+    padding: var(--space-3);
+}
+
+.mapApp .searchResultHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.mapApp .searchResultName {
+    color: var(--text-primary);
+    font-size: var(--font-xl);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-base);
+}
+
+.mapApp .searchResultKind {
+    display: inline-block;
+    margin: 0 0 0 var(--space-2);
+    color: var(--text-secondary);
+    font-size: var(--font-sm);
+    line-height: var(--line-xs);
+}
+
+.mapApp .searchResultClear {
+    flex: none;
+    color: var(--text-secondary);
+    background: transparent;
+}
+
+.mapApp .searchResultTitle {
+    margin: var(--space-2) 0 var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--font-sm);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-xs);
+}
+
+.mapApp .searchChips {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
 }
 
-.searchChip {
+.mapApp .searchChip {
     position: relative;
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    min-height: 36px;
-    padding: 0 var(--space-4);
+    min-height: 44px;
+    padding: 0 var(--space-3);
     color: var(--text-secondary);
     font: inherit;
     font-size: var(--font-md);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     background: var(--surface-raised);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-pill);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
     cursor: pointer;
 }
 
-.searchChip:hover {
+.mapApp .searchChip:hover {
     background: var(--surface-raised-hover);
 }
 
-.searchChip.isOpen {
-    color: var(--text-strong);
-    background: var(--accent-soft);
-    border-color: var(--focus-ring-color);
+.mapApp .searchChip.isOpen {
+    color: var(--text-primary);
+    background: var(--accent-tint);
+    border-color: var(--border-accent);
 }
 
-.searchChip.isUnknown {
-    border-style: dashed;
+.mapApp .searchChip.isUnknown {
+    border-color: var(--border-default);
 }
 
-.searchChipToday {
+.mapApp .searchChipToday {
     color: var(--text-success);
-    border-color: rgba(134, 239, 172, 0.4);
 }
 
-.searchChipHint {
+.mapApp .searchChipHint {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 14px;
-    height: 14px;
-    color: #cbd5e1;
+    width: 16px;
+    height: 16px;
+    color: var(--text-secondary);
     font-size: var(--font-xs);
     background: var(--surface-raised-hover);
     border-radius: 50%;
 }
 
-.searchHint {
-    margin: var(--space-3) 0 0;
+.mapApp .searchHint {
+    margin: var(--space-2) 0 0;
     color: var(--text-muted);
     font-size: var(--font-sm);
-    line-height: 1.4;
+    line-height: var(--line-xs);
 }
 
-.searchBox button:focus-visible,
-.searchOption:focus-visible {
+.mapApp .searchBox button:focus-visible,
+.mapApp .searchOption:focus-visible {
     outline: var(--focus-ring);
-    outline-offset: 2px;
+    outline-offset: var(--focus-offset);
 }
 
-/* Selected place marker created through MapLibre. The pin shape sits on an inner element
-   because MapLibre writes the positioning transform on the marker element itself. */
-.searchMarker {
-    width: 26px;
+/* Selected place marker created through MapLibre. */
+.mapApp .searchMarker {
+    width: 24px;
     height: 32px;
 }
 
-.searchMarkerPin {
+.mapApp .searchMarkerPin {
     position: absolute;
-    left: 3px;
+    left: 2px;
     bottom: 4px;
     width: 20px;
     height: 20px;
-    background: var(--danger);
-    border: 3px solid var(--text-strong);
+    background: var(--accent);
+    border: 2px solid var(--surface-solid);
     border-radius: 50% 50% 50% 0;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--shadow-chip);
     transform: rotate(-45deg);
 }
 
-.searchMarkerPin::after {
+.mapApp .searchMarkerPin::after {
     content: '';
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 5px;
-    height: 5px;
-    background: var(--text-strong);
+    width: 6px;
+    height: 6px;
+    background: var(--text-primary);
     border-radius: 50%;
     transform: translate(-50%, -50%);
-}
-
-@media (max-width: 640px), (pointer: coarse) {
-    .searchOption {
-        min-height: var(--touch-target);
-    }
-
-    .searchChip {
-        min-height: var(--touch-target);
-    }
-}
-
-.mapApp.is-sheetLayout .searchOption,
-.mapApp.is-sheetLayout .searchChip {
-    min-height: var(--touch-target);
 }
