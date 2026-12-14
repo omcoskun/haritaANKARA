@@ -266,27 +266,11 @@ export const layers = [
         type: MAP_CONSTANTS.AERIAL_TXT
     },
     {
-        "id": "ankara-hava-gar",
-        "source": "mapbox://ibrahimsaricicek.ankara-hava-gar",
-        'minzoom': 0,
-        'maxzoom': 22,
-        displayName: "Gar (hava fotoğrafı)",
-        type: MAP_CONSTANTS.AERIAL_TXT
-    },
-    {
         "id": "ankara-hava-gar-okan",
         "source": "mapbox://ibrahimsaricicek.ankara-hava-gar-okan",
         'minzoom': 0,
         'maxzoom': 22,
-        displayName: "Gar (hava fotoğrafı, Okan)",
-        type: MAP_CONSTANTS.AERIAL_TXT
-    },
-    {
-        "id": "ankara-hava-kale",
-        "source": "mapbox://ibrahimsaricicek.ankara-hava-kale",
-        'minzoom': 0,
-        'maxzoom': 22,
-        displayName: "Kale (hava fotoğrafı)",
+        displayName: "Gar (hava fotoğrafı)",
         type: MAP_CONSTANTS.AERIAL_TXT
     },
     {
@@ -294,7 +278,7 @@ export const layers = [
         "source": "mapbox://ibrahimsaricicek.ankara-hava-kale-okan",
         'minzoom': 0,
         'maxzoom': 22,
-        displayName: "Kale (hava fotoğrafı, Okan)",
+        displayName: "Kale (hava fotoğrafı)",
         type: MAP_CONSTANTS.AERIAL_TXT
     },
     {
