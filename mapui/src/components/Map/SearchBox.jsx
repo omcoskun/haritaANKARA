@@ -147,7 +147,10 @@ class SearchBox extends React.Component {
 
     componentDidMount() {
         if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
-            document.addEventListener('mousedown', this.handleOutsideClick);
+            document.addEventListener('pointerdown', this.handleOutsideClick);
+            if (typeof window === 'undefined' || typeof window.PointerEvent === 'undefined') {
+                document.addEventListener('mousedown', this.handleOutsideClick);
+            }
         }
         if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
             window.addEventListener('resize', this.handleResize);
@@ -184,6 +187,7 @@ class SearchBox extends React.Component {
     componentWillUnmount() {
         this.unmounted = true;
         if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+            document.removeEventListener('pointerdown', this.handleOutsideClick);
             document.removeEventListener('mousedown', this.handleOutsideClick);
         }
         if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
@@ -260,7 +264,14 @@ class SearchBox extends React.Component {
                 }
             }
         }
-        const availableSpace = Math.max(0, bottomEdge - rowRect.bottom - 8);
+        // Account for the 8 px gap, dropdown padding and the optional streets status note so
+        // the whole surface (not just the list) stays clear of the handle and bottom area.
+        const streetsStatus = this.state.streetsStatus;
+        const footerReserve = streetsStatus === 'loading' || streetsStatus === 'error' ? 32 : 0;
+        const availableSpace = Math.max(
+            0,
+            bottomEdge - (rowRect.bottom + 8) - 8 - footerReserve
+        );
         const maxHeight = searchResultsMaxHeight({ usableHeight, availableSpace });
         if (maxHeight !== this.state.listMaxHeight) {
             this.setState({ listMaxHeight: maxHeight });
@@ -293,7 +304,12 @@ class SearchBox extends React.Component {
     handleOutsideClick = (event) => {
         if (!this.state.open) return;
         if (this.container && !this.container.contains(event.target)) {
-            this.setState({ open: false, activeIndex: -1 });
+            this.setState(state => ({
+                open: false,
+                activeIndex: -1,
+                query: state.selectedPlace ? state.selectedPlace.name : state.query,
+                selectedHidden: state.selectedPlace ? false : state.selectedHidden
+            }));
         }
     }
 
@@ -504,6 +520,7 @@ class SearchBox extends React.Component {
             this.setState(state => ({
                 open: false,
                 activeIndex: -1,
+                query: state.selectedPlace ? state.selectedPlace.name : state.query,
                 selectedHidden: state.selectedPlace ? false : state.selectedHidden
             }));
             return true;

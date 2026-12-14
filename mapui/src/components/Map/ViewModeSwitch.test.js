@@ -79,6 +79,10 @@ describe('ViewModeSwitch disclosure', () => {
             onChange: mode => changes.push(mode)
         });
         instance.state = { open: true };
+        instance.setState = patch => {
+            const next = typeof patch === 'function' ? patch(instance.state) : patch;
+            if (next) Object.assign(instance.state, next);
+        };
         instance.focusOpacityControl = () => focused.push('slider');
         instance.handleOptionClick(VIEW_MODE_OPTIONS[1]);
         expect(changes).toEqual(['opacity']);
