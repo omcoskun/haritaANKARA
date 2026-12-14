@@ -1,0 +1,299 @@
+/* Mobile layer sheet. Replaces the side panel below 768px (see utils/viewport.js).
+
+   The sheet is laid out at its tallest height (88% of the visible viewport, set inline by the
+   component) and moved down with a transform, so the expanded content stays in one place while
+   the header is dragged. */
+
+.mobileSheet {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    color: #f4f4f5;
+    color-scheme: dark;
+    font-size: 14px;
+    background: rgba(24, 24, 27, 0.92);
+    -webkit-backdrop-filter: blur(16px) saturate(120%);
+    backdrop-filter: blur(16px) saturate(120%);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
+    transition: transform 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
+    will-change: transform;
+}
+
+/* While a finger is on the handle the sheet follows it exactly. */
+.mobileSheet.isDragging {
+    transition: none;
+}
+
+.mobileSheetHeader {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 12px 10px;
+    /* The header is the drag surface: the browser must not pan the map or scroll the page. */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* The bottom safe-area inset only matters while the buttons sit at the bottom of the screen. */
+.mobileSheet-collapsed .mobileSheetHeader {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+}
+
+.mobileSheetGrabber {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    cursor: grab;
+    touch-action: none;
+}
+
+.mobileSheetGrabber:active {
+    cursor: grabbing;
+}
+
+.mobileSheetGrabberBar {
+    width: 42px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.45);
+    border-radius: 999px;
+}
+
+.mobileSheetSummary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 28px;
+}
+
+.mobileSheetLayerName {
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.mobileSheetHint {
+    margin: 0;
+    color: #c4c4cc;
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.mobileSheetClose {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: -10px -10px -10px 0;
+    padding: 0;
+    color: #d4d4d8;
+    font-size: 22px;
+    line-height: 1;
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.mobileSheetClose:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.mobileSheetOpacity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.mobileSheetActions {
+    display: flex;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+.mobileSheetAction {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 0 12px;
+    color: #e4e4e7;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.mobileSheetAction:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.mobileSheetAction:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.mobileSheetAction-primary {
+    color: #fff;
+    background: #2563eb;
+    border-color: #3b82f6;
+}
+
+.mobileSheetAction-primary:hover:not(:disabled) {
+    background: #1d4ed8;
+}
+
+.mobileSheetBody {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0 8px calc(16px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    /* Vertical scrolling stays with the list; the component only takes over a pull from the top. */
+    touch-action: pan-y;
+}
+
+/* Sheet version of the accordion, matching the side panel. */
+.mobileSheet .accordion__item + .accordion__item {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mobileSheet .accordion__button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 10px 8px;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.mobileSheet .accordion__button:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.mobileSheet .accordion__button::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    margin: 0 2px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 0.2s ease;
+}
+
+.mobileSheet .accordion__button[aria-expanded='true']::before {
+    transform: rotate(45deg);
+}
+
+.mobileSheet .accordion__panel {
+    padding: 0 0 8px;
+}
+
+.mobileSheet .activeLayers {
+    margin: 0 4px 8px;
+}
+
+.mobileSheetAdvanced {
+    margin: 10px 4px 0;
+    padding: 10px 8px 4px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mobileSheetAdvancedTitle {
+    margin: 0 0 6px;
+    color: #a1a1aa;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.mobileSheetOption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 8px;
+    color: #e4e4e7;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.mobileSheetOption:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.mobileSheetOption[aria-pressed='true'] {
+    color: #fff;
+    background: rgba(37, 99, 235, 0.35);
+}
+
+.mobileSheetOptionState {
+    color: #a1a1aa;
+    font-size: 12px;
+}
+
+.mobileSheetAdvancedNote {
+    margin: 8px 8px 0;
+    color: #a1a1aa;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.mobileSheet button:focus-visible,
+.mobileSheet input:focus-visible,
+.mobileSheet a:focus-visible,
+.mobileSheet .accordion__button:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+}
+
+/* The range input handles its own horizontal touch, and the header must not drag from it. */
+.mobileSheet input[type='range'] {
+    touch-action: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mobileSheet,
+    .mobileSheet.isDragging {
+        transition: none;
+    }
+
+    .mobileSheet .accordion__button::before {
+        transition: none;
+    }
+}
