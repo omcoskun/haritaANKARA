@@ -76,6 +76,10 @@ function buildOne(p, sha) {
 
 fs.mkdirSync(siteDir, { recursive: true });
 fs.mkdirSync(work, { recursive: true });
+// A preview that was dropped from previews.json disappears from the site too.
+for (const old of previous.previews || []) {
+  if (!config.previews.some(p => p.slug === old.slug)) fs.rmSync(path.join(siteDir, old.slug), { recursive: true, force: true });
+}
 const results = [];
 let failed = 0;
 for (const p of config.previews) {
@@ -129,7 +133,7 @@ fs.writeFileSync(path.join(siteDir, 'index.html'), '<!DOCTYPE html>\n<html lang=
   'main{width:min(640px,92vw);padding:40px 0}h1{font-size:22px;margin:0 0 4px}p{color:#9aa7b4;margin:0 0 20px}' +
   '.card{display:block;text-decoration:none;color:inherit;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:12px 14px;margin-bottom:10px}' +
   '.card:hover{border-color:#58a6ff}.card.off{opacity:.5;pointer-events:none}.card b{display:block;font-size:16px}.card span{display:block;color:#9aa7b4}' +
-  '.card small{display:block;color:#7d8590;margin-top:2px}.rec{margin-left:8px;font-size:11px;font-weight:600;background:#1f6feb;color:#fff;border-radius:99px;padding:1px 8px}' +
+  '.card small{display:block;color:#7d8590;margin-top:2px}.rec{display:inline-block;margin-left:8px;vertical-align:1px;font-size:11px;font-weight:600;background:#1f6feb;color:#fff;border-radius:99px;padding:1px 8px}' +
   'code{font-size:12px}</style></head><body><main><h1>Harita Ankara — Önizleme sürümleri</h1>' +
   '<p>Bir sürümü açın; haritanın üstündeki “Sürüm” çubuğundan diğerlerine geçebilirsiniz.</p>\n' + cards + '\n</main></body></html>\n');
 

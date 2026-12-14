@@ -22,13 +22,6 @@
       "note": "Yalnızca MapLibre geçişi",
       "repo": "omcoskun/haritaANKARA",
       "ref": "feat/maplibre"
-    },
-    {
-      "slug": "site",
-      "label": "Eski (Mapbox GL)",
-      "note": "Önceki canlı site: Mapbox GL JS + react-scripts",
-      "repo": "omcoskun/haritaANKARA",
-      "ref": "site"
     }
   ]
 }
