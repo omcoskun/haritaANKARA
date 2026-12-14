@@ -14,6 +14,7 @@ import {
 } from '../../utils/timeline';
 import { COVERAGE, coverage } from '../../utils/layerCoverage';
 import { formatYearLabel } from '../../data/layers';
+import { createRequestGuard } from '../../services/comparisonService';
 import {
     getLayerErrorMessage,
     getLayerErrorReason,
@@ -35,6 +36,8 @@ class Timeline extends React.Component {
         this.panel = null;
         this.lastReportedPanelHeight = null;
         this.unmounted = false;
+        // A token guards the deferred compare update: quick year switches keep only the newest.
+        this.selectionGuard = createRequestGuard();
     }
 
     componentDidMount() {
@@ -58,11 +61,9 @@ class Timeline extends React.Component {
 
     componentWillUnmount() {
         this.unmounted = true;
+        this.selectionGuard.begin();
         this.detachMap(this.props.map);
-        if (this.compareFrame !== null && typeof window !== 'undefined' && window.cancelAnimationFrame) {
-            window.cancelAnimationFrame(this.compareFrame);
-            this.compareFrame = null;
-        }
+        this.cancelScheduledCompare();
     }
 
     isOpen = () => (
@@ -100,12 +101,21 @@ class Timeline extends React.Component {
         else this.setState({ open: next });
     }
 
-    scheduleCompare = (layerId) => {
+    cancelScheduledCompare = () => {
+        if (this.compareFrame !== null && typeof window !== 'undefined' && window.cancelAnimationFrame) {
+            window.cancelAnimationFrame(this.compareFrame);
+            this.compareFrame = null;
+        }
+    }
+
+    scheduleCompare = (layerId, token) => {
         const setCompareLayers = this.props.onSetCompareLayers;
         if (!setCompareLayers) return;
         const run = () => {
             this.compareFrame = null;
-            if (!this.unmounted) setCompareLayers(layerId, null);
+            // While the user switches years quickly, only the newest selection may win.
+            if (this.unmounted || !this.selectionGuard.isCurrent(token)) return;
+            setCompareLayers(layerId, null);
         };
         // Wait for enableLayer's state update to include the new layer before setting compare ids.
         if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
@@ -118,6 +128,7 @@ class Timeline extends React.Component {
 
     applyLayer = (layer) => {
         if (!layer) return;
+        const token = this.selectionGuard.begin();
         const previousId = this.timelineLayerId;
         if (previousId && previousId !== layer.id && this.props.onDisableLayer) {
             this.props.onDisableLayer(previousId);
@@ -135,7 +146,9 @@ class Timeline extends React.Component {
         this.setState({ selectedYear: layer.year, selectedLayerId: layer.id });
 
         if (compareLayersForSelection(viewMode, layer.id)) {
-            this.scheduleCompare(layer.id);
+            this.scheduleCompare(layer.id, token);
+        } else {
+            this.cancelScheduledCompare();
         }
     }
 
@@ -147,6 +160,8 @@ class Timeline extends React.Component {
     }
 
     selectToday = () => {
+        this.selectionGuard.begin();
+        this.cancelScheduledCompare();
         this.setState({ selectedYear: null, selectedLayerId: null });
         if (this.props.onSetActiveYear) this.props.onSetActiveYear(null);
         if (this.props.onSetViewMode) this.props.onSetViewMode('today');

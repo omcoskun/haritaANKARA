@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { LAYER_CATEGORIES, formatLayerYear, layers, parseLayerYear } from './layers';
+import layerBounds from './layerBounds.json';
 import { layers as legacyLayers } from '../components/Map/Layers';
 
 const UPSTREAM_TILESETS = {
@@ -148,15 +149,24 @@ describe('layer catalog', () => {
         expect(formatLayerYear(byId['ankara-hacettepe'])).toBe('');
     });
 
-    test('does not invent optional metadata or bounds', () => {
+    test('does not invent optional metadata and ships local bounds for every layer', () => {
+        expect(layerBounds._source).toBe('Mapbox TileJSON bounds');
+        expect(typeof layerBounds._generated).toBe('string');
         layers.forEach(layer => {
             expect(layer.description).toBeUndefined();
             expect(layer.institution).toBeUndefined();
             expect(layer.scale).toBeUndefined();
             expect(layer.georefNotes).toBeUndefined();
             expect(layer.accuracyNotes).toBeUndefined();
-            expect(layer.bounds).toBeNull();
+            expect(Array.isArray(layer.bounds)).toBe(true);
+            expect(layer.bounds).toHaveLength(4);
+            expect(layer.bounds.every(value => typeof value === 'number' && Number.isFinite(value))).toBe(true);
+            const [west, south, east, north] = layer.bounds;
+            expect(west).toBeLessThan(east);
+            expect(south).toBeLessThan(north);
+            expect(layer.bounds).toEqual(layerBounds[layer.id]);
         });
+        expect(layers.filter(layer => layer.bounds === null)).toEqual([]);
     });
 
     test('original image links only point to files that exist in rawImages', () => {
