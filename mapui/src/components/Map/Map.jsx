@@ -195,6 +195,7 @@ class Map extends React.Component {
         this.stopViewportWatch = null;
         this.toastTimer = null;
         this.toastCounter = 0;
+        this.searchListboxOpen = false;
         // Room the mobile sheet takes at the bottom of the map, in pixels (see setMapPadding).
         this.sheetPaddingPx = 0;
         this.safeAreaProbe = null;
@@ -219,6 +220,7 @@ class Map extends React.Component {
             safeInsets: { top: 0, right: 0, bottom: 0, left: 0 },
             previewTopInset: 0,
             labelsSettingsOpen: false,
+            searchOverlayOpen: false,
             // Shared app state used by parallel feature work.
             // openLayers is ordered from the bottom layer to the top layer.
             openLayers: [],
@@ -1455,6 +1457,15 @@ class Map extends React.Component {
         ));
     }
 
+    handleSearchListboxChange = (open) => {
+        this.searchListboxOpen = Boolean(open);
+    }
+
+    handleSearchOverlayChange = (open) => {
+        const next = Boolean(open);
+        this.setState(state => (state.searchOverlayOpen === next ? null : { searchOverlayOpen: next }));
+    }
+
     // A stable ref callback: an inline one is detached and re-attached on every render, so a
     // child reporting its height during its own update would find the container missing.
     setAppContainer = (element) => {
@@ -1627,6 +1638,8 @@ class Map extends React.Component {
                         onSetActiveYear={this.setActiveYear}
                         onShowToday={this.handleShowToday}
                         onGazetteerLoaded={this.handleGazetteerLoaded}
+                        onListboxOpenChange={this.handleSearchListboxChange}
+                        onOverlayChange={this.handleSearchOverlayChange}
                         getKnownBounds={this.getKnownBounds} />
                 </div>
                 {/* Map controls are MapLibre IControls added in componentDidMount (MapControls.js). */}
