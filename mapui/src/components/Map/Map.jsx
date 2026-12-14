@@ -1262,14 +1262,21 @@ class Map extends React.Component {
             <div className={appClassName} style={layout.cssVars} ref={this.setAppContainer}>
                 <aside id="mapSidePanel" className={`sidePanel${panelOpen ? '' : ' closed'}${isMobile ? ' isMobileHidden' : ''}`} aria-label="Katmanlar">
                     <header className="sidePanel-header">
-                        <div>
+                        <div className="sidePanelHeaderText">
                             <h1 className="sidePanel-title">Harita Ankara</h1>
                             <p className="sidePanel-subtitle">
                                 Ankara'nın eski haritaları, planları ve hava fotoğrafları.{' '}
                                 <button type="button" className="linkButton" onClick={() => this.setAboutOpen(true)}>Bu nedir?</button>
                             </p>
                         </div>
-                        <button type="button" className="iconButton" onClick={() => this.setPanelOpen(false)} aria-label="Paneli kapat">×</button>
+                        <div className="sidePanelHeaderActions">
+                            {!isMobile && (
+                                <ShareButton
+                                    getShareUrl={this.getShareUrl}
+                                    showToast={this.showToast} />
+                            )}
+                            <button type="button" className="iconButton" onClick={() => this.setPanelOpen(false)} aria-label="Paneli kapat">×</button>
+                        </div>
                     </header>
 
                     <div className="sidePanel-body">
@@ -1341,8 +1348,17 @@ class Map extends React.Component {
                     onRetryLayer={this.handleRetryById}
                     onExit={this.exitComparison} />
 
-                {/* One coherent top toolbar: the search box. Rendered after the comparison labels
+                {/* One coherent top toolbar: the search box, with the share icon left of it on the
+                    sheet layout while the sheet is collapsed. Rendered after the comparison labels
                     so its panels cover them when open. */}
+                {isMobile && sheetState === 'collapsed' && (
+                    <div className="topShareButtonMount">
+                        <ShareButton
+                            compact
+                            getShareUrl={this.getShareUrl}
+                            showToast={this.showToast} />
+                    </div>
+                )}
                 <div className={`topToolbar${panelVisible ? ' hasSidePanel' : ' noSidePanel'}${isMobile ? ' isMobile' : ''}`}>
                     <SearchBox
                         ref={el => { this.searchBox = el; }}
@@ -1386,6 +1402,8 @@ class Map extends React.Component {
                         onHomeView={this.showHomeView}
                         onVisibleHeightChange={this.handleSheetVisibleHeight}
                         onHeaderHeightChange={this.handleSheetHeaderHeight}
+                        getShareUrl={this.getShareUrl}
+                        showToast={this.showToast}
                         registerLayerToggle={this.registerLayerToggle} />
                 )}
                 <WelcomePanel
@@ -1414,13 +1432,6 @@ class Map extends React.Component {
                     onSetViewMode={this.setViewMode}
                     onSetCompareLayers={this.setCompareLayers} />
                 <LabelsControl map={this.map} visible={labelsVisible} panelOpen={panelVisible} />
-                {/* Share action mount (Phase 5); layout/CSS work finalizes its placement. */}
-                <div className="shareButtonMount" data-share-mount>
-                    <ShareButton
-                        compact={isMobile}
-                        getShareUrl={this.getShareUrl}
-                        showToast={this.showToast} />
-                </div>
 
                 <MapToast toast={toast} onDismiss={this.hideToast} />
 
