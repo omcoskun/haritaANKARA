@@ -1,0 +1,86 @@
+/* Compact segmented control for the four viewing methods.
+   On wide screens it sits in the top centre, clear of the left panel and the top-right map
+   controls. On narrower screens the top centre is taken by the menu button and the controls, so
+   it moves just under them, to the left of the control column. */
+
+.viewModeSwitch {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    z-index: 4;
+    display: flex;
+    gap: 2px;
+    max-width: calc(100% - 24px);
+    padding: 3px;
+    background: rgba(24, 24, 27, 0.8);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    transform: translateX(-50%);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.viewModeSwitch::-webkit-scrollbar {
+    display: none;
+}
+
+.viewModeSwitchButton {
+    flex: none;
+    min-height: 34px;
+    padding: 0 10px;
+    color: #d4d4d8;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.viewModeSwitchButton:hover:not(:disabled) {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.viewModeSwitchButton[aria-pressed='true'] {
+    color: #fff;
+    background: #2563eb;
+}
+
+.viewModeSwitchButton:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.viewModeSwitchButton:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+}
+
+@media (max-width: 1023px) {
+    .viewModeSwitch {
+        top: 60px;
+        right: 56px;
+        left: auto;
+        max-width: calc(100% - 68px);
+        transform: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .viewModeSwitchButton {
+        min-height: 32px;
+        padding: 0 8px;
+        font-size: 11px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .viewModeSwitch {
+        transition: none;
+    }
+}
