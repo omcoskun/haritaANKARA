@@ -1,161 +1,124 @@
-/* First-visit card over the map. Small, non-modal, placed by layoutRects so it never touches
-   the search bar, the controls, the logo/credits strip or the bottom-left preview pill. */
+/* First-visit card over the map. It is positioned by layoutRects: docked above the compact
+   sheet on mobile and bottom-centred over the usable map on desktop. */
 
-.welcomePanel {
+.mapApp .welcomePanel {
     position: absolute;
     left: var(--layout-welcome-left, 12px);
     bottom: var(--layout-welcome-bottom, 64px);
-    z-index: var(--z-floating);
+    z-index: var(--z-sheet-panel);
     box-sizing: border-box;
-    width: var(--layout-welcome-width, 330px);
+    width: var(--layout-welcome-width, 360px);
+    height: var(--layout-welcome-height, 156px);
     max-height: var(--layout-welcome-max-height, calc(100dvh - 220px));
-    padding: var(--space-6) var(--space-6) var(--space-5);
+    padding: var(--space-3) var(--space-4) var(--space-2);
     overflow-y: auto;
     color: var(--text-primary);
     color-scheme: dark;
-    font-size: var(--font-lg);
-    line-height: 1.45;
+    font-size: var(--font-base);
+    line-height: var(--line-base);
     background: var(--surface-2);
     -webkit-backdrop-filter: var(--blur-md);
     backdrop-filter: var(--blur-md);
-    border: 1px solid var(--border-default);
+    border: 0;
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-welcome);
+    box-shadow: inset 0 0 0 1px var(--border-default), var(--shadow-welcome);
 }
 
-.welcomePanel:focus {
+.mapApp .welcomePanel:focus {
     outline: none;
 }
 
-.welcomePanelHead {
+.mapApp .welcomePanelHead {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-3);
-}
-
-.welcomePanelTitle {
-    margin: 0;
-    color: var(--text-strong);
-    font-size: var(--font-xl);
-    font-weight: 600;
-    line-height: var(--line-tight);
-}
-
-.welcomePanelClose {
-    display: inline-flex;
-    flex: none;
     align-items: center;
-    justify-content: center;
-    width: var(--touch-target);
-    height: var(--touch-target);
-    margin: -12px -10px -8px 0;
-    padding: 0;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: 44px;
+}
+
+.mapApp .welcomePanelTitle {
+    margin: 0;
+    color: var(--text-primary);
+    font-size: var(--font-2xl);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-lg);
+}
+
+.mapApp .welcomePanelClose {
+    flex: none;
     color: var(--text-secondary);
-    font-size: 22px;
-    line-height: 1;
     background: transparent;
-    border: 0;
-    border-radius: var(--radius-md);
-    cursor: pointer;
 }
 
-.welcomePanelClose:hover {
-    color: var(--text-strong);
-    background: var(--surface-subtle-hover);
-}
-
-.welcomePanelText {
-    margin: var(--space-2) 0 var(--space-5);
+.mapApp .welcomePanelText {
+    margin: 0 0 var(--space-2);
     color: var(--text-secondary);
     font-size: var(--font-base);
+    line-height: var(--line-base);
 }
 
-.welcomePanelActions {
+.mapApp .welcomePanelActions {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-3);
+    gap: var(--space-2);
+    margin-top: 0;
 }
 
-.welcomePanelPrimary,
-.welcomePanelSecondary {
+.mapApp.is-sheetLayout .welcomePanel {
+    padding-bottom: calc(var(--space-2) + var(--layout-safe-bottom, 0px));
+}
+
+.mapApp .welcomePanelPrimary,
+.mapApp .welcomePanelSecondary {
     flex: 1 1 auto;
-    min-height: var(--touch-target);
-    padding: 0 var(--space-5);
-    color: var(--text-strong);
-    font: inherit;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 var(--space-4);
+    color: var(--text-primary);
+    font-family: var(--font-family);
     font-size: var(--font-base);
-    font-weight: 600;
-    border-radius: var(--radius-md);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-base);
+    border-radius: var(--radius-sm);
     cursor: pointer;
     touch-action: manipulation;
 }
 
-.welcomePanelPrimary {
+.mapApp .welcomePanelPrimary {
+    color: var(--text-on-accent);
     background: var(--accent);
-    border: 1px solid #3b82f6;
+    border: 0;
 }
 
-.welcomePanelPrimary:hover {
+.mapApp .welcomePanelPrimary:hover {
+    background: var(--accent-hover);
+}
+
+.mapApp .welcomePanelPrimary:active {
     background: var(--accent-strong);
 }
 
-.welcomePanelSecondary {
-    color: var(--text-secondary);
+.mapApp .welcomePanelSecondary {
+    color: var(--text-primary);
     background: var(--surface-raised);
-    border: 1px solid var(--border-strong);
+    border: 0;
 }
 
-.welcomePanelSecondary:hover {
+.mapApp .welcomePanelSecondary:hover {
     background: var(--surface-raised-hover);
 }
 
-.welcomePanel button:focus-visible {
+.mapApp .welcomePanelSecondary:active {
+    background: var(--surface-pressed);
+}
+
+.mapApp .welcomePanel button:focus-visible {
     outline: var(--focus-ring);
-    outline-offset: 2px;
-}
-
-/* Phones and portrait tablets: compact card with both buttons stacked full width. */
-.mapApp.is-sheetLayout .welcomePanel {
-    padding: var(--space-4) var(--space-5) var(--space-5);
-    font-size: var(--font-md);
-    line-height: 1.35;
-}
-
-.mapApp.is-sheetLayout .welcomePanelTitle {
-    font-size: 15px;
-    line-height: 1.25;
-}
-
-.mapApp.is-sheetLayout .welcomePanelClose {
-    width: var(--touch-target);
-    height: var(--touch-target);
-    margin: -10px -10px -6px 0;
-    font-size: 22px;
-}
-
-.mapApp.is-sheetLayout .welcomePanelText {
-    margin: var(--space-1) 0 var(--space-3);
-    font-size: var(--font-md);
-    line-height: 1.35;
-}
-
-.mapApp.is-sheetLayout .welcomePanelActions {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    gap: var(--space-2);
-}
-
-.mapApp.is-sheetLayout .welcomePanelPrimary,
-.mapApp.is-sheetLayout .welcomePanelSecondary {
-    flex: none;
-    width: 100%;
-    padding: 0 var(--space-4);
-    font-size: var(--font-base);
+    outline-offset: var(--focus-offset);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .welcomePanel {
+    .mapApp .welcomePanel {
         scroll-behavior: auto;
     }
 }

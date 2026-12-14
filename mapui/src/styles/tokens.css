@@ -1,130 +1,262 @@
-/* One design-token set for the whole map chrome.
-   Layer stacking (one place, used everywhere):
-   map 0 < compare overlay 1 < divider 2 < floating chips 10 < panel/sheet 20
-   < popovers 30 < dialogs 40 < toasts 50. */
 :root {
+    /* Preview host and device insets */
+    --app-top-inset: 0px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+
+    /* Glass elevations */
+    --surface-1: rgba(25, 27, 29, 0.90);
+    --surface-2: rgba(29, 31, 33, 0.95);
+    --surface-3: rgba(32, 34, 36, 0.98);
+    --surface-panel: var(--surface-1);
+    --surface-solid: #191b1d;
+    --surface-dialog-solid: #202224;
+    --surface-subtle: rgba(255, 255, 255, 0.05);
+    --surface-subtle-hover: rgba(255, 255, 255, 0.09);
+    --surface-raised: rgba(255, 255, 255, 0.08);
+    --surface-raised-hover: rgba(255, 255, 255, 0.12);
+    --surface-pressed: rgba(255, 255, 255, 0.15);
+    --surface-disabled: rgba(255, 255, 255, 0.035);
+    --scrim: rgba(8, 10, 12, 0.48);
+
+    /* Borders */
+    --border-subtle: rgba(255, 255, 255, 0.09);
+    --border-default: rgba(255, 255, 255, 0.14);
+    --border-strong: rgba(255, 255, 255, 0.24);
+    --border-control: #a3a6a6;
+    --border-inverse: var(--border-subtle);
+    --border-accent: rgba(239, 187, 119, 0.80);
+    --border-danger: #ffaba0;
+    --border-warning: #ffcf88;
+
+    /* Text */
+    --text-primary: #faf7f0;
+    --text-strong: #ffffff;
+    --text-secondary: #e1e0db;
+    --text-muted: #c2c3c4;
+    --text-disabled: #afb2b4;
+    --text-on-accent: #24190d;
+    --text-accent: #efbb77;
+    --text-accent-strong: #ffdaaa;
+    --text-success: #a5dab7;
+    --text-warning: #ffcf88;
+    --text-warning-strong: #ffe0aa;
+    --text-danger: #ffaba0;
+    --text-danger-strong: #ffd1ca;
+
+    /* Ankara stone */
+    --accent: #efbb77;
+    --accent-hover: #f7c88e;
+    --accent-strong: #dca260;
+    --accent-soft: rgba(239, 187, 119, 0.12);
+    --accent-tint: rgba(239, 187, 119, 0.16);
+    --accent-soft-bg: var(--accent-soft);
+    --accent-strong-bg: var(--accent-tint);
+
+    /* Status */
+    --success: #a5dab7;
+    --success-bg: rgba(165, 218, 183, 0.12);
+    --warning-bg: rgba(255, 207, 136, 0.10);
+    --warning-note-bg: rgba(255, 207, 136, 0.08);
+    --warning-border: #ffcf88;
+    --danger: #ffaba0;
+    --danger-bg: rgba(255, 171, 160, 0.10);
+    --danger-bg-strong: rgba(255, 171, 160, 0.16);
+    --danger-bg-hover: rgba(255, 171, 160, 0.20);
+
+    /* Catalog categories */
+    --category-map: #efbb77;
+    --category-plan: #f0b5a5;
+    --category-aerial: #a7d6df;
+
+    /* Focus and contrast */
+    --focus-ring-color: #fff0bb;
+    --focus-ring: 2px solid var(--focus-ring-color);
+    --focus-offset: 3px;
+    --focus-halo: #17191b;
+
+    /* Backdrop filters */
+    --blur-sm: blur(8px) saturate(110%);
+    --blur-md: blur(12px) saturate(110%);
+    --blur-lg: blur(16px) saturate(110%);
+
+    /* Four-pixel spacing scale */
+    --space-0: 0px;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-7: 28px;
+    --space-8: 32px;
+    --space-9: 36px;
+    --space-10: 40px;
+    --space-11: 44px;
+    --space-12: 48px;
+    --space-14: 56px;
+    --space-16: 64px;
+
+    /* Corners */
+    --radius-xs: 4px;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --radius-pill: 999px;
+    --control-radius: var(--radius-md);
+
+    /* Typography */
+    --font-family: -apple-system, BlinkMacSystemFont,
+        "Segoe UI", "Noto Sans", Roboto, Arial, sans-serif;
+
+    --font-xs: 12px;
+    --font-sm: 12px;
+    --font-md: 13px;
+    --font-base: 14px;
+    --font-lg: 15px;
+    --font-xl: 16px;
+    --font-2xl: 18px;
+    --font-3xl: 20px;
+
+    --weight-regular: 400;
+    --weight-medium: 500;
+    --weight-semibold: 600;
+    --weight-bold: 700;
+
+    --line-xs: 16px;
+    --line-sm: 18px;
+    --line-base: 20px;
+    --line-lg: 24px;
+    --line-xl: 28px;
+    --line-tight: 1.25;
+    --line-normal: 1.45;
+
+    /* Interactive elements */
+    --touch-target: 44px;
+    --control-size-fine: 44px;
+    --control-size-touch: 44px;
+    --icon-sm: 16px;
+    --icon-md: 20px;
+    --icon-lg: 24px;
+
+    /* Opacity range */
+    --range-track-height: 4px;
+    --range-track-bg: #a3a6a6;
+    --range-thumb-size: 20px;
+    --range-thumb-active-size: 24px;
+
+    /* Layout */
+    --panel-width: 300px;
+    --sheet-max-width: 560px;
+    --sheet-idle-height: 64px;
+    --sheet-active-height: 152px;
+    --timeline-height: 112px;
+    --timeline-max-width: 760px;
+    --preview-width: 220px;
+    --preview-height: 56px;
+
+    /* Shadows */
+    --shadow-chip:
+        0 2px 6px rgba(0, 0, 0, 0.20),
+        0 4px 12px rgba(0, 0, 0, 0.12);
+    --shadow-panel:
+        0 4px 12px rgba(0, 0, 0, 0.20),
+        0 12px 28px rgba(0, 0, 0, 0.18);
+    --shadow-panel-strong:
+        0 8px 24px rgba(0, 0, 0, 0.28);
+    --shadow-dialog:
+        0 16px 48px rgba(0, 0, 0, 0.40);
+    --shadow-sheet:
+        0 -4px 20px rgba(0, 0, 0, 0.22);
+    --shadow-handle:
+        0 2px 8px rgba(0, 0, 0, 0.42);
+    --shadow-toast: var(--shadow-panel);
+    --shadow-welcome: var(--shadow-panel);
+
+    /* Shared stacking order */
     --z-map: 0;
     --z-compare-overlay: 1;
     --z-compare-divider: 2;
+    --z-map-credit: 5;
     --z-floating: 10;
+    --z-timeline: 15;
     --z-sheet-panel: 20;
     --z-popover: 30;
     --z-dialog: 40;
     --z-toast: 50;
 
-    /* The preview site may set --app-top-inset to reserve a top-centre overlay. */
-    --app-top-inset: 0px;
-
-    /* Surfaces: dark translucent glass over the satellite map. */
-    --surface-panel: rgba(24, 24, 27, 0.8);
-    --surface-1: rgba(24, 24, 27, 0.86);
-    --surface-2: rgba(24, 24, 27, 0.92);
-    --surface-3: rgba(24, 24, 27, 0.96);
-    --surface-raised: rgba(255, 255, 255, 0.08);
-    --surface-raised-hover: rgba(255, 255, 255, 0.16);
-    --surface-subtle: rgba(255, 255, 255, 0.06);
-    --surface-subtle-hover: rgba(255, 255, 255, 0.12);
-    --surface-disabled: rgba(255, 255, 255, 0.05);
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-default: rgba(255, 255, 255, 0.1);
-    --border-strong: rgba(255, 255, 255, 0.16);
-    --border-accent: rgba(96, 165, 250, 0.55);
-    --border-danger: #f87171;
-    --border-warning: rgba(251, 191, 36, 0.35);
-    --border-inverse: #dddddd;
-    --blur-sm: blur(12px);
-    --blur-md: blur(14px) saturate(120%);
-    --blur-lg: blur(16px) saturate(120%);
-
-    /* Text */
-    --text-primary: #f4f4f5;
-    --text-strong: #ffffff;
-    --text-secondary: #d4d4d8;
-    --text-muted: #a1a1aa;
-    --text-disabled: #8f8f98;
-    --text-accent: #93c5fd;
-    --text-accent-strong: #bfdbfe;
-    --text-success: #bbf7d0;
-    --text-warning: #fcd34d;
-    --text-warning-strong: #fde68a;
-    --text-danger: #fecaca;
-    --text-danger-strong: #fef2f2;
-
-    /* Accent and state */
-    --accent: #2563eb;
-    --accent-strong: #1d4ed8;
-    --accent-soft: rgba(37, 99, 235, 0.6);
-    --accent-tint: rgba(37, 99, 235, 0.35);
-    --accent-soft-bg: rgba(59, 130, 246, 0.18);
-    --accent-strong-bg: rgba(59, 130, 246, 0.32);
-    --success: #86efac;
-    --warning-bg: rgba(120, 53, 15, 0.35);
-    --warning-note-bg: rgba(113, 63, 18, 0.3);
-    --warning-border: #f59e0b;
-    --danger: #ef4444;
-    --danger-bg: rgba(220, 38, 38, 0.35);
-    --danger-bg-strong: rgba(220, 38, 38, 0.65);
-    --danger-bg-hover: rgba(220, 38, 38, 0.9);
-    --focus-ring-color: #60a5fa;
-    --focus-ring: 2px solid var(--focus-ring-color);
-
-    /* Radii */
-    --radius-xs: 6px;
-    --radius-sm: 8px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
-    --radius-pill: 999px;
-
-    /* Spacing */
-    --space-1: 4px;
-    --space-2: 6px;
-    --space-3: 8px;
-    --space-4: 10px;
-    --space-5: 12px;
-    --space-6: 14px;
-    --space-7: 16px;
-    --space-8: 20px;
-    --space-9: 24px;
-
-    /* Type */
-    --font-xs: 10px;
-    --font-sm: 11px;
-    --font-md: 12px;
-    --font-base: 13px;
-    --font-lg: 14px;
-    --font-xl: 16px;
-    --font-2xl: 18px;
-    --font-3xl: 20px;
-    --line-tight: 1.3;
-    --line-normal: 1.45;
-
-    /* Controls */
-    --control-size-fine: 32px;
-    --control-size-touch: 44px;
-    --touch-target: 44px;
-    --control-radius: 10px;
-
-    /* Shadows */
-    --shadow-chip: 0 4px 14px rgba(0, 0, 0, 0.3);
-    --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.35);
-    --shadow-panel-strong: 0 12px 32px rgba(0, 0, 0, 0.4);
-    --shadow-dialog: 0 16px 48px rgba(0, 0, 0, 0.5);
-    --shadow-toast: 0 8px 24px rgba(0, 0, 0, 0.45);
-    --shadow-sheet: 0 -8px 28px rgba(0, 0, 0, 0.45);
-    --shadow-handle: 0 2px 10px rgba(0, 0, 0, 0.45);
-    --shadow-welcome: 0 10px 30px rgba(0, 0, 0, 0.45);
-
     /* Motion */
-    --transition-fast: 150ms ease;
-    --transition-sheet: 260ms cubic-bezier(0.22, 0.61, 0.36, 1);
-    --transition-panel: 250ms ease;
+    --duration-press: 80ms;
+    --duration-fast: 120ms;
+    --duration-normal: 180ms;
+    --duration-sheet: 240ms;
+    --duration-sheet-long: 300ms;
+
+    --ease-out: cubic-bezier(0.20, 0, 0, 1);
+    --ease-standard: cubic-bezier(0.20, 0, 0.20, 1);
+    --ease-sheet: cubic-bezier(0.22, 0.75, 0.20, 1);
+
+    --transition-fast: var(--duration-fast) var(--ease-out);
+    --transition-panel: var(--duration-normal) var(--ease-out);
+    --transition-sheet: var(--duration-sheet) var(--ease-sheet);
+}
+
+.mapApp {
+    color: var(--text-primary);
+    color-scheme: dark;
+    font-family: var(--font-family);
+    font-size: var(--font-base);
+    line-height: var(--line-base);
+    isolation: isolate;
+}
+
+.mapApp *,
+.mapApp *::before,
+.mapApp *::after {
+    box-sizing: border-box;
+}
+
+.mapApp button,
+.mapApp input,
+.mapApp select {
+    font-family: inherit;
+}
+
+.mapApp :focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or
+               (-webkit-backdrop-filter: blur(1px))) {
+    :root {
+        --surface-1: #191b1d;
+        --surface-2: #1d1f21;
+        --surface-3: #202224;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    :root {
+        --surface-1: #191b1d;
+        --surface-2: #1d1f21;
+        --surface-3: #202224;
+        --blur-sm: none;
+        --blur-md: none;
+        --blur-lg: none;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     :root {
-        --transition-fast: 0ms;
-        --transition-sheet: 0ms;
-        --transition-panel: 0ms;
+        --duration-press: 0ms;
+        --duration-fast: 0ms;
+        --duration-normal: 0ms;
+        --duration-sheet: 0ms;
+        --duration-sheet-long: 0ms;
     }
 
     .mapApp *,
@@ -133,5 +265,17 @@
         transition: none !important;
         animation: none !important;
         scroll-behavior: auto !important;
+    }
+}
+
+@media (forced-colors: active) {
+    .mapApp :focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
+
+    .mapApp button,
+    .mapApp input {
+        forced-color-adjust: auto;
     }
 }

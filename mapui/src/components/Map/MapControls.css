@@ -1,29 +1,42 @@
-/* Grouped top-right control column. Groups have 8px between them and no gap inside; buttons
-   are 44px on touch (and always on the sheet layout) and 32px with a fine pointer. */
+/* Adaptive top-right control rail (spec 6.3): dark glass groups with 44px controls, 1px
+   subtle dividers and 8px between groups. Variants are driven by data-variant on the column. */
 
-.mapControlColumn {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: var(--layout-control-group-gap, 8px);
-    margin: 0;
-    padding: 0;
-    pointer-events: auto;
-}
-
-.mapControlColumn.isHidden {
-    display: none;
-}
-
-.mapControlGroup {
+.mapApp .mapControlColumn {
     position: relative;
     z-index: var(--z-floating);
     display: flex;
     flex-direction: column;
+    gap: var(--layout-control-group-gap, 8px);
+    width: 44px;
+    margin: 0;
+    padding: 0;
+    color: var(--text-secondary);
+    color-scheme: dark;
+    pointer-events: auto;
+}
+
+.mapApp .mapControlColumn.isHidden {
+    display: none;
+}
+
+.mapApp .mapControlNativeStore {
+    display: none;
+}
+
+.mapApp .mapControlGroup {
+    position: relative;
+    z-index: var(--z-floating);
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 44px;
     overflow: hidden;
-    background: #fff;
-    border-radius: var(--control-radius);
-    box-shadow: var(--shadow-chip);
+    background: var(--surface-1);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+    border: 0;
+    border-radius: var(--radius-md);
+    box-shadow: inset 0 0 0 1px var(--border-subtle), var(--shadow-chip);
 }
 
 .mapApp .mapControlGroup .maplibregl-ctrl,
@@ -43,116 +56,146 @@
 }
 
 .mapApp .mapControlGroup button,
+.mapApp .mapControlGroup .maplibregl-ctrl-group button,
 .mapApp .mapControlColumn button.mapControlMoreButton {
+    position: relative;
     display: flex;
+    flex: none;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    width: var(--layout-control-size, var(--control-size-fine));
-    height: var(--layout-control-size, var(--control-size-fine));
-    min-width: 0;
-    min-height: 0;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 0;
-    color: #24292f;
-    background: #fff;
+    color: var(--text-secondary);
+    background: transparent;
     border: 0;
     border-radius: 0;
     cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
-.mapApp .mapControlGroup button:hover:not(:disabled) {
-    background: #f2f2f2;
+.mapApp .mapControlGroup .maplibregl-ctrl-group button + button,
+.mapApp .mapControlGroup > * + * > button,
+.mapApp .mapControlGroup > * + * > .mapControlMoreButton {
+    box-shadow: inset 0 1px 0 var(--border-subtle);
 }
 
-.mapApp .mapControlGroup button:active:not(:disabled) {
-    background: #e8e8e8;
+.mapApp .mapControlGroup button:hover:not(:disabled),
+.mapApp .mapControlColumn button.mapControlMoreButton:hover:not(:disabled) {
+    color: var(--text-primary);
+    background: var(--surface-subtle-hover);
 }
 
-.mapApp .mapControlGroup button + button,
-.mapApp .mapControlGroup .maplibregl-ctrl + .maplibregl-ctrl button {
-    border-top: 1px solid var(--border-inverse);
+.mapApp .mapControlGroup button:active:not(:disabled),
+.mapApp .mapControlColumn button.mapControlMoreButton:active:not(:disabled) {
+    background: var(--surface-raised-hover);
 }
 
-.mapApp .mapControlGroup button .maplibregl-ctrl-icon {
-    background-size: 20px 20px;
-    background-position: center;
+.mapApp .mapControlGroup button:disabled {
+    color: var(--text-disabled);
+    background: var(--surface-disabled);
+    cursor: not-allowed;
 }
 
-.mapApp .mapControlGroup button.appControlButton svg {
+/* Native MapLibre icons are replaced by the shared inline SVG set. The compass span keeps
+   MapLibre's live bearing/pitch transform. */
+.mapApp .mapControlGroup .maplibregl-ctrl-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    background-image: none !important;
+}
+
+.mapApp .mapControlGroup .maplibregl-ctrl-icon svg {
+    display: block;
     width: 20px;
     height: 20px;
 }
 
-.mapApp .mapControlGroup button.appControlButton.isActive {
-    color: var(--text-strong);
-    background: var(--accent);
+.mapApp .mapControlGroup button.maplibregl-ctrl-compass .maplibregl-ctrl-icon {
+    width: 22px;
+    height: 22px;
 }
 
-.mapApp .mapControlGroup button.appControlButton.isActive:hover {
-    background: var(--accent-strong);
+.mapApp .mapControlGroup button.maplibregl-ctrl-compass .maplibregl-ctrl-icon svg {
+    width: 22px;
+    height: 22px;
 }
 
-.mapApp .mapControlGroup button:focus-visible,
-.mapApp .mapControlMoreButton:focus-visible {
-    position: relative;
-    z-index: 1;
-    outline: var(--focus-ring);
-    outline-offset: -2px;
-    box-shadow: none;
-}
-
-/* Collapsed state on short screens: the third group becomes a single "Diğer" toggle. */
-.mapControlMore {
-    position: relative;
+.mapApp .mapControlColumn[data-variant='zoom'] .maplibregl-ctrl-compass {
     display: none;
 }
 
-.mapControlColumn.isCollapsed .mapControlGroup-extra {
+.mapApp .mapControlFullscreenIcon.isMinimize {
     display: none;
 }
 
-.mapControlColumn.isCollapsed .mapControlMore {
+.mapApp .mapControlGroup button.maplibregl-ctrl-shrink .mapControlFullscreenIcon.isMaximize {
+    display: none;
+}
+
+.mapApp .mapControlGroup button.maplibregl-ctrl-shrink .mapControlFullscreenIcon.isMinimize {
     display: block;
 }
 
-.mapApp .mapControlColumn button.mapControlMoreButton {
+.mapApp .mapControlGroup button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate-active,
+.mapApp .mapControlGroup button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate-background {
+    color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.mapApp .mapControlGroup button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate-waiting .maplibregl-ctrl-icon {
+    animation: mapControlSpin 1.2s linear infinite;
+}
+
+@keyframes mapControlSpin {
+    to { transform: rotate(360deg); }
+}
+
+.mapApp .mapControlGroup button.appControlButton.isActive {
+    color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.mapApp .mapControlGroup button:focus-visible,
+.mapApp .mapControlColumn button.mapControlMoreButton:focus-visible {
+    z-index: 1;
+    outline: var(--focus-ring);
+    outline-offset: -3px;
+}
+
+/* "Diğer" button and menu popover. The popover lives on the column so clipped groups never
+   clip it; 8px to the left of the rail, clamped vertically in JS. */
+.mapApp .mapControlMore {
     position: relative;
-    z-index: var(--z-floating);
-    flex-direction: column;
-    gap: 0;
-    border-radius: var(--control-radius);
-    box-shadow: var(--shadow-chip);
+    width: 44px;
+    height: 44px;
 }
 
-.mapApp .mapControlColumn button.mapControlMoreButton:hover {
-    background: #f2f2f2;
-}
-
-.mapControlMoreIcon {
-    font-size: 16px;
-    font-weight: 700;
-    line-height: 1;
-}
-
-.mapControlMoreLabel {
-    font-size: 9px;
-    font-weight: 600;
-    line-height: 1.1;
-}
-
-.mapControlPopover {
+.mapApp .mapControlPopover {
     position: absolute;
-    right: calc(100% + var(--space-3));
-    bottom: 0;
+    right: calc(100% + 8px);
+    top: 0;
     z-index: var(--z-popover);
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    min-width: 210px;
-    padding: var(--space-2);
+    box-sizing: border-box;
+    width: 248px;
+    max-width: calc(100vw - 64px);
+    max-height: calc(100vh - 32px);
+    margin: 0;
+    padding: var(--space-1);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     color: var(--text-primary);
     color-scheme: dark;
-    font-size: var(--font-base);
     background: var(--surface-2);
     -webkit-backdrop-filter: var(--blur-md);
     backdrop-filter: var(--blur-md);
@@ -161,7 +204,7 @@
     box-shadow: var(--shadow-panel);
 }
 
-.mapControlPopover[hidden] {
+.mapApp .mapControlPopover[hidden] {
     display: none;
 }
 
@@ -170,31 +213,70 @@
     align-items: center;
     justify-content: flex-start;
     gap: var(--space-3);
+    box-sizing: border-box;
     width: 100%;
-    min-height: var(--touch-target);
-    padding: 0 var(--space-4);
+    min-height: 48px;
+    padding: 0 var(--space-3);
     color: var(--text-primary);
-    font: inherit;
+    font-family: var(--font-family);
     font-size: var(--font-base);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-base);
     text-align: left;
     white-space: nowrap;
     background: transparent;
     border: 0;
     border-radius: var(--radius-sm);
     cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color var(--transition-fast);
 }
 
 .mapApp .mapControlPopoverButton:hover {
     background: var(--surface-raised);
 }
 
+.mapApp .mapControlPopoverButton:active {
+    background: var(--surface-pressed);
+}
+
+.mapApp .mapControlPopoverButton.isActive,
 .mapApp .mapControlPopoverButton[aria-pressed='true'] {
-    color: var(--text-strong);
     background: var(--accent-tint);
 }
 
-.mapControlPopoverButton svg {
+.mapApp .mapControlPopoverButton:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: -3px;
+}
+
+.mapApp .mapControlPopoverButton > svg {
     flex: none;
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
+    color: var(--text-secondary);
+}
+
+.mapApp .mapControlPopoverLabel {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mapApp .mapControlPopoverCheck {
+    display: none;
+    flex: none;
+    align-items: center;
+    color: var(--accent);
+}
+
+.mapApp .mapControlPopoverButton[aria-pressed='true'] .mapControlPopoverCheck {
+    display: inline-flex;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mapApp .mapControlGroup button.maplibregl-ctrl-geolocate.maplibregl-ctrl-geolocate-waiting .maplibregl-ctrl-icon {
+        animation: none;
+    }
 }

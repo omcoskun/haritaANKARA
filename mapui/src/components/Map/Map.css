@@ -3,64 +3,210 @@
    properties set on .mapApp. */
 
 .mapApp {
-    --panel-top: 12px;
-    --panel-left: 12px;
-    --panel-width: 300px;
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    height: var(--layout-viewport-height, 100dvh);
     overflow: hidden;
+    overflow: clip;
+    overscroll-behavior: none;
+    transform: translate3d(
+        var(--layout-viewport-offset-left, 0px),
+        var(--layout-viewport-offset-top, 0px),
+        0
+    );
 }
 
-/* MapLibre's corner containers are floating chips. The top-right corner deliberately has
-   z-index auto so the "Diğer" popover (z 30) can sit above the timeline/sheet scale; its
-   groups and buttons carry the floating z-index themselves (MapControls.css). */
+/* Invisible probes: computed padding resolves env()/var() into pixels for Map.jsx. */
+.mapApp .safeAreaProbe,
+.mapApp .previewInsetProbe {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    visibility: hidden;
+    pointer-events: none;
+    box-sizing: border-box;
+}
+
+.mapApp .safeAreaProbe {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+}
+
+.mapApp .previewInsetProbe {
+    padding-top: var(--app-top-inset, 0px);
+}
+
+/* MapLibre's corner containers. Only the top-right rail carries its own floating z-index on its
+   groups; the menu popover sits on the shared popover layer. */
 .mapApp .maplibregl-ctrl-top-left,
 .mapApp .maplibregl-ctrl-top-right,
 .mapApp .maplibregl-ctrl-bottom-left,
 .mapApp .maplibregl-ctrl-bottom-right {
     z-index: auto;
-}
-
-.mapApp .maplibregl-ctrl-top-left,
-.mapApp .maplibregl-ctrl-bottom-left,
-.mapApp .maplibregl-ctrl-bottom-right {
-    z-index: var(--z-floating);
-}
-
-.mapApp .maplibregl-ctrl-top-right {
-    top: calc(var(--app-top-inset, 0px) + env(safe-area-inset-top, 0px) + var(--layout-top-row-offset, 12px));
-    right: var(--layout-controls-right, 12px);
     margin: 0;
 }
 
-/* Credits and logo stay visible above the mobile sheet (Mapbox terms). */
-.mapApp.is-sheetLayout .maplibregl-ctrl-bottom-left,
-.mapApp.is-sheetLayout .maplibregl-ctrl-bottom-right {
-    bottom: var(--sheet-height, 0px);
-    transition: bottom var(--transition-sheet);
+.mapApp .maplibregl-ctrl-top-right {
+    top: var(--layout-top-row-top, 8px);
+    right: var(--layout-controls-right, 8px);
 }
 
-/* The scale bar is hidden on the sheet layout and on short screens; there is no room left
-   between the sheet, credits and controls. */
+.mapApp .maplibregl-ctrl-top-left {
+    top: var(--layout-top-row-top, 8px);
+    left: 0;
+}
+
+.mapApp .maplibregl-ctrl-bottom-left {
+    bottom: var(--layout-credit-bottom, 4px);
+    left: var(--layout-logo-left, 12px);
+    z-index: var(--z-floating);
+}
+
+.mapApp .maplibregl-ctrl-bottom-right {
+    right: var(--layout-attribution-right, 12px);
+    bottom: var(--layout-credit-bottom, 4px);
+    z-index: var(--z-floating);
+}
+
+.mapApp .maplibregl-ctrl-bottom-left .maplibregl-ctrl,
+.mapApp .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+    margin: 0;
+    float: none;
+}
+
+.mapApp .maplibregl-ctrl-scale {
+    position: fixed;
+    right: var(--layout-scale-right, 12px);
+    bottom: var(--layout-scale-bottom, 56px);
+    z-index: var(--z-map-credit);
+    max-width: 110px;
+    height: 18px;
+    padding: 0 4px;
+    color: var(--text-secondary);
+    font-size: var(--font-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 18px;
+    background: var(--surface-1);
+    border-color: var(--text-secondary);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+}
+
 .mapApp.is-sheetLayout .maplibregl-ctrl-scale,
 .mapApp.is-shortLayout .maplibregl-ctrl-scale {
     display: none;
 }
 
-/* Shared top toolbar: the search box, placed by layoutRects so it never touches the panel or
-   the right-hand controls. */
-.topToolbar {
+.mapApp .maplibregl-ctrl-attrib.maplibregl-compact {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    min-height: var(--touch-target);
+    padding: 0;
+    color: var(--text-primary);
+    background: var(--surface-1);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+    border: 0;
+    border-radius: var(--radius-md);
+    box-shadow: inset 0 0 0 1px var(--border-default), var(--shadow-chip);
+}
+
+.mapApp .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
+    position: static;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    background-color: transparent;
+    border-radius: var(--radius-md);
+    filter: invert(1);
+    opacity: 0.9;
+    cursor: pointer;
+}
+
+.mapApp .maplibregl-ctrl-attrib.maplibregl-compact.maplibregl-compact-show {
+    width: auto;
+    max-width: min(360px, calc(100vw - 24px));
+    height: auto;
+    min-height: var(--touch-target);
+    padding: 8px 44px 8px 12px;
+    border-radius: var(--radius-md);
+}
+
+.mapApp .maplibregl-ctrl-attrib.maplibregl-compact.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
     position: absolute;
-    top: calc(var(--app-top-inset, 0px) + env(safe-area-inset-top, 0px) + var(--layout-top-row-offset, 12px));
+    top: 0;
+    right: 0;
+}
+
+.mapApp .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-inner {
+    color: var(--text-secondary);
+    font-size: var(--font-xs);
+    line-height: var(--line-xs);
+}
+
+.mapApp .maplibregl-ctrl-attrib.maplibregl-compact.maplibregl-compact-show .maplibregl-ctrl-attrib-inner {
+    display: block;
+}
+
+.mapApp .maplibregl-ctrl-attrib a {
+    color: var(--text-secondary);
+}
+
+.mapApp .maplibregl-ctrl-attrib a:hover {
+    color: var(--text-strong);
+}
+
+.mapApp .maplibregl-ctrl-attrib:not(.maplibregl-compact) {
+    box-sizing: border-box;
+    height: var(--touch-target);
+    min-height: var(--touch-target);
+    max-width: min(360px, calc(100vw - 24px));
+    padding: 0 12px;
+    color: var(--text-secondary);
+    font-size: var(--font-xs);
+    line-height: var(--line-xs);
+    background: var(--surface-1);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+    border: 0;
+    border-radius: var(--radius-md);
+    box-shadow: inset 0 0 0 1px var(--border-default), var(--shadow-chip);
+}
+
+.mapApp .maplibregl-ctrl-attrib:not(.maplibregl-compact) .maplibregl-ctrl-attrib-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    gap: 4px 8px;
+    overflow: hidden;
+}
+
+/* Shared top toolbar: the search box, placed by layoutRects so it never touches the share
+   button, panel or the right-hand controls. */
+.mapApp .topToolbar {
+    position: absolute;
+    top: var(--layout-top-row-top, 8px);
     left: var(--layout-search-left, 12px);
+    z-index: var(--z-floating);
     width: var(--layout-search-width, 320px);
     pointer-events: none;
 }
 
-.topToolbar > * {
+.mapApp .topToolbar > * {
     pointer-events: auto;
 }
 
@@ -70,113 +216,131 @@
     position: relative;
     top: auto;
     left: auto;
+    z-index: auto;
     width: 100%;
     max-width: none;
-    z-index: auto;
 }
 
-.sidePanelViewMode,
-.mobileSheetViewMode {
-    margin: 2px 4px 10px;
+.mapApp .sidePanelViewMode,
+.mapApp .mobileSheetViewMode {
+    margin: 0 0 var(--space-3);
 }
 
-/* No z-index here: MapLibre's control corners live inside this container and must keep
-   participating in the app's shared stacking scale (map 0 < compare overlay 1 ...). */
-.mapContainer {
+/* The map container fills the viewport; MapLibre control corners keep participating in the
+   shared stacking scale. */
+.mapApp .mapContainer {
     position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
 }
 
-/* Side panel */
-
-.sidePanel {
+/* Side panel (desktop) */
+.mapApp .sidePanel {
     position: absolute;
-    top: var(--panel-top);
-    left: var(--panel-left);
+    top: var(--layout-panel-top, 12px);
+    left: var(--layout-panel-left, 12px);
     z-index: var(--z-sheet-panel);
     display: flex;
     flex-direction: column;
-    width: var(--panel-width);
+    box-sizing: border-box;
+    width: var(--layout-panel-width, 300px);
     max-width: calc(100% - 24px);
-    /* Leaves room for the logo and the bottom-left preview pill. */
-    max-height: calc(100% - var(--panel-top) - var(--layout-panel-bottom-reserve, 44px));
+    max-height: var(--layout-panel-max-height, calc(100% - 68px));
     color: var(--text-primary);
     color-scheme: dark;
-    font-size: var(--font-lg);
-    background: var(--surface-panel);
+    font-size: var(--font-base);
+    line-height: var(--line-base);
+    background: var(--surface-1);
     -webkit-backdrop-filter: var(--blur-md);
     backdrop-filter: var(--blur-md);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-panel-strong);
+    box-shadow: var(--shadow-panel);
     transition: transform var(--transition-panel), visibility 0s;
 }
 
-.sidePanel.closed {
+.mapApp .sidePanel.closed {
     transform: translateX(calc(-100% - 24px));
     visibility: hidden;
+    pointer-events: none;
     transition: transform var(--transition-panel), visibility 0s var(--transition-panel);
 }
 
-/* On the sheet layout the layers live in the bottom sheet instead. */
-.sidePanel.isMobileHidden {
+.mapApp .sidePanel.isMobileHidden {
     display: none;
 }
 
-.sidePanel-header {
+.mapApp .sidePanel-header {
     display: flex;
-    align-items: flex-start;
+    flex: none;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    padding: 13px var(--space-3) 11px 15px;
+    min-height: 60px;
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-3);
     border-bottom: 1px solid var(--border-subtle);
 }
 
-.sidePanel-title {
+.mapApp .sidePanelHeaderText {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.mapApp .sidePanelHeaderActions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.mapApp .sidePanel-title {
     margin: 0;
+    color: var(--text-primary);
     font-size: var(--font-2xl);
-    font-weight: 600;
-    letter-spacing: 0.01em;
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-lg);
 }
 
-.sidePanel-subtitle {
+.mapApp .sidePanel-subtitle {
     margin: var(--space-1) 0 0;
-    color: #b4b4bd;
-    font-size: var(--font-md);
-    line-height: 1.4;
+    color: var(--text-muted);
+    font-size: var(--font-sm);
+    line-height: var(--line-xs);
 }
 
-.iconButton {
+.mapApp .iconButton {
     display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    width: var(--control-size-fine);
-    height: var(--control-size-fine);
+    width: var(--touch-target);
+    height: var(--touch-target);
     padding: 0;
     color: var(--text-secondary);
-    font-size: 24px;
+    font-size: var(--font-xl);
     line-height: 1;
     background: transparent;
     border: 0;
     border-radius: var(--radius-sm);
     cursor: pointer;
+    touch-action: manipulation;
 }
 
-.iconButton:hover {
+.mapApp .iconButton:hover {
     color: var(--text-strong);
-    background: var(--surface-raised);
+    background: var(--surface-subtle-hover);
 }
 
-.sidePanel-body {
+.mapApp .sidePanel-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: var(--space-2);
     overflow-y: auto;
-    padding: var(--space-1) var(--space-2) var(--space-3);
+    overscroll-behavior: contain;
 }
 
-.linkButton {
+.mapApp .linkButton {
     padding: 0;
     color: var(--text-accent);
     font: inherit;
@@ -186,61 +350,45 @@
     cursor: pointer;
 }
 
-.linkButton:hover {
+.mapApp .linkButton:hover {
     color: var(--text-accent-strong);
     text-decoration: underline;
 }
 
-.sidePanel button:focus-visible,
-.sidePanel a:focus-visible,
-.sidePanel input:focus-visible,
-.sidePanel .accordion__button:focus-visible,
-.menuButton:focus-visible {
+.mapApp .sidePanel button:focus-visible,
+.mapApp .sidePanel a:focus-visible,
+.mapApp .sidePanel input:focus-visible,
+.mapApp .sidePanel .accordion__button:focus-visible,
+.mapApp .menuButton:focus-visible {
     outline: var(--focus-ring);
-    outline-offset: 2px;
-}
-
-@media (pointer: coarse), (max-width: 1024px) {
-    .sidePanel .iconButton {
-        width: var(--touch-target);
-        height: var(--touch-target);
-    }
-
-    .sidePanel .linkButton {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: var(--touch-target);
-        min-height: var(--touch-target);
-    }
-
-    .sidePanel .accordion__button {
-        min-height: var(--touch-target);
-    }
+    outline-offset: var(--focus-offset);
 }
 
 /* Layer groups (react-accessible-accordion) */
-
-.sidePanel .accordion__item + .accordion__item {
+.mapApp .sidePanel .accordion__item + .accordion__item {
     border-top: 1px solid var(--border-subtle);
 }
 
-.sidePanel .accordion__button {
+.mapApp .sidePanel .accordion__button {
     display: flex;
     align-items: center;
-    gap: var(--space-4);
-    padding: var(--space-4) var(--space-3);
-    font-weight: 600;
+    gap: var(--space-3);
+    min-height: 52px;
+    padding: var(--space-3);
+    color: var(--text-primary);
+    font-size: var(--font-lg);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-base);
     border-radius: var(--radius-sm);
     cursor: pointer;
     user-select: none;
 }
 
-.sidePanel .accordion__button:hover {
-    background: var(--surface-subtle);
+.mapApp .sidePanel .accordion__button:hover {
+    background: var(--surface-subtle-hover);
 }
 
-.sidePanel .accordion__button::before {
+.mapApp .sidePanel .accordion__button::before {
     content: '';
     width: 7px;
     height: 7px;
@@ -251,34 +399,35 @@
     transition: transform var(--transition-fast);
 }
 
-.sidePanel .accordion__button[aria-expanded='true']::before {
+.mapApp .sidePanel .accordion__button[aria-expanded='true']::before {
     transform: rotate(45deg);
 }
 
-.sidePanel .accordion__panel {
+.mapApp .sidePanel .accordion__panel {
     padding: 0 0 var(--space-3);
 }
 
-.countBadge {
+.mapApp .countBadge {
     min-width: 20px;
     margin-left: auto;
-    padding: 1px 7px;
-    color: var(--text-strong);
-    font-size: var(--font-md);
+    padding: 1px 8px;
+    color: var(--text-on-accent);
+    font-size: var(--font-sm);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
     text-align: center;
     background: var(--accent);
     border-radius: var(--radius-pill);
 }
 
 /* Active layers */
-
-.activeLayers {
-    margin: 2px var(--space-1) var(--space-3);
-    padding: var(--space-3) var(--space-3) var(--space-4);
+.mapApp .activeLayers {
+    margin: 0 0 var(--space-3);
+    padding: var(--space-3);
     border-bottom: 1px solid var(--border-subtle);
 }
 
-.activeLayersHeader {
+.mapApp .activeLayersHeader {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -286,41 +435,45 @@
     margin-bottom: var(--space-2);
 }
 
-.activeLayersTitle {
+.mapApp .activeLayersTitle {
     margin: 0;
     color: var(--text-primary);
-    font-size: var(--font-base);
-    font-weight: 600;
+    font-size: var(--font-lg);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-base);
 }
 
-.activeLayersCloseAll {
-    min-height: var(--control-size-fine);
+.mapApp .activeLayersCloseAll {
+    min-height: var(--touch-target);
     padding: 0 var(--space-3);
     color: var(--text-secondary);
     font: inherit;
-    font-size: var(--font-sm);
+    font-size: var(--font-md);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-sm);
     background: transparent;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-xs);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
     cursor: pointer;
 }
 
-.activeLayersCloseAll:hover:not(:disabled) {
+.mapApp .activeLayersCloseAll:hover:not(:disabled) {
     background: var(--surface-raised);
 }
 
-.activeLayersCloseAll:disabled {
-    opacity: 0.4;
-    cursor: default;
+.mapApp .activeLayersCloseAll:disabled {
+    color: var(--text-disabled);
+    background: var(--surface-disabled);
+    cursor: not-allowed;
 }
 
-.activeLayersEmpty {
+.mapApp .activeLayersEmpty {
     margin: 0;
     color: var(--text-muted);
     font-size: var(--font-md);
 }
 
-.activeLayersList {
+.mapApp .activeLayersList {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -329,45 +482,48 @@
     list-style: none;
 }
 
-.activeLayerItem {
+.mapApp .activeLayerItem {
     padding: var(--space-2) var(--space-3);
     background: var(--surface-subtle);
     border-radius: var(--radius-sm);
 }
 
-.activeLayerItem.isTop {
-    background: var(--accent-soft-bg);
+.mapApp .activeLayerItem.isTop {
+    background: var(--accent-tint);
 }
 
-.activeLayerHead {
+.mapApp .activeLayerHead {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    font-size: var(--font-base);
+    font-size: var(--font-xl);
+    line-height: var(--line-base);
 }
 
-.activeLayerName {
+.mapApp .activeLayerName {
     color: var(--text-primary);
-    font-weight: 600;
+    font-size: var(--font-xl);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-base);
     overflow-wrap: anywhere;
 }
 
-.activeTopBadge {
+.mapApp .activeTopBadge {
     flex: none;
     padding: 1px var(--space-2);
-    color: #dbeafe;
+    color: var(--text-accent);
     font-size: var(--font-xs);
-    font-weight: 600;
-    background: rgba(37, 99, 235, 0.55);
+    font-weight: var(--weight-semibold);
+    background: var(--accent-soft);
     border-radius: var(--radius-pill);
 }
 
-.activeLayerItem .layerStatus {
+.mapApp .activeLayerItem .layerStatus {
     margin-left: 0;
 }
 
-.activeLayerActions {
+.mapApp .activeLayerActions {
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
@@ -375,259 +531,243 @@
     margin-top: var(--space-2);
 }
 
-.activeLayerButton {
+.mapApp .activeLayerButton {
     display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    width: var(--control-size-fine);
-    height: var(--control-size-fine);
-    min-height: var(--control-size-fine);
+    width: var(--touch-target);
+    height: var(--touch-target);
+    min-height: var(--touch-target);
     padding: 0;
     color: var(--text-secondary);
     font: inherit;
-    font-size: var(--font-sm);
     background: var(--surface-raised);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-xs);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
     cursor: pointer;
 }
 
-.activeLayerButton:hover:not(:disabled) {
+.mapApp .activeLayerButton:hover:not(:disabled) {
     color: var(--text-strong);
     background: var(--surface-raised-hover);
 }
 
-.activeLayerButton:disabled {
+.mapApp .activeLayerButton:disabled {
     color: var(--text-disabled);
     background: var(--surface-disabled);
-    border-style: dashed;
-    opacity: 0.55;
     cursor: not-allowed;
 }
 
-@media (pointer: coarse), (max-width: 1024px) {
-    .activeLayerButton,
-    .mapApp.is-sheetLayout .activeLayerButton {
-        width: var(--control-size-touch);
-        height: var(--control-size-touch);
-        min-height: var(--control-size-touch);
-    }
-
-    .activeLayersCloseAll,
-    .mapApp.is-sheetLayout .activeLayersCloseAll {
-        min-height: var(--touch-target);
-    }
-}
-
-.activeLayerOpacity {
-    padding-left: 0;
+.mapApp .activeLayerOpacity {
+    margin-top: var(--space-1);
 }
 
 /* Layers */
-
-.layerList {
+.mapApp .layerList {
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.layerItem {
-    padding: var(--space-2) var(--space-3);
+.mapApp .layerItem {
+    padding: var(--space-2) var(--space-2);
     border-radius: var(--radius-sm);
 }
 
-.layerItem.active {
-    background: var(--accent-soft-bg);
+.mapApp .layerItem.active {
+    background: var(--accent-tint);
 }
 
-/* The layer that is drawn above the others. */
-.layerItem.onTop {
-    background: var(--accent-strong-bg);
-    box-shadow: inset 3px 0 0 var(--focus-ring-color);
+.mapApp .layerItem.onTop {
+    background: var(--accent-tint);
+    box-shadow: inset 3px 0 0 var(--accent);
 }
 
-.layerRow {
+.mapApp .layerRow {
     display: flex;
     align-items: center;
+    gap: var(--space-2);
 }
 
-.layerToggle {
+.mapApp .layerToggle {
     display: flex;
     flex: 1;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-3);
+    min-height: var(--touch-target);
     margin: 0;
+    color: var(--text-primary);
+    font-size: var(--font-base);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-base);
     cursor: pointer;
 }
 
-.layerToggle input {
-    width: 16px;
-    height: 16px;
+.mapApp .layerToggle input {
+    width: 20px;
+    height: 20px;
     margin: 0;
-    accent-color: #3b82f6;
+    accent-color: var(--accent);
     cursor: pointer;
 }
 
-.layerToggle input:disabled,
-.layerToggle input:disabled + span {
-    cursor: wait;
-    opacity: 0.5;
-}
-
-/* The negative margins keep the row as tall as one without a button, and line the icon up with
-   the opacity value below it. */
-.zoomButton {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: -6px -7px -6px 0;
-}
-
-.zoomButton:disabled {
-    opacity: 0.4;
+.mapApp .layerToggle input:disabled,
+.mapApp .layerToggle input:disabled + span {
+    color: var(--text-disabled);
     cursor: not-allowed;
 }
 
-@media (pointer: coarse), (max-width: 1024px) {
-    .zoomButton {
-        width: var(--touch-target);
-        height: var(--touch-target);
-    }
-
-    .layerCompareButton {
-        min-height: var(--touch-target);
-    }
+.mapApp .zoomButton {
+    flex: none;
 }
 
-.infoButton {
+.mapApp .infoButton {
     display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: center;
+    width: var(--touch-target);
+    height: var(--touch-target);
     color: var(--text-muted);
     font-size: var(--font-xl);
 }
 
-.infoButton:hover {
+.mapApp .infoButton:hover {
     color: var(--text-strong);
+    background: var(--surface-subtle-hover);
+}
+
+.mapApp .layerCatalogControls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-left: 32px;
+}
+
+.mapApp .layerCatalogControls .opacityRow {
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 /* Layer info dialog */
-
-.layerInfoDialog {
+.mapApp .layerInfoDialog {
     z-index: var(--z-dialog);
     width: calc(100% - 32px);
-    max-width: 430px;
-    max-height: calc(100% - 32px);
+    max-width: 420px;
+    max-height: min(640px, calc(100% - 32px));
     padding: 0;
     color: var(--text-secondary);
     color-scheme: dark;
     font-size: var(--font-base);
-    line-height: 1.5;
+    line-height: var(--line-base);
     background: var(--surface-3);
+    -webkit-backdrop-filter: var(--blur-lg);
+    backdrop-filter: var(--blur-lg);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-dialog);
 }
 
-.layerInfoDialog::backdrop {
-    background: rgba(0, 0, 0, 0.5);
-    -webkit-backdrop-filter: blur(2px);
-    backdrop-filter: blur(2px);
+.mapApp .layerInfoDialog::backdrop,
+.mapApp .aboutDialog::backdrop {
+    background: var(--scrim);
 }
 
-.layerInfoContent {
-    padding: var(--space-7) 18px;
+.mapApp .layerInfoContent {
+    padding: var(--space-5);
 }
 
-.layerInfoHeader {
+.mapApp .layerInfoHeader {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-5);
+    gap: var(--space-4);
     margin-bottom: var(--space-4);
 }
 
-.layerInfoHeader h3 {
+.mapApp .layerInfoHeader h3 {
     margin: 0;
-    color: var(--text-strong);
-    font-size: var(--font-xl);
-    font-weight: 600;
+    color: var(--text-primary);
+    font-size: var(--font-2xl);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-lg);
 }
 
-.layerInfoList {
+.mapApp .layerInfoList {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
     margin: 0;
 }
 
-.layerInfoRow {
+.mapApp .layerInfoRow {
     display: grid;
     grid-template-columns: minmax(94px, 35%) 1fr;
     gap: var(--space-3);
 }
 
-.layerInfoRow dt {
+.mapApp .layerInfoRow dt {
     color: var(--text-muted);
 }
 
-.layerInfoRow dd {
+.mapApp .layerInfoRow dd {
     margin: 0;
     color: var(--text-primary);
     overflow-wrap: anywhere;
 }
 
-.layerInfoRow a {
+.mapApp .layerInfoRow a {
     color: var(--text-accent);
 }
 
-.layerInfoNote {
-    margin: var(--space-5) 0 0;
-    padding-top: var(--space-4);
-    color: var(--text-warning);
-    font-size: var(--font-md);
+.mapApp .layerInfoNote {
+    margin: var(--space-4) 0 0;
+    padding-top: var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--font-sm);
+    line-height: var(--line-xs);
     border-top: 1px solid var(--border-subtle);
 }
 
-.layerInfoDialog a:focus-visible,
-.layerInfoDialog button:focus-visible {
+.mapApp .layerInfoDialog a:focus-visible,
+.mapApp .layerInfoDialog button:focus-visible {
     outline: var(--focus-ring);
-    outline-offset: 2px;
+    outline-offset: var(--focus-offset);
 }
 
-.layerStatus {
-    margin: var(--space-1) 0 0 26px;
-    font-size: var(--font-md);
-    line-height: 1.35;
+/* Layer status */
+.mapApp .layerStatus {
+    margin: var(--space-1) 0 0 32px;
+    font-size: var(--font-sm);
+    line-height: var(--line-xs);
 }
 
-.layerStatusBadge {
+.mapApp .layerStatusBadge {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: var(--space-1);
     font-size: var(--font-sm);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
-.layerStatus-active .layerStatusBadge {
-    color: var(--success);
+.mapApp .layerStatus-active .layerStatusBadge {
+    color: var(--text-success);
 }
 
-.layerStatus-partial .layerStatusBadge {
+.mapApp .layerStatus-partial .layerStatusBadge {
     color: var(--text-warning);
 }
 
-.layerStatus-error .layerStatusBadge {
+.mapApp .layerStatus-error .layerStatusBadge {
     color: var(--text-danger);
 }
 
-.statusIcon {
+.mapApp .statusIcon {
     flex: none;
 }
 
-.statusIcon-loading {
+.mapApp .statusIcon-loading {
     animation: layerStatusSpin 1s linear infinite;
 }
 
@@ -635,270 +775,160 @@
     to { transform: rotate(360deg); }
 }
 
-.layerStatusError {
+.mapApp .layerStatusError {
     margin-top: var(--space-1);
 }
 
-.layerStatusMessage {
+.mapApp .layerStatusMessage {
     margin: 0 0 var(--space-2);
     color: var(--text-danger);
     font-size: var(--font-sm);
+    line-height: var(--line-xs);
 }
 
-.retryButton {
+.mapApp .retryButton {
     min-height: var(--touch-target);
-    padding: 0 var(--space-5);
-    color: var(--text-danger-strong);
+    padding: 0 var(--space-3);
+    color: var(--text-primary);
     font: inherit;
     font-size: var(--font-md);
-    font-weight: 600;
-    background: var(--danger-bg);
-    border: 1px solid var(--border-danger);
+    font-weight: var(--weight-semibold);
+    background: var(--surface-raised);
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
     cursor: pointer;
 }
 
-.retryButton:hover {
-    background: rgba(220, 38, 38, 0.55);
+.mapApp .retryButton:hover {
+    background: var(--surface-raised-hover);
 }
 
-.opacityRow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-4);
-    padding: var(--space-2) 0 2px 26px;
+.mapApp .layerDisabledActions {
+    padding-left: 32px;
 }
 
-.opacityInvisible {
-    flex: 1 0 100%;
-    color: var(--text-warning);
-    font-size: var(--font-sm);
-    font-weight: 600;
-}
-
-.layerDisabledActions {
-    padding-left: 26px;
-}
-
-.layerCompareButton:disabled {
+.mapApp .layerCompareButton:disabled {
     color: var(--text-disabled);
-    border-style: dashed;
-    opacity: 0.55;
+    background: var(--surface-disabled);
     cursor: not-allowed;
     text-decoration: none;
 }
 
-.slider {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    accent-color: #3b82f6;
-}
-
-.opacityValue {
-    width: 40px;
-    color: var(--text-muted);
-    font-size: var(--font-md);
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-}
-
-/* Button that opens the panel again */
-
-.menuButton {
+/* Button that opens the panel again (desktop closed state). */
+.mapApp .menuButton {
     position: absolute;
-    top: calc(var(--app-top-inset, 0px) + env(safe-area-inset-top, 0px) + var(--layout-top-row-offset, 12px));
-    left: var(--panel-left);
+    top: var(--layout-top-row-top, 12px);
+    left: var(--layout-panel-left, 12px);
     z-index: var(--z-floating);
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     box-sizing: border-box;
     width: 120px;
     height: var(--layout-top-row-height, 44px);
-    padding: 0 var(--space-5);
+    padding: 0 var(--space-3);
     color: var(--text-primary);
-    font-size: var(--font-lg);
-    font-weight: 600;
-    background: var(--surface-panel);
+    font-family: var(--font-family);
+    font-size: var(--font-base);
+    font-weight: var(--weight-semibold);
+    line-height: var(--line-base);
+    background: var(--surface-1);
     -webkit-backdrop-filter: var(--blur-sm);
     backdrop-filter: var(--blur-sm);
-    border: 0;
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-chip);
     cursor: pointer;
+    touch-action: manipulation;
 }
 
-.menuButton:hover {
+.mapApp .menuButton:hover {
     background: var(--surface-2);
 }
 
-/* Map controls (fallback rules; the grouped column lives in MapControls.css). */
-
-.mapApp .maplibregl-ctrl-group {
-    overflow: hidden;
-    border-radius: var(--control-radius);
-    box-shadow: var(--shadow-chip);
-}
-
-.mapApp .appControlGroup button.appControlButton {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--layout-control-size, var(--control-size-fine));
-    height: var(--layout-control-size, var(--control-size-fine));
-    padding: 0;
-    color: #24292f;
-    background: #fff;
-    border: 0;
-    cursor: pointer;
-}
-
-.appControlButton:hover {
-    background: #f2f2f2;
-}
-
-.appControlButton.isActive,
-.appControlGroup button.appControlButton.isActive {
-    color: #fff;
-    background: var(--accent);
-}
-
-.appControlButton.isActive:hover,
-.appControlGroup button.appControlButton.isActive:hover {
-    background: var(--accent-strong);
-}
-
-.maplibregl-ctrl-group button:focus-visible,
-.appControlButton:focus-visible {
-    position: relative;
-    z-index: 1;
-    outline: var(--focus-ring);
-    outline-offset: 2px;
+.mapApp .menuButton svg {
+    flex: none;
 }
 
 /* Toast for geolocation errors and other notices (MapToast.jsx). */
-
-.mapToast {
+.mapApp .mapToast {
     position: absolute;
-    top: calc(var(--app-top-inset, 0px) + env(safe-area-inset-top, 0px) + var(--layout-toast-top-offset, 64px));
-    left: 50%;
+    top: var(--layout-toast-top, 64px);
+    left: var(--layout-toast-center-x, 50%);
     z-index: var(--z-toast);
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--space-2);
+    box-sizing: border-box;
     width: max-content;
+    min-height: 48px;
     max-width: min(420px, calc(100% - 24px));
-    padding: 9px var(--space-2) 9px 13px;
+    padding: var(--space-2) var(--space-3);
     color: var(--text-primary);
     color-scheme: dark;
     font-size: var(--font-base);
-    line-height: 1.4;
+    line-height: var(--line-base);
     background: var(--surface-3);
-    -webkit-backdrop-filter: var(--blur-md);
-    backdrop-filter: var(--blur-md);
-    border: 1px solid var(--border-strong);
-    border-left: 3px solid #fbbf24;
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-toast);
     transform: translateX(-50%);
 }
 
-.mapApp.is-sheetLayout .mapToast {
-    right: calc(var(--layout-control-size, 44px) + 16px);
-    left: var(--space-3);
-    width: auto;
-    max-width: none;
-    transform: none;
-}
-
-.mapToastText {
-    margin: 0;
-    padding-top: var(--space-1);
-}
-
-.mapToastClose {
-    display: inline-flex;
+.mapApp .mapToastIcon {
     flex: none;
-    align-items: center;
-    justify-content: center;
-    width: var(--control-size-fine);
-    height: var(--control-size-fine);
-    padding: 0;
+    color: var(--text-accent);
+}
+
+.mapApp .mapToastText {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.mapApp .mapToastClose {
+    flex: none;
     color: var(--text-secondary);
-    font-size: 20px;
-    line-height: 1;
     background: transparent;
-    border: 0;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
 }
 
-.mapToastClose:hover {
-    color: var(--text-strong);
-    background: var(--surface-subtle-hover);
+/* The Mapbox logo: 88x23 graphic vertically centered inside its 44 px target. */
+.mapApp .mapboxLogo {
+    display: block;
+    width: 88px;
+    height: 23px;
+    margin: 0;
+    background: url("./mapbox-logo.svg") center / contain no-repeat;
 }
 
-.mapToastClose:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: 2px;
+.mapApp .maplibregl-ctrl-bottom-left .maplibregl-ctrl {
+    display: flex;
+    align-items: center;
+    height: var(--touch-target);
 }
 
-/* Map credits and scale. Mapbox and OpenStreetMap require the credits to stay visible and legible,
-   but their colour and size may follow the site's theme. */
-
-.maplibregl-ctrl-bottom-right .maplibregl-ctrl.maplibregl-ctrl-attrib:not(.maplibregl-compact) {
-    padding: 2px var(--space-3);
-    font-size: var(--font-sm);
-    background: rgba(24, 24, 27, 0.6);
-    border-top-left-radius: var(--radius-xs);
-}
-
-.maplibregl-ctrl-attrib:not(.maplibregl-compact) a {
-    color: rgba(255, 255, 255, 0.75);
-}
-
-.maplibregl-ctrl-attrib:not(.maplibregl-compact) a:hover {
-    color: var(--text-strong);
-}
-
-.maplibregl-ctrl.maplibregl-ctrl-scale {
-    color: var(--text-secondary);
-    background: rgba(24, 24, 27, 0.6);
-    border-color: rgba(255, 255, 255, 0.75);
-}
-
-.srOnly {
+.mapApp .srOnly {
     position: absolute;
     width: 1px;
     height: 1px;
-    margin: -1px;
+    margin: 0;
     padding: 0;
     overflow: hidden;
     clip: rect(0 0 0 0);
+    clip-path: inset(50%);
     white-space: nowrap;
     border: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .statusIcon-loading {
+    .mapApp .statusIcon-loading {
         animation: none;
     }
 
-    .sidePanel,
-    .sidePanel.closed,
-    .mapApp .maplibregl-ctrl-bottom-left,
-    .mapApp .maplibregl-ctrl-bottom-right {
+    .mapApp .sidePanel,
+    .mapApp .sidePanel.closed {
         transition: none;
     }
-}
-
-/* The Mapbox logo, in the size and place Mapbox's own library gave it. */
-.mapboxLogo {
-    display: block;
-    width: 88px;
-    height: 23px;
-    margin: 0 0 -4px -4px;
-    background: url("./mapbox-logo.svg") no-repeat;
 }
