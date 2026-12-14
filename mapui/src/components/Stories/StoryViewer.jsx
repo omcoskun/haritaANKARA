@@ -18,7 +18,9 @@ class StoryViewer extends React.Component {
             onNext,
             onClose,
             onRetry,
-            comparisonActive
+            comparisonActive,
+            onStartComparison,
+            onExitComparison
         } = this.props;
         if (!story) return null;
 
@@ -60,8 +62,25 @@ class StoryViewer extends React.Component {
                 )}
 
                 {isLoading && <p className="storyViewerHint" role="status">Görüntü yükleniyor…</p>}
-                {comparisonActive && !isError && (
-                    <p className="storyViewerHint">Kaydırmalı karşılaştırma açık; ortadaki çizgiyi sürükleyebilirsiniz.</p>
+                {story.comparison && !isError && (onStartComparison || onExitComparison) && (
+                    <div className="storyViewerCompare">
+                        <button
+                            type="button"
+                            className="storyCompareButton"
+                            aria-pressed={comparisonActive}
+                            onClick={() => {
+                                if (comparisonActive) {
+                                    if (onExitComparison) onExitComparison();
+                                } else if (onStartComparison) {
+                                    onStartComparison(story.layerId);
+                                }
+                            }}>
+                            {comparisonActive ? 'Karşılaştırmayı kapat' : 'Günümüzle karşılaştır'}
+                        </button>
+                        {comparisonActive && (
+                            <p className="storyViewerHint">Kaydırmalı karşılaştırma açık; ortadaki çizgiyi sürükleyebilirsiniz.</p>
+                        )}
+                    </div>
                 )}
 
                 {story.references && story.references.length > 0 && (

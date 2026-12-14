@@ -33,6 +33,7 @@ export const LAYER_ERROR_MESSAGE = LAYER_ERROR_MESSAGES[LAYER_ERROR_REASONS.NETW
 export const LAYER_SOURCE_NOT_FOUND_MESSAGE = LAYER_ERROR_MESSAGES[LAYER_ERROR_REASONS.SOURCE_NOT_FOUND];
 
 export const UNKNOWN_BOUNDS_TOOLTIP = 'Bu katmanın kapsadığı alan bilinmiyor';
+export const COMPARE_ERROR_REASON = 'Katman yüklenemediği için karşılaştırılamıyor';
 
 export function getLayerErrorMessage(reason) {
     return LAYER_ERROR_MESSAGES[reason] || LAYER_ERROR_MESSAGES[LAYER_ERROR_REASONS.NETWORK];

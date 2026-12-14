@@ -1,10 +1,116 @@
 .mapApp {
+    /* One stacking scale for the whole app:
+       map (auto) < compare overlay (10) < divider (20) < floating UI (25)
+       < sheet/panel (30) < dialogs/toasts (40). */
+    --z-compare-overlay: 10;
+    --z-compare-divider: 20;
+    --z-floating-ui: 25;
+    --z-sheet-panel: 30;
+    --z-dialog-toast: 40;
     position: absolute;
     top: 0;
     right: 0;
     bottom: 0;
     left: 0;
     overflow: hidden;
+}
+
+/* MapLibre's own control containers live above the compare overlay and divider. */
+.mapApp .maplibregl-ctrl-top-left,
+.mapApp .maplibregl-ctrl-top-right,
+.mapApp .maplibregl-ctrl-bottom-left,
+.mapApp .maplibregl-ctrl-bottom-right {
+    z-index: var(--z-floating-ui);
+}
+
+/* Shared top toolbar: search box then the stories button, clear of the top-right controls. */
+.topToolbar {
+    position: absolute;
+    top: 12px;
+    left: 144px;
+    right: 58px;
+    z-index: var(--z-floating-ui);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.topToolbar > * {
+    pointer-events: auto;
+}
+
+.topToolbar.hasSidePanel {
+    left: 324px;
+}
+
+.mapApp .topToolbar .searchBox,
+.mapApp .topToolbar .searchBox.hasSidePanel,
+.mapApp .topToolbar .searchBox.noSidePanel {
+    position: relative;
+    top: auto;
+    left: auto;
+    flex: 1 1 320px;
+    width: auto;
+    min-width: 0;
+    max-width: 320px;
+    z-index: auto;
+}
+
+.mapApp .topToolbar .storiesRoot,
+.mapApp .topToolbar .storiesRoot.hasSidePanel,
+.mapApp .topToolbar .storiesRoot.noSidePanel {
+    position: relative;
+    top: auto;
+    left: auto;
+    flex: none;
+    --stories-left: 0px;
+    z-index: auto;
+}
+
+.mapApp .topToolbar .storiesPanel {
+    width: min(360px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: min(70vh, calc(100vh - 140px));
+}
+
+@media (max-width: 767px) {
+    .topToolbar {
+        top: calc(8px + env(safe-area-inset-top, 0px));
+        right: 64px;
+        left: 8px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+    }
+
+    .topToolbar.hasSidePanel,
+    .topToolbar.noSidePanel {
+        left: 8px;
+    }
+
+    .mapApp .topToolbar .searchBox,
+    .mapApp .topToolbar .searchBox.hasSidePanel,
+    .mapApp .topToolbar .searchBox.noSidePanel {
+        flex: none;
+        width: 100%;
+        max-width: none;
+    }
+
+    .mapApp .topToolbar .storiesRoot {
+        align-self: flex-start;
+        max-width: 100%;
+    }
+
+    .mapApp .topToolbar .storiesPanel {
+        width: min(360px, calc(100vw - 24px));
+        max-height: min(56dvh, calc(100dvh - var(--sheet-height, 156px) - 130px));
+    }
+}
+
+.sidePanelViewMode,
+.mobileSheetViewMode {
+    margin: 2px 4px 10px;
 }
 
 .mapContainer {
@@ -21,7 +127,7 @@
     position: absolute;
     top: 12px;
     left: 12px;
-    z-index: 5;
+    z-index: var(--z-sheet-panel);
     display: flex;
     flex-direction: column;
     width: 300px;
@@ -543,6 +649,16 @@
     font-weight: 600;
 }
 
+.layerDisabledActions {
+    padding-left: 26px;
+}
+
+.layerCompareButton:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    text-decoration: none;
+}
+
 .slider {
     flex: 1;
     min-width: 0;
@@ -564,7 +680,7 @@
     position: absolute;
     top: 12px;
     left: 12px;
-    z-index: 5;
+    z-index: var(--z-floating-ui);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -642,7 +758,7 @@
     position: absolute;
     top: 12px;
     left: 50%;
-    z-index: 8;
+    z-index: var(--z-dialog-toast);
     display: flex;
     align-items: flex-start;
     gap: 6px;

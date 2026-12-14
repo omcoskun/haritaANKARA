@@ -384,11 +384,7 @@ class MapComparison extends React.Component {
     }
 
     handleKeyDown = (event) => {
-        if (event.key === 'Escape') {
-            event.preventDefault();
-            this.props.onExit();
-            return;
-        }
+        // Escape is handled by the map's single document-level handler when this handle has focus.
         const next = nextComparePosition(this.position(), {
             key: event.key,
             shiftKey: event.shiftKey
@@ -431,6 +427,21 @@ class MapComparison extends React.Component {
                                 }}>
                                 <span className="compareLabelText" title={label}>{label}</span>
                                 {failed && <span className="compareLabelNote">Yüklenemedi</span>}
+                                {failed && (
+                                    <button
+                                        type="button"
+                                        className="compareRetryIcon"
+                                        onClick={this.handleOverlayRetry}
+                                        title="Tekrar dene"
+                                        aria-label="Tekrar dene">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                            <path d="M20 11a8 8 0 0 0-14.5-4.5L4 8" />
+                                            <path d="M4 4v4h4" />
+                                            <path d="M4 13a8 8 0 0 0 14.5 4.5L20 16" />
+                                            <path d="M20 20v-4h-4" />
+                                        </svg>
+                                    </button>
+                                )}
                             </span>
                         )}
                         {visible.right && (
@@ -445,15 +456,6 @@ class MapComparison extends React.Component {
                                     the overlay map; see the note in comparisonService. */}
                                 {TODAY_LABEL}
                             </span>
-                        )}
-                        {label && failed && visible.left && (
-                            <button
-                                type="button"
-                                className="compareRetry"
-                                style={{ left: `${position / 2}%` }}
-                                onClick={this.handleOverlayRetry}>
-                                Tekrar dene
-                            </button>
                         )}
                         <div className="compareLine" style={{ left: `${position}%` }} aria-hidden="true" />
                         <div

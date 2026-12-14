@@ -15,36 +15,24 @@ class StoriesPanel extends React.Component {
         this.state = { open: false };
     }
 
-    componentDidMount() {
-        document.addEventListener('keydown', this.handleKeyDown);
-    }
+    isOpen = () => (this.props.open !== undefined ? Boolean(this.props.open) : this.state.open)
 
-    componentWillUnmount() {
-        document.removeEventListener('keydown', this.handleKeyDown);
-    }
-
-    handleKeyDown = (event) => {
-        if (event.key !== 'Escape') return;
-        if (this.props.activeStoryId) {
-            event.preventDefault();
-            this.props.onCloseStory();
-        } else if (this.state.open) {
-            event.preventDefault();
-            this.setState({ open: false });
-        }
+    setOpen = (open) => {
+        if (this.props.onOpenChange) this.props.onOpenChange(Boolean(open));
+        else this.setState({ open: Boolean(open) });
     }
 
     toggle = () => {
-        this.setState(state => ({ open: !state.open }));
+        this.setOpen(!this.isOpen());
     }
 
     exploreStory = (storyId) => {
-        this.setState({ open: true });
+        this.setOpen(true);
         if (this.props.onExploreStory) this.props.onExploreStory(storyId);
     }
 
     closePanel = () => {
-        this.setState({ open: false });
+        this.setOpen(false);
     }
 
     renderList() {
@@ -97,12 +85,14 @@ class StoriesPanel extends React.Component {
                 onPrevious={() => previous && this.exploreStory(previous.id)}
                 onNext={() => next && this.exploreStory(next.id)}
                 onClose={() => this.props.onCloseStory()}
-                onRetry={this.props.onRetryLayer} />
+                onRetry={this.props.onRetryLayer}
+                onStartComparison={this.props.onStartComparison}
+                onExitComparison={this.props.onExitComparison} />
         );
     }
 
     render() {
-        const { open } = this.state;
+        const open = this.isOpen();
         const { stories = [], activeStoryId } = this.props;
         const activeStory = activeStoryId
             ? stories.find(story => story.id === activeStoryId) || null

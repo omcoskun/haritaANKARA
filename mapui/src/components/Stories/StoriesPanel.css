@@ -3,7 +3,7 @@
     position: absolute;
     top: 12px;
     left: var(--stories-left);
-    z-index: 6;
+    z-index: var(--z-floating-ui, 25);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -256,6 +256,40 @@
     line-height: 1.45;
 }
 
+.storyViewerCompare {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 10px 14px 0;
+}
+
+.storyViewerCompare .storyViewerHint {
+    margin: 0;
+}
+
+.storyCompareButton {
+    align-self: flex-start;
+    min-height: 36px;
+    padding: 0 12px;
+    color: #fff;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(37, 99, 235, 0.7);
+    border: 1px solid rgba(147, 197, 253, 0.35);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.storyCompareButton:hover {
+    background: rgba(37, 99, 235, 0.9);
+}
+
+.storyCompareButton[aria-pressed='true'] {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
 .storyViewerError {
     margin: 12px 14px 0;
     padding: 9px 10px;
@@ -378,6 +412,7 @@
     .storyExploreButton,
     .storyFooterButton,
     .storyRetryButton,
+    .storyCompareButton,
     .storyIconButton {
         min-height: 44px;
     }

@@ -1,6 +1,7 @@
 import React from 'react';
 import LayerStatus from './LayerStatus';
 import {
+    COMPARE_ERROR_REASON,
     getLayerErrorReason,
     getLayerStatus,
     LAYER_STATUS,
@@ -80,11 +81,19 @@ function ActiveLayers({
                                         onClick={() => onDisableLayer(layerId)}>
                                         Kapat
                                     </button>
-                                    {canControl && (
+                                    {onCompareLayer && (
                                         <button
                                             type="button"
                                             className="activeLayerButton"
-                                            onClick={() => onCompareLayer(layerId)}>
+                                            onClick={() => onCompareLayer(layerId)}
+                                            disabled={!canControl}
+                                            title={canControl ? 'Günümüzle karşılaştır' : COMPARE_ERROR_REASON}
+                                            ref={el => {
+                                                if (!el) return;
+                                                if (canControl) el.removeAttribute('aria-description');
+                                                else el.setAttribute('aria-description', COMPARE_ERROR_REASON);
+                                            }}
+                                            aria-label={`${layer.displayName} katmanını karşılaştır`}>
                                             Karşılaştır
                                         </button>
                                     )}
