@@ -2,8 +2,7 @@
 // Dialogs are native <dialog> elements and close themselves before this rule runs.
 export function resolveEscapeAction({
     dialogOpen = false,
-    activeStoryId = null,
-    storiesOpen = false,
+    controlsMenuOpen = false,
     searchListboxOpen = false,
     welcomeVisible = false,
     viewMode = 'normal',
@@ -13,8 +12,7 @@ export function resolveEscapeAction({
     panelOpen = false
 } = {}) {
     if (dialogOpen) return 'none';
-    if (activeStoryId) return 'closeStory';
-    if (storiesOpen) return 'closeStories';
+    if (controlsMenuOpen) return 'closeControlsMenu';
     if (searchListboxOpen) return 'closeSearch';
     if (welcomeVisible) return 'closeWelcome';
     if (viewMode === 'swipe' && compareHandleFocused) return 'exitComparison';

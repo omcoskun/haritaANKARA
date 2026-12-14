@@ -5,8 +5,7 @@ describe('resolveEscapeAction', () => {
     test('an open native dialog wins over everything', () => {
         expect(resolveEscapeAction({
             dialogOpen: true,
-            activeStoryId: 'story',
-            storiesOpen: true,
+            controlsMenuOpen: true,
             searchListboxOpen: true,
             welcomeVisible: true,
             viewMode: 'swipe',
@@ -19,8 +18,7 @@ describe('resolveEscapeAction', () => {
 
     test('follows the agreed priority order', () => {
         const base = {
-            activeStoryId: 'story',
-            storiesOpen: true,
+            controlsMenuOpen: true,
             searchListboxOpen: true,
             welcomeVisible: true,
             viewMode: 'swipe',
@@ -29,33 +27,28 @@ describe('resolveEscapeAction', () => {
             sheetState: 'full',
             panelOpen: true
         };
-        expect(resolveEscapeAction(base)).toBe('closeStory');
-        expect(resolveEscapeAction({ ...base, activeStoryId: null })).toBe('closeStories');
-        expect(resolveEscapeAction({ ...base, activeStoryId: null, storiesOpen: false })).toBe('closeSearch');
+        expect(resolveEscapeAction(base)).toBe('closeControlsMenu');
+        expect(resolveEscapeAction({ ...base, controlsMenuOpen: false })).toBe('closeSearch');
         expect(resolveEscapeAction({
             ...base,
-            activeStoryId: null,
-            storiesOpen: false,
+            controlsMenuOpen: false,
             searchListboxOpen: false
         })).toBe('closeWelcome');
         expect(resolveEscapeAction({
             ...base,
-            activeStoryId: null,
-            storiesOpen: false,
+            controlsMenuOpen: false,
             searchListboxOpen: false,
             welcomeVisible: false
         })).toBe('exitComparison');
         expect(resolveEscapeAction({
             ...base,
-            activeStoryId: null,
-            storiesOpen: false,
+            controlsMenuOpen: false,
             searchListboxOpen: false,
             welcomeVisible: false,
             compareHandleFocused: false
         })).toBe('collapseSheet');
         expect(resolveEscapeAction({
-            activeStoryId: null,
-            storiesOpen: false,
+            controlsMenuOpen: false,
             searchListboxOpen: false,
             welcomeVisible: false,
             viewMode: 'normal',

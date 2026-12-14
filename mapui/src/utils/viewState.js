@@ -1,5 +1,5 @@
 // Shared view-mode and comparison state helpers. Keeping these pure lets parallel features
-// (comparison, timeline, stories, labels) update the same state safely.
+// (comparison, timeline, labels) update the same state safely.
 export const VIEW_MODES = ['normal', 'opacity', 'swipe', 'today'];
 
 // In these modes the historical layers are drawn at their set opacity. "swipe" hides them on the
