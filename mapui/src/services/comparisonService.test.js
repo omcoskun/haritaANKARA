@@ -2,12 +2,23 @@ import { describe, expect, test } from 'vitest';
 import {
     clampPosition,
     clipPathForPosition,
+    compareHandleX,
     compareLabel,
+    compareValueText,
+    COMPARE_TODAY_LABEL,
+    comparisonDragPosition,
+    comparisonGeometry,
+    comparisonGrabOffset,
+    comparisonLabelCandidates,
+    comparisonSettingsAction,
     createOverlayLayerSpec,
     createOverlayStyle,
     createRequestGuard,
+    estimateComparisonLabelWidth,
+    fitComparisonLabel,
     labelVisibility,
     nextComparePosition,
+    placeCompareSettingsButton,
     resolveCompareLayerId,
     samePadding,
     syncOverlayCamera,
@@ -249,5 +260,117 @@ describe('comparisonService camera mirroring', () => {
     test('does nothing without both maps', () => {
         expect(syncOverlayCamera(null, fakeMap())).toBe(false);
         expect(syncOverlayCamera(fakeMap(), null)).toBe(false);
+    });
+});
+
+describe('comparisonService presentation and geometry', () => {
+    const layer1940 = { id: 'a', year: 1940, shortName: '1940', displayName: '1940' };
+    const layer1934 = { id: 'b', year: 1934, shortName: 'Kızılay', displayName: '1934 Kızılay' };
+
+    test('uses Bugün in the UI and keeps TODAY_LABEL for compatibility', () => {
+        expect(COMPARE_TODAY_LABEL).toBe('Bugün');
+        expect(TODAY_LABEL).toBe('Günümüz');
+        expect(compareValueText(40)).toBe('Geçmiş yüzde 40, bugün yüzde 60');
+        expect(compareValueText(33.4)).toBe('Geçmiş yüzde 33, bugün yüzde 67');
+        expect(compareValueText(120)).toBe('Geçmiş yüzde 100, bugün yüzde 0');
+    });
+
+    test('clamps only the handle, keeping the true divider for clipping', () => {
+        expect(compareHandleX(0, 390)).toBe(28);
+        expect(compareHandleX(195, 390)).toBe(195);
+        expect(compareHandleX(390, 390)).toBe(362);
+        expect(compareHandleX(10, 390, { safeLeft: 10, safeRight: 6 })).toBe(38);
+        expect(compareHandleX(380, 390, { safeLeft: 10, safeRight: 6 })).toBe(356);
+
+        const left = comparisonGeometry({ position: 0, width: 390 });
+        expect(left.dividerX).toBe(0);
+        expect(left.handleX).toBe(28);
+        expect(left.connector).toEqual({ left: 0, width: 28 });
+        expect(left.leftAvailable).toBe(0);
+
+        const right = comparisonGeometry({ position: 100, width: 390 });
+        expect(right.dividerX).toBe(390);
+        expect(right.handleX).toBe(362);
+        expect(right.connector).toEqual({ left: 362, width: 28 });
+        expect(right.rightAvailable).toBe(0);
+
+        const middle = comparisonGeometry({ position: 50, width: 390, labelLeftEdge: 12, labelRightEdge: 326 });
+        expect(middle.dividerX).toBe(195);
+        expect(middle.handleX).toBe(195);
+        expect(middle.connector).toBeNull();
+        expect(middle.leftAvailable).toBe(175);
+        expect(middle.rightAvailable).toBe(123);
+    });
+
+    test('preserves the pointer-to-divider offset while dragging', () => {
+        const offset = comparisonGrabOffset({ pointerX: 210, rectLeft: 10, width: 400, position: 50 });
+        expect(offset).toBe(0);
+        expect(comparisonDragPosition({ pointerX: 210, rectLeft: 10, width: 400, grabOffset: offset })).toBe(50);
+        // Grabbing the right side of the handle does not jump the divider to the pointer.
+        const sideOffset = comparisonGrabOffset({ pointerX: 225, rectLeft: 10, width: 400, position: 50 });
+        expect(sideOffset).toBe(15);
+        expect(comparisonDragPosition({ pointerX: 235, rectLeft: 10, width: 400, grabOffset: sideOffset })).toBe(52.5);
+        expect(comparisonDragPosition({ pointerX: -500, rectLeft: 10, width: 400, grabOffset: 0 })).toBe(0);
+        expect(comparisonDragPosition({ pointerX: 9999, rectLeft: 10, width: 400, grabOffset: 0 })).toBe(100);
+        expect(comparisonDragPosition({ pointerX: 1, rectLeft: 0, width: 0 })).toBeNull();
+    });
+
+    test('shortens comparison labels in three stages and then hides them', () => {
+        expect(comparisonLabelCandidates(layer1940)).toEqual({
+            full: 'Geçmiş · 1940',
+            short: '1940',
+            year: '1940'
+        });
+        expect(comparisonLabelCandidates(layer1934)).toEqual({
+            full: 'Geçmiş · 1934 Kızılay',
+            short: '1934 Kızılay',
+            year: '1934'
+        });
+        const fullWidth = estimateComparisonLabelWidth('Geçmiş · 1934 Kızılay');
+        const shortWidth = estimateComparisonLabelWidth('1934 Kızılay');
+        const yearWidth = estimateComparisonLabelWidth('1934');
+        expect(fitComparisonLabel(layer1934, fullWidth)).toEqual({
+            variant: 'full',
+            text: 'Geçmiş · 1934 Kızılay'
+        });
+        expect(fitComparisonLabel(layer1934, shortWidth)).toEqual({
+            variant: 'short',
+            text: '1934 Kızılay'
+        });
+        expect(fitComparisonLabel(layer1934, yearWidth)).toEqual({
+            variant: 'year',
+            text: '1934'
+        });
+        expect(fitComparisonLabel(layer1934, yearWidth - 1)).toBeNull();
+        expect(fitComparisonLabel(layer1934, fullWidth, { visible: false })).toBeNull();
+        expect(fitComparisonLabel(null, 500)).toBeNull();
+    });
+
+    test('settings actions move the divider by 10 points, center, and clamp', () => {
+        expect(comparisonSettingsAction(50, 'widenHistory')).toBe(40);
+        expect(comparisonSettingsAction(50, 'widenToday')).toBe(60);
+        expect(comparisonSettingsAction(23, 'center')).toBe(50);
+        expect(comparisonSettingsAction(4, 'widenHistory')).toBe(0);
+        expect(comparisonSettingsAction(96, 'widenToday')).toBe(100);
+        expect(comparisonSettingsAction(50, 'other')).toBeNull();
+    });
+
+    test('places the settings trigger clear of the handle hit rectangle', () => {
+        const plain = placeCompareSettingsButton({
+            width: 390,
+            topLimit: 60,
+            bottomLimit: 640,
+            handleHitRect: { x: 167, y: 338, width: 56, height: 56 }
+        });
+        expect(plain).toEqual({ x: 12, y: 596, width: 44, height: 44 });
+        const nudged = placeCompareSettingsButton({
+            width: 667,
+            topLimit: 60,
+            bottomLimit: 208,
+            handleHitRect: { x: 0, y: 124, width: 56, height: 56 }
+        });
+        expect(nudged.x).toBe(64);
+        expect(nudged.y).toBe(164);
+        expect(nudged.x).toBeGreaterThanOrEqual(64);
     });
 });
