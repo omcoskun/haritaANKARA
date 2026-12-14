@@ -10,7 +10,8 @@ import {
     COMPARE_ERROR_REASON,
     getLayerErrorReason,
     getLayerStatus,
-    LAYER_STATUS
+    LAYER_STATUS,
+    LAYER_STATUS_LABELS
 } from '../../services/layerService';
 import {
     clamp,
@@ -392,11 +393,19 @@ class MobileBottomSheet extends React.Component {
                         </div>
 
                         {error ? (
-                            <LayerStatus
-                                layer={activeLayer}
-                                status={status}
-                                errorReason={errorReason}
-                                onRetry={layerToRetry => onRetryLayer(layerToRetry.id)} />
+                            <div className="layerStatus layerStatus-error mobileSheetCollapsedStatus">
+                                <span className="layerStatusBadge">
+                                    <Icon name="error" size={16} className="statusIcon" />
+                                    <span>{LAYER_STATUS_LABELS[status]}</span>
+                                </span>
+                                <button
+                                    type="button"
+                                    className="retryButton appButton appButton-secondary mobileSheetRetry"
+                                    onClick={() => onRetryLayer(activeLayer)}
+                                    aria-label={`${activeLayer.displayName} katmanını tekrar dene`}>
+                                    Tekrar dene
+                                </button>
+                            </div>
                         ) : controllable && (
                             <OpacitySlider
                                 className="mobileSheetOpacity"

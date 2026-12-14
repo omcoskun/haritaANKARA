@@ -3,7 +3,6 @@
 
 .mapApp .mapControlColumn {
     position: relative;
-    z-index: var(--z-floating);
     display: flex;
     flex-direction: column;
     gap: var(--layout-control-group-gap, 8px);
