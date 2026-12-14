@@ -1,4 +1,4 @@
-.opacityRow {
+.mapApp .opacityRow {
     display: grid;
     grid-template-columns: 76px minmax(0, 1fr) 44px;
     align-items: center;
@@ -7,7 +7,7 @@
     padding: 0;
 }
 
-.opacityLabel {
+.mapApp .opacityLabel {
     color: var(--text-secondary);
     font-size: var(--font-md);
     font-weight: var(--weight-medium);
@@ -15,7 +15,7 @@
     white-space: nowrap;
 }
 
-.slider {
+.mapApp .slider {
     display: block;
     appearance: none;
     -webkit-appearance: none;
@@ -30,7 +30,7 @@
     touch-action: pan-y;
 }
 
-.slider::-webkit-slider-runnable-track {
+.mapApp .slider::-webkit-slider-runnable-track {
     height: var(--range-track-height);
     border-radius: var(--radius-pill);
     background: linear-gradient(
@@ -42,19 +42,19 @@
     );
 }
 
-.slider::-moz-range-track {
+.mapApp .slider::-moz-range-track {
     height: var(--range-track-height);
     background: var(--range-track-bg);
     border-radius: var(--radius-pill);
 }
 
-.slider::-moz-range-progress {
+.mapApp .slider::-moz-range-progress {
     height: var(--range-track-height);
     background: var(--accent);
     border-radius: var(--radius-pill);
 }
 
-.slider::-webkit-slider-thumb {
+.mapApp .slider::-webkit-slider-thumb {
     appearance: none;
     -webkit-appearance: none;
     width: var(--range-thumb-size);
@@ -66,7 +66,7 @@
     box-shadow: var(--shadow-handle);
 }
 
-.slider::-moz-range-thumb {
+.mapApp .slider::-moz-range-thumb {
     box-sizing: border-box;
     width: var(--range-thumb-size);
     height: var(--range-thumb-size);
@@ -76,21 +76,21 @@
     box-shadow: var(--shadow-handle);
 }
 
-.slider:active::-webkit-slider-thumb {
+.mapApp .slider:active::-webkit-slider-thumb {
     transform: scale(1.2);
 }
 
-.slider:active::-moz-range-thumb {
+.mapApp .slider:active::-moz-range-thumb {
     transform: scale(1.2);
 }
 
-.slider:focus-visible {
+.mapApp .slider:focus-visible {
     outline: var(--focus-ring);
     outline-offset: 0;
     border-radius: var(--radius-sm);
 }
 
-.opacityValue {
+.mapApp .opacityValue {
     width: 44px;
     margin: 0;
     color: var(--text-primary);
@@ -102,7 +102,7 @@
 }
 
 @media (forced-colors: active) {
-    .slider {
+    .mapApp .slider {
         appearance: auto;
         -webkit-appearance: auto;
     }
