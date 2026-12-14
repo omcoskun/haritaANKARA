@@ -225,6 +225,71 @@
     margin: -6px -7px -6px 0;
 }
 
+.layerStatus {
+    margin: 4px 0 0 26px;
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.layerStatusBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.layerStatus-active .layerStatusBadge {
+    color: #86efac;
+}
+
+.layerStatus-partial .layerStatusBadge {
+    color: #fcd34d;
+}
+
+.layerStatus-error .layerStatusBadge {
+    color: #fca5a5;
+}
+
+.statusIcon {
+    flex: none;
+}
+
+.statusIcon-loading {
+    animation: layerStatusSpin 1s linear infinite;
+}
+
+@keyframes layerStatusSpin {
+    to { transform: rotate(360deg); }
+}
+
+.layerStatusError {
+    margin-top: 4px;
+}
+
+.layerStatusMessage {
+    margin: 0 0 6px;
+    color: #fecaca;
+    font-size: 11px;
+}
+
+.retryButton {
+    min-height: 44px;
+    padding: 0 12px;
+    color: #fef2f2;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(220, 38, 38, 0.35);
+    border: 1px solid #f87171;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.retryButton:hover {
+    background: rgba(220, 38, 38, 0.55);
+}
+
 .opacityRow {
     display: flex;
     align-items: center;
@@ -298,6 +363,29 @@
     color: #e4e4e7;
     background: rgba(24, 24, 27, 0.6);
     border-color: rgba(255, 255, 255, 0.75);
+}
+
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .statusIcon-loading {
+        animation: none;
+    }
+
+    .sidePanel,
+    .sidePanel.closed {
+        transition: none;
+    }
 }
 
 /* The Mapbox logo, in the size and place Mapbox's own library gave it. */
