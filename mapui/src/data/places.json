@@ -1,0 +1,419 @@
+{
+ "_about": "Harita Ankara yer adları. Koordinatlar OpenStreetMap (Nominatim, ODbL) veya Türkçe Vikipedi sayfa koordinatlarından alınmıştır; her kaydın 'source' alanında kaynağı yazar. 2026-12-14'te toplandı.",
+ "places": [
+  {
+   "name": "Kızılay",
+   "kind": "semt",
+   "center": [
+    32.85172,
+    39.92155
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, relation/6777210 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Bahçelievler",
+   "kind": "semt",
+   "center": [
+    32.82649,
+    39.92781
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, relation/6779580 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Ulus",
+   "kind": "semt",
+   "center": [
+    32.85487,
+    39.94166
+   ],
+   "aliases": [
+    "Ulus Meydanı"
+   ],
+   "source": "OpenStreetMap Nominatim, way/267159227 (Ulus Meydanı) (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Keçiören",
+   "kind": "ilçe",
+   "center": [
+    32.86698,
+    39.97771
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, relation/1811393 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Anıtkabir",
+   "kind": "yapı",
+   "center": [
+    32.83656,
+    39.92674
+   ],
+   "aliases": [
+    "Rasattepe"
+   ],
+   "source": "OpenStreetMap Nominatim, relation/15087280 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Ankara Garı",
+   "kind": "yapı",
+   "center": [
+    32.8438,
+    39.93604
+   ],
+   "aliases": [
+    "Gar",
+    "Tren Garı"
+   ],
+   "source": "OpenStreetMap Nominatim, way/1079039328 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "AŞTİ",
+   "kind": "yapı",
+   "center": [
+    32.81437,
+    39.91825
+   ],
+   "aliases": [
+    "Ankara Şehirlerarası Terminal",
+    "Otogar"
+   ],
+   "source": "OpenStreetMap Nominatim, node/2722494903 (AŞTİ istasyonu) (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Bağlıca",
+   "kind": "mahalle",
+   "center": [
+    32.64804,
+    39.89407
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, relation/6745185 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Sıhhiye",
+   "kind": "semt",
+   "center": [
+    32.85508,
+    39.92816
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, node/670243216 (Sıhhiye istasyonu) (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Atatürk Orman Çiftliği",
+   "kind": "alan",
+   "center": [
+    32.80515,
+    39.93665
+   ],
+   "aliases": [
+    "AOÇ"
+   ],
+   "source": "OpenStreetMap Nominatim, way/471707782 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Hamamönü",
+   "kind": "semt",
+   "center": [
+    32.86608,
+    39.93347
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, node/13290849159 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Ankara Kalesi",
+   "kind": "yapı",
+   "center": [
+    32.86543,
+    39.94149
+   ],
+   "aliases": [
+    "Kale",
+    "Hisar"
+   ],
+   "source": "OpenStreetMap Nominatim, node/3058034430 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Çankaya",
+   "kind": "ilçe",
+   "center": [
+    32.8555,
+    39.88533
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, relation/1812321 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Yenimahalle",
+   "kind": "ilçe",
+   "center": [
+    32.80878,
+    39.96611
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, relation/1812356 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Altındağ",
+   "kind": "ilçe",
+   "center": [
+    32.8662,
+    39.95236
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, relation/1812317 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Etimesgut",
+   "kind": "ilçe",
+   "center": [
+    32.66166667,
+    39.94861111
+   ],
+   "aliases": [],
+   "source": "tr.wikipedia.org \"Etimesgut\" sayfa koordinatı"
+  },
+  {
+   "name": "Mamak",
+   "kind": "ilçe",
+   "center": [
+    32.89694444,
+    39.93444444
+   ],
+   "aliases": [],
+   "source": "tr.wikipedia.org \"Mamak\" sayfa koordinatı"
+  },
+  {
+   "name": "Sincan",
+   "kind": "ilçe",
+   "center": [
+    32.57972222,
+    39.96777778
+   ],
+   "aliases": [],
+   "source": "tr.wikipedia.org \"Sincan\" sayfa koordinatı"
+  },
+  {
+   "name": "Gölbaşı",
+   "kind": "ilçe",
+   "center": [
+    32.80667,
+    39.79253
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, relation/1809464 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Gençlik Parkı",
+   "kind": "alan",
+   "center": [
+    32.84961,
+    39.93725
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, way/10711293 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Kavaklıdere",
+   "kind": "semt",
+   "center": [
+    32.85785,
+    39.91335
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, relation/6774717 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Cebeci",
+   "kind": "semt",
+   "center": [
+    32.87819,
+    39.93252
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, relation/6753459 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Maltepe",
+   "kind": "semt",
+   "center": [
+    32.84541,
+    39.92458
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, relation/6777213 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Dikmen",
+   "kind": "semt",
+   "center": [
+    32.83863,
+    39.87977
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, node/10286730968 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Balgat",
+   "kind": "semt",
+   "center": [
+    32.81744,
+    39.90909
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, relation/6779679 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Esat",
+   "kind": "semt",
+   "center": [
+    32.86731,
+    39.90585
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, node/10286730977 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Söğütözü",
+   "kind": "semt",
+   "center": [
+    32.79517,
+    39.91279
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, relation/6787479 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Hacettepe",
+   "kind": "semt",
+   "center": [
+    32.86369,
+    39.93071
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, relation/3114196 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "TBMM",
+   "kind": "yapı",
+   "center": [
+    32.85105,
+    39.91184
+   ],
+   "aliases": [
+    "Türkiye Büyük Millet Meclisi",
+    "Meclis"
+   ],
+   "source": "OpenStreetMap Nominatim, way/67624843 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Kocatepe Camii",
+   "kind": "yapı",
+   "center": [
+    32.86068,
+    39.91675
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, relation/6276462 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Atakule",
+   "kind": "yapı",
+   "center": [
+    32.85614,
+    39.88614
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, way/72079962 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Kurtuluş Parkı",
+   "kind": "alan",
+   "center": [
+    32.86339,
+    39.92665
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, way/26358366 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Hacı Bayram Veli Camii",
+   "kind": "yapı",
+   "center": [
+    32.85791,
+    39.94435
+   ],
+   "aliases": [
+    "Hacı Bayram"
+   ],
+   "source": "OpenStreetMap Nominatim, way/155197582 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Güvenpark",
+   "kind": "alan",
+   "center": [
+    32.85298,
+    39.91943
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, relation/11927069 (© OpenStreetMap katkıcıları, ODbL)"
+  },
+  {
+   "name": "Çankaya Köşkü",
+   "kind": "yapı",
+   "center": [
+    32.86444444,
+    39.88916667
+   ],
+   "aliases": [],
+   "source": "tr.wikipedia.org \"Çankaya Köşkü\" sayfa koordinatı"
+  },
+  {
+   "name": "ODTÜ",
+   "kind": "yapı",
+   "center": [
+    32.78472222,
+    39.89138889
+   ],
+   "aliases": [
+    "Orta Doğu Teknik Üniversitesi"
+   ],
+   "source": "tr.wikipedia.org \"Orta Doğu Teknik Üniversitesi\" sayfa koordinatı"
+  },
+  {
+   "name": "Etnografya Müzesi",
+   "kind": "yapı",
+   "center": [
+    32.855,
+    39.93277778
+   ],
+   "aliases": [],
+   "source": "tr.wikipedia.org \"Ankara Etnografya Müzesi\" sayfa koordinatı"
+  },
+  {
+   "name": "Dil ve Tarih-Coğrafya Fakültesi",
+   "kind": "yapı",
+   "center": [
+    32.85551389,
+    39.92965278
+   ],
+   "aliases": [
+    "DTCF"
+   ],
+   "source": "tr.wikipedia.org \"Ankara Üniversitesi Dil ve Tarih-Coğrafya Fakültesi\" sayfa koordinatı"
+  },
+  {
+   "name": "İncesu Deresi",
+   "kind": "dere",
+   "center": [
+    32.86405,
+    39.92137
+   ],
+   "aliases": [],
+   "source": "OpenStreetMap Nominatim, way/857255628 (© OpenStreetMap katkıcıları, ODbL)"
+  }
+ ]
+}
