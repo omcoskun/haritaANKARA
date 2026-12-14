@@ -32,7 +32,7 @@
     pointer-events: none !important;
 }
 
-/* The divider follows the pointer without easing. */
+/* The divider follows the pointer without easing (spec 9.2, 9.5). */
 .mapApp .compareLine {
     position: absolute;
     top: 0;
@@ -40,9 +40,22 @@
     z-index: var(--z-compare-divider);
     width: 2px;
     margin: 0;
-    background: var(--text-primary);
-    box-shadow: 0 0 0 1px var(--scrim);
+    background: rgba(255, 250, 240, 0.96);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.60);
     transform: translateX(-50%);
+    pointer-events: none;
+}
+
+/* Short horizontal line connecting the clamped handle to the true divider near 0% / 100%. */
+.mapApp .compareConnector {
+    position: absolute;
+    top: var(--layout-handle-center-y, 50%);
+    z-index: var(--z-compare-divider);
+    height: 2px;
+    margin: 0;
+    background: rgba(255, 250, 240, 0.96);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.60);
+    transform: translateY(-50%);
     pointer-events: none;
 }
 
@@ -50,37 +63,65 @@
     position: absolute;
     top: var(--layout-handle-center-y, 50%);
     z-index: var(--z-compare-divider);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 56px;
+    height: 56px;
     margin: 0;
+    padding: 0;
     color: var(--text-primary);
-    background: var(--surface-3);
-    border: 2px solid var(--text-primary);
-    border-radius: 50%;
-    box-shadow: var(--shadow-handle);
+    background: transparent;
+    border: 0;
     cursor: ew-resize;
     pointer-events: auto;
     touch-action: none;
     transform: translate(-50%, -50%);
     -webkit-user-select: none;
     user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.mapApp .compareHandle:hover {
-    background: var(--surface-solid);
+.mapApp .compareHandleDisc {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    color: var(--text-primary);
+    background: var(--surface-3);
+    border: 2px solid #faf7f0;
+    border-radius: 50%;
+    box-shadow: var(--shadow-handle);
+    transition: width var(--duration-fast) var(--ease-out),
+        height var(--duration-fast) var(--ease-out),
+        border-color var(--duration-fast) var(--ease-out);
+}
+
+.mapApp .compareHandleDisc svg {
+    flex: none;
+}
+
+.mapApp .compareHandleDisc svg + svg {
+    margin-left: -10px;
+}
+
+.mapApp .mapComparison.isDragging .compareHandleDisc {
+    width: 48px;
+    height: 48px;
+    border-color: var(--accent);
 }
 
 .mapApp .compareHandle:focus-visible {
+    outline: none;
+}
+
+.mapApp .compareHandle:focus-visible .compareHandleDisc {
     outline: var(--focus-ring);
     outline-offset: var(--focus-offset);
     box-shadow: 0 0 0 2px var(--focus-halo), var(--shadow-handle);
-}
-
-.mapApp .mapComparison.isDragging .compareHandle {
-    border-color: var(--accent);
 }
 
 .mapApp .mapComparison.isDragging {
@@ -102,6 +143,7 @@
     color: var(--text-primary);
     font-size: var(--font-xs);
     font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
     line-height: var(--line-xs);
     white-space: nowrap;
     background: var(--surface-3);
@@ -150,24 +192,38 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    margin: -8px -10px -8px 0;
     padding: 0;
-    color: var(--text-danger-strong);
-    background: var(--danger-bg-strong);
-    border: 1px solid var(--border-danger);
+    background: transparent;
+    border: 0;
     border-radius: 50%;
     cursor: pointer;
     pointer-events: auto;
 }
 
-.mapApp .compareRetryIcon:hover {
+.mapApp .compareRetryBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    color: var(--text-danger-strong);
+    background: var(--danger-bg-strong);
+    border: 1px solid var(--border-danger);
+    border-radius: 50%;
+}
+
+.mapApp .compareRetryIcon:hover .compareRetryBadge {
     background: var(--danger-bg-hover);
 }
 
 .mapApp .compareRetryIcon:focus-visible {
     outline: var(--focus-ring);
-    outline-offset: var(--focus-offset);
+    outline-offset: -4px;
+    border-radius: 8px;
 }
 
 /* Desktop only: the exit button lives in the top bar next to the search box. */
@@ -198,21 +254,172 @@
     box-shadow: var(--shadow-chip);
     cursor: pointer;
     pointer-events: auto;
+    touch-action: manipulation;
 }
 
 .mapApp .compareExit:hover {
     background: var(--surface-2);
 }
 
+.mapApp .compareExit:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+}
+
+/* Discoverable non-drag alternative: "Karşılaştırma ayarları" (spec 9.9). */
+.mapApp .compareSettingsRoot {
+    position: absolute;
+    z-index: var(--z-floating);
+    width: 44px;
+    height: 44px;
+    pointer-events: auto;
+}
+
+.mapApp .compareSettingsButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: var(--text-secondary);
+    background: var(--surface-1);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-chip);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.mapApp .compareSettingsButton:hover {
+    color: var(--text-primary);
+    background: var(--surface-2);
+}
+
+.mapApp .compareSettingsButton[aria-expanded='true'] {
+    color: var(--text-primary);
+    border-color: var(--border-accent);
+}
+
+.mapApp .compareSettingsButton:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+}
+
+.mapApp .compareSettingsMenu {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    z-index: var(--z-popover);
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    box-sizing: border-box;
+    width: min(240px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    padding: var(--space-1);
+    background: var(--surface-2);
+    -webkit-backdrop-filter: var(--blur-md);
+    backdrop-filter: var(--blur-md);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-panel);
+}
+
+.mapApp .compareSettingsMenu.opensBelow {
+    top: calc(100% + 8px);
+    bottom: auto;
+}
+
+.mapApp .compareSettingsItem {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    font-size: var(--font-base);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-base);
+    text-align: left;
+    white-space: nowrap;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.mapApp .compareSettingsItem svg {
+    flex: none;
+    color: var(--text-secondary);
+}
+
+.mapApp .compareSettingsItem:hover {
+    background: var(--surface-subtle-hover);
+}
+
+.mapApp .compareSettingsItem:active {
+    background: var(--surface-raised-hover);
+}
+
+.mapApp .compareSettingsItem:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--focus-ring-color);
+}
+
 .mapApp.is-sheetLayout .compareExit {
     display: none;
 }
 
-/* A full-height sheet leaves only a sliver of map; keep comparison controls out of the way. */
-.mapApp.is-sheetFull .compareLabel,
-.mapApp.is-sheetFull .compareHandle,
-.mapApp.is-sheetFull .compareLine {
+/* While the catalog is open on mobile, the comparison controls step aside and state is kept. */
+.mapApp.is-sheetOpen .compareLabel,
+.mapApp.is-sheetOpen .compareHandle,
+.mapApp.is-sheetOpen .compareLine,
+.mapApp.is-sheetOpen .compareConnector,
+.mapApp.is-sheetOpen .compareSettingsRoot {
     display: none;
+}
+
+/* Search results occupy the label band: hide the displaced comparison labels (spec 9.8). */
+.mapApp .mapComparison.isLabelsObscured .compareLabel {
+    display: none !important;
+}
+
+/* While the mobile catalog temporarily obscures comparison controls, keep both escape routes
+   visible just above the sheet (spec 9.8). */
+.mapApp .compareCatalogActions {
+    position: absolute;
+    bottom: calc(var(--layout-bottom-occupied, 0px) + 8px);
+    left: 50%;
+    z-index: var(--z-sheet-panel);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    max-width: calc(100% - 24px);
+    padding: var(--space-2);
+    background: var(--surface-1);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-panel);
+    transform: translateX(-50%);
+    pointer-events: auto;
+}
+
+.mapApp .compareCatalogButton {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 var(--space-3);
+    white-space: nowrap;
 }
 
 .mapApp .compareSrOnly {

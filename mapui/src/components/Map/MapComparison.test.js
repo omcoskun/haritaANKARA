@@ -9,8 +9,39 @@ vi.mock('maplibre-gl', () => {
             this.handlers = {};
             this.removed = 0;
             this.padding = { top: 0, right: 0, bottom: 0, left: 0 };
-            this.styleLoaded = false;
+            this.styleLoaded = true;
+            this.sources = new Map();
+            this.layers = new Map();
+            this.operations = [];
             maplibreState.instances.push(this);
+        }
+
+        getLayer(id) { return this.layers.get(id); }
+
+        getSource(id) { return this.sources.get(id); }
+
+        addSource(id, spec) {
+            this.sources.set(id, spec);
+            this.operations.push(['addSource', id]);
+        }
+
+        removeSource(id) {
+            this.sources.delete(id);
+            this.operations.push(['removeSource', id]);
+        }
+
+        addLayer(spec) {
+            this.layers.set(spec.id, spec);
+            this.operations.push(['addLayer', spec.id]);
+        }
+
+        removeLayer(id) {
+            this.layers.delete(id);
+            this.operations.push(['removeLayer', id]);
+        }
+
+        setPaintProperty(id, key, value) {
+            this.operations.push(['setPaintProperty', id, key, value]);
         }
 
         on(event, handler) {
@@ -200,5 +231,31 @@ describe('MapComparison overlay lifecycle', () => {
 
         comparison.componentWillUnmount();
         expect(maplibreState.removed).toBe(1);
+    });
+
+    test('switching the compared historical candidate leaves only the new source and layer', () => {
+        const main = fakeMainMap();
+        const comparison = createComparison(makeProps(main));
+        const overlay = maplibreState.instances[0];
+        expect(Array.from(overlay.layers.keys())).toEqual(['ibrahimsaricicek-1940']);
+        expect(Array.from(overlay.sources.keys())).toEqual(['ibrahimsaricicek-1940']);
+
+        const nextId = 'ibrahimsaricicek-1960';
+        comparison.props = makeProps(main, {
+            compare: { position: 50, leftLayerId: nextId, rightLayerId: null },
+            openLayers: [nextId]
+        });
+        comparison.componentDidUpdate();
+
+        expect(Array.from(overlay.layers.keys())).toEqual([nextId]);
+        expect(Array.from(overlay.sources.keys())).toEqual([nextId]);
+        expect(overlay.layers.get('ibrahimsaricicek-1940')).toBeUndefined();
+        expect(overlay.sources.get('ibrahimsaricicek-1940')).toBeUndefined();
+        const removals = overlay.operations.filter(item => item[0] === 'removeLayer' || item[0] === 'removeSource');
+        expect(removals).toEqual([
+            ['removeLayer', 'ibrahimsaricicek-1940'],
+            ['removeSource', 'ibrahimsaricicek-1940']
+        ]);
+        comparison.componentWillUnmount();
     });
 });

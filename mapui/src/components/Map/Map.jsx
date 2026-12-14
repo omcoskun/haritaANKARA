@@ -195,6 +195,9 @@ class Map extends React.Component {
         this.stopViewportWatch = null;
         this.toastTimer = null;
         this.toastCounter = 0;
+        this.searchListboxOpen = false;
+        this.pendingToast = null;
+        this.pendingCompareHandleFocus = false;
         // Room the mobile sheet takes at the bottom of the map, in pixels (see setMapPadding).
         this.sheetPaddingPx = 0;
         this.safeAreaProbe = null;
@@ -219,6 +222,8 @@ class Map extends React.Component {
             safeInsets: { top: 0, right: 0, bottom: 0, left: 0 },
             previewTopInset: 0,
             labelsSettingsOpen: false,
+            searchOverlayOpen: false,
+            welcomeHeight: 0,
             // Shared app state used by parallel feature work.
             // openLayers is ordered from the bottom layer to the top layer.
             openLayers: [],
@@ -331,6 +336,7 @@ class Map extends React.Component {
             this.toastTimer = null;
         }
         this.clearSearchMarker();
+        this.pendingToast = null;
         if (this.compareFrame !== null && typeof window !== 'undefined' && window.cancelAnimationFrame) {
             window.cancelAnimationFrame(this.compareFrame);
             this.compareFrame = null;
@@ -444,6 +450,7 @@ class Map extends React.Component {
             hasActiveLayer: state.openLayers.length > 0,
             timelineOpen: state.timelineOpen,
             welcomeOpen: welcomeVisible,
+            welcomeHeight: state.welcomeHeight || 0,
             compareActive: state.viewMode === 'swipe',
             comparePosition: state.compare.position,
             labelsVisible: state.labelsVisible,
@@ -970,8 +977,53 @@ class Map extends React.Component {
             return;
         }
         this.viewModeBeforeComparison = null;
+        if (normalizedMode === 'opacity') {
+            const topId = this.getTopVisibleLayerId();
+            if (topId) {
+                const currentOpacity = this.state.opacity[topId] === undefined ? 100 : this.state.opacity[topId];
+                // An explicit "Saydamlığı ayarla" at 100% starts from a visible comparison value.
+                if (currentOpacity === 100) {
+                    if (this.map) setMapLayerOpacity(this.map, topId, 0.6);
+                    this.setState(state => ({ opacity: { ...state.opacity, [topId]: 60 } }));
+                }
+            }
+            if (isSheetViewport(this.state.viewport.width, this.state.viewport.height)
+                && this.state.sheetState !== 'full') {
+                this.setSheetState('full');
+            }
+        }
         this.applyViewState({ type: 'setViewMode', mode: normalizedMode });
         this.syncHistoricalVisibility(normalizedMode);
+        if (normalizedMode === 'opacity') {
+            const focus = () => this.focusVisibleOpacityControl();
+            if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+                window.requestAnimationFrame(focus);
+            } else {
+                focus();
+            }
+        }
+    }
+
+    focusVisibleOpacityControl = () => {
+        if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+        const sliders = document.querySelectorAll('.mapApp .slider');
+        if (!sliders) return;
+        for (let i = 0; i < sliders.length; i += 1) {
+            const element = sliders[i];
+            if (!element || element.disabled) continue;
+            if (typeof element.getBoundingClientRect === 'function') {
+                const rect = element.getBoundingClientRect();
+                if (!rect || rect.width <= 0 || rect.height <= 0) continue;
+            }
+            if (typeof element.focus === 'function') {
+                try {
+                    element.focus({ preventScroll: true });
+                } catch (error) {
+                    element.focus();
+                }
+                return;
+            }
+        }
     }
 
     // Shared method API: startComparison(id) — opens the swipe view with the given layer (or the
@@ -1017,11 +1069,35 @@ class Map extends React.Component {
             updates.welcomeOpen = false;
         }
         if (this.state.layerInfoLayerId) updates.layerInfoLayerId = null;
+        const focusHandle = this.pendingCompareHandleFocus;
+        this.pendingCompareHandleFocus = false;
         this.setState(updates, () => {
             if (this.unmounted) return;
-            this.applyViewState({ type: 'startComparison', leftLayerId: layerId, rightLayerId: null });
+            this.applyViewState(
+                { type: 'startComparison', leftLayerId: layerId, rightLayerId: null },
+                () => {
+                    if (!focusHandle) return;
+                    const focus = () => this.focusCompareHandle();
+                    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+                        window.requestAnimationFrame(focus);
+                    } else {
+                        focus();
+                    }
+                }
+            );
             this.syncHistoricalVisibility('swipe');
         });
+    }
+
+    focusCompareHandle = () => {
+        if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+        const handle = document.querySelector('.mapApp .compareHandle');
+        if (!handle || typeof handle.focus !== 'function') return;
+        try {
+            handle.focus({ preventScroll: true });
+        } catch (error) {
+            handle.focus();
+        }
     }
 
     // Shared method API: exitComparison().
@@ -1211,7 +1287,7 @@ class Map extends React.Component {
 
     // One central Escape handler, applied from the topmost layer downwards.
     handleKeyDown = (event) => {
-        if (!event || event.key !== 'Escape') return;
+        if (!event || event.key !== 'Escape' || event.defaultPrevented) return;
         const dialogOpen = typeof document !== 'undefined' && Boolean(document.querySelector('dialog[open]'));
         const searchListboxOpen = Boolean(this.searchBox && this.searchBox.hasOpenListbox && this.searchBox.hasOpenListbox());
         const action = resolveEscapeAction({
@@ -1277,14 +1353,19 @@ class Map extends React.Component {
     }
 
     // Geolocation errors and other notices: a small toast that hides itself after a few seconds.
-    showToast = (message) => {
+    // While the search dropdown occupies the toast area, confirmations wait for it to close.
+    showToast = (message, options) => {
         if (!message || this.unmounted) return;
+        if (this.searchListboxOpen) {
+            this.pendingToast = { message, options };
+            return;
+        }
         this.toastCounter += 1;
         const id = this.toastCounter;
         if (this.toastTimer) clearTimeout(this.toastTimer);
         this.toastRemaining = TOAST_DURATION_MS;
         this.toastStartedAt = Date.now();
-        this.setState({ toast: { id, message } });
+        this.setState({ toast: { id, message, kind: options && options.kind } });
         this.toastTimer = setTimeout(() => {
             this.toastTimer = null;
             if (this.unmounted) return;
@@ -1364,13 +1445,20 @@ class Map extends React.Component {
         this.setWelcomeOpen(false);
     }
 
-    handleWelcomeExample = () => {
+    handleWelcomeExample = (options) => {
         const example = KIZILAY_1934_EXAMPLE;
+        this.pendingCompareHandleFocus = Boolean(options && options.keyboard);
         markWelcomeSeen();
         this.setWelcomeOpen(false);
         this.setComparePosition(50);
         this.flyToView({ center: example.center, zoom: example.zoom, bearing: 0, pitch: 0 });
         this.startComparison(example.layerId);
+    }
+
+    handleWelcomeHeight = (height) => {
+        const next = Math.max(0, Math.round(Number(height) || 0));
+        if (next <= 0) return;
+        this.setState(state => (state.welcomeHeight === next ? null : { welcomeHeight: next }));
     }
 
     zoomToLayerById = (layerId) => {
@@ -1473,6 +1561,20 @@ class Map extends React.Component {
         this.setState(state => (
             state.panelOpen === next ? null : { panelOpen: next }
         ));
+    }
+
+    handleSearchListboxChange = (open) => {
+        this.searchListboxOpen = Boolean(open);
+        if (!this.searchListboxOpen && this.pendingToast) {
+            const pending = this.pendingToast;
+            this.pendingToast = null;
+            this.showToast(pending.message, pending.options);
+        }
+    }
+
+    handleSearchOverlayChange = (open) => {
+        const next = Boolean(open);
+        this.setState(state => (state.searchOverlayOpen === next ? null : { searchOverlayOpen: next }));
     }
 
     // A stable ref callback: an inline one is detached and re-attached on every render, so a
@@ -1615,10 +1717,13 @@ class Map extends React.Component {
                     openLayers={openLayers}
                     layerStatuses={layerStatuses}
                     opacity={opacity}
+                    layout={layout}
+                    labelsObscured={Boolean(this.state.searchOverlayOpen)}
                     onPositionChange={this.setComparePosition}
                     onSetCompareLayers={this.setCompareLayers}
                     onRetryLayer={this.handleRetryById}
-                    onExit={this.exitComparison} />
+                    onExit={this.exitComparison}
+                    onResumeComparison={() => this.setSheetState('collapsed')} />
 
                 {/* One coherent top toolbar: one sharing control fixed in the top toolbar and the
                     search box. Rendered after the comparison labels so its panels cover them. */}
@@ -1637,6 +1742,8 @@ class Map extends React.Component {
                         onSetActiveYear={this.setActiveYear}
                         onShowToday={this.handleShowToday}
                         onGazetteerLoaded={this.handleGazetteerLoaded}
+                        onListboxOpenChange={this.handleSearchListboxChange}
+                        onOverlayChange={this.handleSearchOverlayChange}
                         getKnownBounds={this.getKnownBounds} />
                 </div>
                 {/* Map controls are MapLibre IControls added in componentDidMount (MapControls.js). */}
@@ -1683,7 +1790,8 @@ class Map extends React.Component {
                 <WelcomePanel
                     open={bottomSurface === 'welcome'}
                     onClose={this.closeWelcome}
-                    onExploreExample={this.handleWelcomeExample} />
+                    onExploreExample={this.handleWelcomeExample}
+                    onHeightChange={this.handleWelcomeHeight} />
                 <Timeline
                     map={this.map}
                     layers={layers}

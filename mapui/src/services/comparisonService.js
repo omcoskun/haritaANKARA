@@ -46,16 +46,169 @@ export const COMPARE_MAX = 100;
 // A side narrower than this (in percent) hides its label, so the two pills can never collide.
 export const COMPARE_LABEL_MARGIN = 15;
 
+// Kept for older callers/tests; the comparison UI uses COMPARE_TODAY_LABEL ("Bugün", spec 9.6).
 export const TODAY_LABEL = 'Günümüz';
+export const COMPARE_TODAY_LABEL = 'Bugün';
+export const COMPARE_HISTORY_PREFIX = 'Geçmiş · ';
 
 export const COMPARE_KEY_STEP = 2;
 export const COMPARE_KEY_STEP_LARGE = 10;
 export const COMPARE_KEY_PAGE_STEP = 10;
+export const COMPARE_DRAG_THRESHOLD = 3;
+export const COMPARE_HANDLE_EDGE_MARGIN = 28;
+export const COMPARE_LABEL_GAP = 8;
+export const COMPARE_LABEL_OVERHEAD = 34; // 20 px padding + 6 px dot + 8 px gap
+export const COMPARE_SETTINGS_STEP = 10;
 
 export const COMPARE_HANDLE_LABEL = 'Karşılaştırma çizgisi';
 
 export function clampPosition(value) {
     return clampComparePosition(value, 50);
+}
+
+// Accessible value text for the divider: "Geçmiş yüzde 40, bugün yüzde 60" (spec 9.9).
+export function compareValueText(position) {
+    const rounded = Math.round(clampPosition(position));
+    return `Geçmiş yüzde ${rounded}, bugün yüzde ${100 - rounded}`;
+}
+
+// The real divider stays at its true percentage; only the 56 px handle is clamped so its hit
+// rectangle remains on screen (spec 9.4).
+export function compareHandleX(dividerX, width, { safeLeft = 0, safeRight = 0 } = {}) {
+    const w = Number(width);
+    const x = Number(dividerX);
+    if (!Number.isFinite(w) || w <= 0) return Number.isFinite(x) ? x : 0;
+    const min = safeLeft + COMPARE_HANDLE_EDGE_MARGIN;
+    const max = Math.max(min, w - safeRight - COMPARE_HANDLE_EDGE_MARGIN);
+    const value = Number.isFinite(x) ? x : w / 2;
+    return Math.min(max, Math.max(min, value));
+}
+
+// Geometry for one divider position: true clipping line, clamped handle centre, the short
+// horizontal connector used near the edges, and the free width on each side of the labels.
+export function comparisonGeometry({
+    position,
+    width,
+    safeLeft = 0,
+    safeRight = 0,
+    labelLeftEdge = safeLeft + 12,
+    labelRightEdge = width - safeRight - 12
+} = {}) {
+    const clamped = clampPosition(position);
+    const w = Math.max(0, Number(width) || 0);
+    const dividerX = (w * clamped) / 100;
+    const handleX = compareHandleX(dividerX, w, { safeLeft, safeRight });
+    const connector = Math.abs(handleX - dividerX) > 0.25
+        ? { left: Math.min(dividerX, handleX), width: Math.abs(handleX - dividerX) }
+        : null;
+    const leftAvailable = Math.max(0, dividerX - COMPARE_LABEL_GAP - labelLeftEdge);
+    const rightAvailable = Math.max(0, labelRightEdge - dividerX - COMPARE_LABEL_GAP);
+    return { position: clamped, dividerX, handleX, connector, leftAvailable, rightAvailable };
+}
+
+// Pointer-to-divider offset preserved at drag start (spec 9.4) and the resulting position.
+export function comparisonGrabOffset({ pointerX, rectLeft, width, position }) {
+    const w = Number(width);
+    if (!Number.isFinite(w) || w <= 0) return 0;
+    const dividerX = (w * clampPosition(position)) / 100;
+    return Number(pointerX) - Number(rectLeft) - dividerX;
+}
+
+export function comparisonDragPosition({ pointerX, rectLeft, width, grabOffset = 0 }) {
+    const w = Number(width);
+    if (!Number.isFinite(w) || w <= 0) return null;
+    const rawX = Number(pointerX) - Number(rectLeft) - Number(grabOffset || 0);
+    if (!Number.isFinite(rawX)) return null;
+    return clampPosition((rawX / w) * 100);
+}
+
+// Non-drag alternatives from "Karşılaştırma ayarları" (spec 9.9).
+export function comparisonSettingsAction(position, action) {
+    const current = clampPosition(position);
+    switch (action) {
+        case 'widenHistory':
+            return clampPosition(current - COMPARE_SETTINGS_STEP);
+        case 'center':
+            return 50;
+        case 'widenToday':
+            return clampPosition(current + COMPARE_SETTINGS_STEP);
+        default:
+            return null;
+    }
+}
+
+export function comparisonLabelCandidates(layer) {
+    const base = compareLabel(layer);
+    if (!base) return { full: '', short: '', year: '' };
+    const year = layer && typeof layer.year === 'number' && Number.isFinite(layer.year)
+        ? formatYearLabel(layer.year, Boolean(layer.yearApproximate))
+        : '';
+    return {
+        full: `${COMPARE_HISTORY_PREFIX}${base}`,
+        short: base,
+        year: year || base
+    };
+}
+
+export function estimateComparisonLabelWidth(text) {
+    const characters = Array.from(String(text || '')).length;
+    return Math.ceil(characters * 6.2) + COMPARE_LABEL_OVERHEAD;
+}
+
+// Picks the longest label variant that fits: "Geçmiş · 1934 Kızılay" -> "1934 Kızılay" -> "1934"
+// -> hidden (spec 9.6). The 15% side guard is applied separately via labelVisibility().
+export function fitComparisonLabel(layer, availableWidth, { visible = true } = {}) {
+    if (!visible) return null;
+    const candidates = comparisonLabelCandidates(layer);
+    const width = Math.max(0, Number(availableWidth) || 0);
+    const tried = new Set();
+    const variants = ['full', 'short', 'year'];
+    for (let i = 0; i < variants.length; i += 1) {
+        const variant = variants[i];
+        const text = candidates[variant];
+        if (!text || tried.has(text)) continue;
+        tried.add(text);
+        if (estimateComparisonLabelWidth(text) <= width) return { variant, text };
+    }
+    return null;
+}
+
+// Places the 44 px comparison-settings trigger near the bottom-left credits, nudged away from
+// the divider hit rectangle when they would collide on short viewports.
+export function placeCompareSettingsButton({
+    width,
+    safeLeft = 0,
+    safeRight = 0,
+    topLimit = 0,
+    bottomLimit = 0,
+    handleHitRect = null,
+    size = 44,
+    gap = 8
+} = {}) {
+    const w = Number(width);
+    if (!Number.isFinite(w) || w <= 0) return null;
+    const minX = safeLeft + 8;
+    const maxX = Math.max(minX, w - safeRight - 8 - size);
+    let x = Math.min(maxX, Math.max(minX, safeLeft + 12));
+    let y = Math.max(topLimit, bottomLimit - size);
+    if (!handleHitRect) return { x: Math.round(x), y: Math.round(y), width: size, height: size };
+    const intersects = (ax, ay) => (
+        ax < handleHitRect.x + handleHitRect.width + gap
+        && ax + size + gap > handleHitRect.x
+        && ay < handleHitRect.y + handleHitRect.height + gap
+        && ay + size + gap > handleHitRect.y
+    );
+    if (intersects(x, y)) {
+        const rightX = handleHitRect.x + handleHitRect.width + gap;
+        const leftX = handleHitRect.x - gap - size;
+        const aboveY = handleHitRect.y - gap - size;
+        const belowY = handleHitRect.y + handleHitRect.height + gap;
+        if (rightX <= maxX) x = Math.max(minX, rightX);
+        else if (leftX >= minX) x = Math.min(maxX, leftX);
+        else if (aboveY >= topLimit) y = aboveY;
+        else if (belowY + size <= bottomLimit) y = belowY;
+    }
+    return { x: Math.round(x), y: Math.round(y), width: size, height: size };
 }
 
 function roundPosition(value) {
