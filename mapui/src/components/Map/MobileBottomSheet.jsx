@@ -282,10 +282,19 @@ class MobileBottomSheet extends React.Component {
 
     handleWindowResize = () => {
         if (this.unmounted) return;
+        const wasDragging = this.state.dragging;
         this.cancelAllGestureWork();
+        this.restoreCreditBottom(this.getCommittedHeight());
         if (normalizeSheetState(this.props.sheetState) === 'collapsed') this.measureCollapsedHeader();
+        if (wasDragging) {
+            this.setState({ dragging: false }, () => {
+                this.applyGeometry();
+                this.reportVisibleHeight();
+            });
+            return;
+        }
         this.applyGeometry();
-        if (!this.state.dragging) this.reportVisibleHeight();
+        this.reportVisibleHeight();
     }
 
     applyGeometry = () => {
