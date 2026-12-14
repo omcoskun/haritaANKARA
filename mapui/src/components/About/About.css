@@ -55,6 +55,17 @@
     padding-left: var(--space-8);
 }
 
+.aboutDialog p.aboutAttribution {
+    margin-top: 12px;
+    color: #a1a1aa;
+    font-size: 13px;
+}
+
+.aboutDialog p.aboutAttribution a {
+    color: #bfdbfe;
+    text-decoration: underline;
+}
+
 .aboutDialog-links {
     display: flex;
     flex-wrap: wrap;
