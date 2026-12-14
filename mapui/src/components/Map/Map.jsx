@@ -1690,7 +1690,10 @@ class Map extends React.Component {
                     onSetActiveYear={this.setActiveYear}
                     onSetActiveCategory={this.setActiveCategory}
                     onSetViewMode={this.setViewMode}
-                    onSetCompareLayers={this.setCompareLayers} />
+                    onSetCompareLayers={this.setCompareLayers}
+                    onCompare={this.startComparison}
+                    onExitComparison={this.exitComparison}
+                    onRetryLayer={this.handleRetryById} />
                 <LabelsControl
                     ref={el => { this.labelsControl = el; }}
                     map={this.map}
