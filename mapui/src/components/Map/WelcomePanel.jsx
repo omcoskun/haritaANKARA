@@ -15,7 +15,6 @@ class WelcomePanel extends React.Component {
     }
 
     componentDidMount() {
-        document.addEventListener('keydown', this.handleKeyDown);
         if (this.props.open) this.focusCard();
     }
 
@@ -23,7 +22,6 @@ class WelcomePanel extends React.Component {
         if (!prevProps.open && this.props.open) this.focusCard();
     }
     componentWillUnmount() {
-        document.removeEventListener('keydown', this.handleKeyDown);
         this.restoreFocus();
     }
 
@@ -51,15 +49,6 @@ class WelcomePanel extends React.Component {
         } catch (error) {
             // The element can be gone with its panel; focus simply stays where it is.
         }
-    }
-
-    handleKeyDown = (event) => {
-        if (event.key !== 'Escape' || !this.props.open) return;
-        // A layer info dialog or "Bu nedir?" on top closes first.
-        if (document.querySelector('dialog[open]')) return;
-        // The map has its own Escape handling for the sheet and the panel; the intro closes first.
-        event.stopPropagation();
-        this.handleClose();
     }
 
     handleClose = () => {

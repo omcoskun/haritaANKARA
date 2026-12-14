@@ -85,7 +85,7 @@ class SearchBox extends React.Component {
     }
 
     handleKeyDown = (event) => {
-        const { open, results, activeIndex, selectedPlace, query } = this.state;
+        const { open, results, activeIndex } = this.state;
         if (event.key === 'ArrowDown') {
             if (results.length === 0) return;
             event.preventDefault();
@@ -103,15 +103,23 @@ class SearchBox extends React.Component {
                 event.preventDefault();
                 this.choosePlace(results[activeIndex]);
             }
-        } else if (event.key === 'Escape') {
-            if (open) {
-                event.preventDefault();
-                this.setState({ open: false, activeIndex: -1 });
-            } else if (selectedPlace || query) {
-                event.preventDefault();
-                this.clearPlace();
-            }
         }
+    }
+
+    // Called by the map's single Escape handler when the results list is open.
+    hasOpenListbox = () => Boolean(this.state.open)
+
+    handleEscape = () => {
+        const { open, selectedPlace, query } = this.state;
+        if (open) {
+            this.setState({ open: false, activeIndex: -1 });
+            return true;
+        }
+        if (selectedPlace || query) {
+            this.clearPlace();
+            return true;
+        }
+        return false;
     }
 
     handleChipClick = (layer) => {

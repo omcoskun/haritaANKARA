@@ -65,6 +65,7 @@ import {
     normalizeViewMode,
     reduceViewState
 } from '../../utils/viewState';
+import { resolveEscapeAction } from '../../utils/escapePriority';
 import {
     readViewport,
     sheetMapPadding,
@@ -142,7 +143,8 @@ class Map extends React.Component {
         // Saving the mode the swipe was opened from lets "Karşılaştırmayı kapat" return to it.
         this.viewModeBeforeComparison = null;
         this.searchMarker = null;
-        this.storyCompareFrame = null;
+        this.searchBox = null;
+        this.compareFrame = null;
         this.mapboxToken = getMapboxToken();
         this.sourceOverrides = getSourceOverrides();
         warnUnknownOverrideIds(this.sourceOverrides, layers);
@@ -172,6 +174,7 @@ class Map extends React.Component {
             activeStoryId: null,
             labelsVisible: false,
             sheetState: 'collapsed',
+            storiesOpen: false,
             // A first visit sees the intro card; a shared link opens straight into the map.
             welcomeOpen: shouldShowWelcome({ seen: readWelcomeSeen(), hash: window.location.hash }),
             viewport,
@@ -248,9 +251,9 @@ class Map extends React.Component {
             this.toastTimer = null;
         }
         this.clearSearchMarker();
-        if (this.storyCompareFrame !== null && typeof window !== 'undefined' && window.cancelAnimationFrame) {
-            window.cancelAnimationFrame(this.storyCompareFrame);
-            this.storyCompareFrame = null;
+        if (this.compareFrame !== null && typeof window !== 'undefined' && window.cancelAnimationFrame) {
+            window.cancelAnimationFrame(this.compareFrame);
+            this.compareFrame = null;
         }
         if (!this.map) return;
         if (this.mapControls) {
@@ -633,28 +636,59 @@ class Map extends React.Component {
     // Shared method API: view/compare state.
     setViewMode = (mode) => {
         const normalizedMode = normalizeViewMode(mode);
-        if (normalizedMode === 'swipe' && this.state.viewMode !== 'swipe') {
-            this.viewModeBeforeComparison = this.state.viewMode;
+        if (normalizedMode === 'swipe') {
+            if (this.state.viewMode !== 'swipe') {
+                this.startComparison(this.state.compare.leftLayerId || this.getTopVisibleLayerId());
+            }
+            return;
         }
+        this.viewModeBeforeComparison = null;
         this.applyViewState({ type: 'setViewMode', mode: normalizedMode });
         this.syncHistoricalVisibility(normalizedMode);
     }
 
     // Shared method API: startComparison(id) — opens the swipe view with the given layer (or the
-    // top visible layer when no id is given).
+    // top visible layer when no id is given). This is the only compare entry point.
     startComparison = (layerId) => {
         const id = typeof layerId === 'string' ? layerId : this.getTopVisibleLayerId();
-        if (!id || !this.state.openLayers.includes(id)) return;
+        if (!id || !this.layerById[id]) return;
+        if (!this.state.openLayers.includes(id)) {
+            this.enableLayer(id, { zoom: false });
+            this.scheduleComparisonEnter(id);
+            return;
+        }
+        this.enterComparison(id);
+    }
+
+    scheduleComparisonEnter = (layerId) => {
+        const run = () => {
+            this.compareFrame = null;
+            if (!this.unmounted) this.enterComparison(layerId);
+        };
+        if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+            if (this.compareFrame !== null) window.cancelAnimationFrame(this.compareFrame);
+            this.compareFrame = window.requestAnimationFrame(run);
+        } else {
+            run();
+        }
+    }
+
+    enterComparison = (layerId) => {
+        if (!this.layerById[layerId]) return;
+        if (!this.state.openLayers.includes(layerId)) return;
         if (this.state.viewMode !== 'swipe') {
             this.viewModeBeforeComparison = this.state.viewMode;
         }
-        this.applyViewState({ type: 'startComparison', leftLayerId: id, rightLayerId: null }, () => {
-            if (!this.unmounted) this.setViewMode('swipe');
-        });
+        this.applyViewState({ type: 'startComparison', leftLayerId: layerId, rightLayerId: null });
+        this.syncHistoricalVisibility('swipe');
     }
 
     // Shared method API: exitComparison().
     exitComparison = () => {
+        if (this.compareFrame !== null && typeof window !== 'undefined' && window.cancelAnimationFrame) {
+            window.cancelAnimationFrame(this.compareFrame);
+            this.compareFrame = null;
+        }
         const previous = this.viewModeBeforeComparison;
         this.viewModeBeforeComparison = null;
         this.setViewMode(previous && previous !== 'swipe' ? previous : 'normal');
@@ -732,7 +766,6 @@ class Map extends React.Component {
         const story = stories.find(item => item.id === storyId);
         if (!story) return;
         this.clearSearchMarker();
-        this.enableLayer(story.layerId, { zoom: false });
         this.flyToView({
             center: story.center,
             zoom: story.zoom,
@@ -740,19 +773,9 @@ class Map extends React.Component {
             pitch: story.pitch
         });
         if (story.comparison) {
-            this.setViewMode('swipe');
-            if (this.storyCompareFrame !== null && typeof window !== 'undefined' && window.cancelAnimationFrame) {
-                window.cancelAnimationFrame(this.storyCompareFrame);
-            }
-            const applyCompare = () => {
-                this.storyCompareFrame = null;
-                if (!this.unmounted) this.setCompareLayers(story.layerId, null);
-            };
-            if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
-                this.storyCompareFrame = window.requestAnimationFrame(applyCompare);
-            } else {
-                applyCompare();
-            }
+            this.startComparison(story.layerId);
+        } else {
+            this.enableLayer(story.layerId, { zoom: false });
         }
         this.setActiveStory(story.id);
     }
@@ -792,22 +815,72 @@ class Map extends React.Component {
         this.setState(state => state.welcomeOpen === next ? null : { welcomeOpen: next });
     }
 
-    // Escape closes whatever is open, from the smallest thing outwards.
-    handleKeyDown = (event) => {
-        if (!event || event.key !== 'Escape') return;
-        // An open native dialog (layer info, "Bu nedir?") closes itself first.
-        if (typeof document !== 'undefined' && document.querySelector('dialog[open]')) return;
-        // The welcome card closes itself so that it can hand the focus back.
-        if (this.isWelcomeVisible()) return;
-        if (this.state.viewport.isMobile) {
-            if (this.state.sheetState !== 'collapsed') this.setSheetState('collapsed');
-            return;
-        }
-        if (this.state.panelOpen) this.setPanelOpen(false);
+    setStoriesOpen = (open) => {
+        const next = Boolean(open);
+        this.setState(state => state.storiesOpen === next ? null : { storiesOpen: next });
     }
 
-    // The intro card is only in the way while the sheet is closed on a phone.
+    isCompareHandleFocused = () => {
+        if (typeof document === 'undefined' || !document.activeElement) return false;
+        const active = document.activeElement;
+        if (typeof active.closest === 'function') return Boolean(active.closest('.compareHandle'));
+        return typeof active.classList !== 'undefined' && active.classList.contains('compareHandle');
+    }
+
+    // One central Escape handler, applied from the topmost layer downwards.
+    handleKeyDown = (event) => {
+        if (!event || event.key !== 'Escape') return;
+        const dialogOpen = typeof document !== 'undefined' && Boolean(document.querySelector('dialog[open]'));
+        const searchListboxOpen = Boolean(this.searchBox && this.searchBox.hasOpenListbox && this.searchBox.hasOpenListbox());
+        const action = resolveEscapeAction({
+            dialogOpen,
+            activeStoryId: this.state.activeStoryId,
+            storiesOpen: this.state.storiesOpen,
+            searchListboxOpen,
+            welcomeVisible: this.isWelcomeVisible(),
+            viewMode: this.state.viewMode,
+            compareHandleFocused: this.isCompareHandleFocused(),
+            isMobile: this.state.viewport.isMobile,
+            sheetState: this.state.sheetState,
+            panelOpen: this.state.panelOpen
+        });
+        switch (action) {
+            case 'closeStory':
+                event.preventDefault();
+                this.closeStory();
+                break;
+            case 'closeStories':
+                event.preventDefault();
+                this.setStoriesOpen(false);
+                break;
+            case 'closeSearch':
+                event.preventDefault();
+                if (this.searchBox && this.searchBox.handleEscape) this.searchBox.handleEscape();
+                break;
+            case 'closeWelcome':
+                event.preventDefault();
+                this.closeWelcome();
+                break;
+            case 'exitComparison':
+                event.preventDefault();
+                this.exitComparison();
+                break;
+            case 'collapseSheet':
+                event.preventDefault();
+                this.setSheetState('collapsed');
+                break;
+            case 'closePanel':
+                event.preventDefault();
+                this.setPanelOpen(false);
+                break;
+            default:
+                break;
+        }
+    }
+
+    // The intro card is only in the way while the sheet is closed on a phone and never in swipe.
     isWelcomeVisible = () => this.state.welcomeOpen
+        && this.state.viewMode !== 'swipe'
         && (!this.state.viewport.isMobile || this.state.sheetState === 'collapsed');
 
     // Geolocation errors and other notices: a small toast that hides itself after a few seconds.
@@ -869,19 +942,9 @@ class Map extends React.Component {
         const example = KIZILAY_1934_EXAMPLE;
         markWelcomeSeen();
         this.setWelcomeOpen(false);
-        this.enableLayer(example.layerId, { zoom: false });
+        this.setComparePosition(50);
         this.flyToView({ center: example.center, zoom: example.zoom, bearing: 0, pitch: 0 });
-        this.setViewMode('swipe');
-        this.setComparePosition(50);
-        this.setCompareLayers(example.layerId, null);
-    }
-
-    // The mobile sheet asks for a comparison; Phase 3 draws the divider and the labels.
-    handleCompareRequest = (layerId) => {
-        if (!layerId) return;
-        this.setViewMode('swipe');
-        this.setComparePosition(50);
-        this.setCompareLayers(layerId, null);
+        this.startComparison(example.layerId);
     }
 
     zoomToLayerById = (layerId) => {
@@ -1005,11 +1068,13 @@ class Map extends React.Component {
             statusAnnouncement,
             viewport,
             sheetState,
+            storiesOpen,
             labelsVisible,
             toast
         } = this.state;
         const topVisibleLayerId = this.getTopVisibleLayerId();
         const isMobile = viewport.isMobile;
+        const panelVisible = panelOpen && !isMobile;
 
         return (
             <div className="mapApp" ref={this.setAppContainer}>
@@ -1026,6 +1091,14 @@ class Map extends React.Component {
                     </header>
 
                     <div className="sidePanel-body">
+                        {!isMobile && openLayers.length > 0 && this.state.viewMode !== 'swipe' && (
+                            <div className="sidePanelViewMode">
+                                <ViewModeSwitch
+                                    viewMode={this.state.viewMode}
+                                    hasOpenLayer={topVisibleLayerId !== null}
+                                    onChange={this.setViewMode} />
+                            </div>
+                        )}
                         <ActiveLayers
                             openLayers={openLayers}
                             layers={layers}
@@ -1072,12 +1145,7 @@ class Map extends React.Component {
 
                 <div ref={el => this.mapContainer = el} className='mapContainer' />
 
-                {/* MOUNT POINT: <SearchBox /> — top-of-map place search (Phase 4). */}
-                {/* Phase 3: swipe comparison overlay + divider and the four viewing methods. */}
-                <ViewModeSwitch
-                    viewMode={this.state.viewMode}
-                    hasOpenLayer={topVisibleLayerId !== null}
-                    onChange={this.setViewMode} />
+                {/* Phase 3: swipe comparison overlay + divider. */}
                 <MapComparison
                     map={this.map}
                     mapLoaded={mapLoaded}
@@ -1090,6 +1158,36 @@ class Map extends React.Component {
                     onSetCompareLayers={this.setCompareLayers}
                     onRetryLayer={this.handleRetryById}
                     onExit={this.exitComparison} />
+
+                {/* One coherent top toolbar: search box, then Hikâyeler next to it. Rendered after
+                    the comparison labels so its panels cover them when open. */}
+                <div className={`topToolbar${panelVisible ? ' hasSidePanel' : ' noSidePanel'}${isMobile ? ' isMobile' : ''}`}>
+                    <SearchBox
+                        ref={el => { this.searchBox = el; }}
+                        layers={layers}
+                        openLayers={openLayers}
+                        panelOpen={panelVisible}
+                        onSelectPlace={this.handleSelectPlace}
+                        onClearPlace={this.handleClearPlace}
+                        onEnableLayer={this.enableLayer}
+                        onSetActiveYear={this.setActiveYear}
+                        onShowToday={this.handleShowToday}
+                        getKnownBounds={this.getKnownBounds} />
+                    <StoriesPanel
+                        stories={stories}
+                        layers={layers}
+                        layerStatuses={layerStatuses}
+                        activeStoryId={this.state.activeStoryId}
+                        panelOpen={panelVisible}
+                        viewMode={this.state.viewMode}
+                        open={storiesOpen}
+                        onOpenChange={this.setStoriesOpen}
+                        onExploreStory={this.openStory}
+                        onCloseStory={this.closeStory}
+                        onRetryLayer={this.handleRetryById}
+                        onStartComparison={this.startComparison}
+                        onExitComparison={this.exitComparison} />
+                </div>
                 {/* Map controls are MapLibre IControls added in componentDidMount (MapControls.js). */}
                 {isMobile && (
                     <MobileBottomSheet
@@ -1103,8 +1201,8 @@ class Map extends React.Component {
                         topVisibleLayerId={topVisibleLayerId}
                         hasMapLayer={this.hasMapLayer}
                         sheetState={sheetState}
+                        viewMode={this.state.viewMode}
                         viewportHeight={viewport.height}
-                        labelsVisible={labelsVisible}
                         onSheetStateChange={this.setSheetState}
                         onEnableLayer={this.enableLayer}
                         onDisableLayer={this.disableLayer}
@@ -1113,8 +1211,9 @@ class Map extends React.Component {
                         onOpacityChange={this.setOpacity}
                         onZoomLayer={this.zoomToLayerById}
                         onRetryLayer={this.handleRetryById}
-                        onCompare={this.handleCompareRequest}
-                        onLabelsToggle={this.setLabelsVisible}
+                        onCompare={this.startComparison}
+                        onExitComparison={this.exitComparison}
+                        onSetViewMode={this.setViewMode}
                         onFlatView={this.showFlatView}
                         onHomeView={this.showHomeView}
                         onVisibleHeightChange={this.handleSheetVisibleHeight}
@@ -1124,17 +1223,6 @@ class Map extends React.Component {
                     open={this.isWelcomeVisible()}
                     onClose={this.closeWelcome}
                     onExploreExample={this.handleWelcomeExample} />
-                <SearchBox
-                    layers={layers}
-                    openLayers={openLayers}
-                    panelOpen={panelOpen}
-                    onSelectPlace={this.handleSelectPlace}
-                    onClearPlace={this.handleClearPlace}
-                    onEnableLayer={this.enableLayer}
-                    onSetActiveYear={this.setActiveYear}
-                    onShowToday={this.handleShowToday}
-                    getKnownBounds={this.getKnownBounds} />
-                {/* MOUNT POINT: <Timeline /> — bottom timeline using activeYear (Phase 4). */}
                 <Timeline
                     map={this.map}
                     layers={layers}
@@ -1152,18 +1240,7 @@ class Map extends React.Component {
                     onSetActiveCategory={this.setActiveCategory}
                     onSetViewMode={this.setViewMode}
                     onSetCompareLayers={this.setCompareLayers} />
-                {/* MOUNT POINT: <StoriesPanel /> — Ankara stories using activeStoryId (Phase 4). */}
-                <StoriesPanel
-                    stories={stories}
-                    layers={layers}
-                    layerStatuses={layerStatuses}
-                    activeStoryId={this.state.activeStoryId}
-                    panelOpen={panelOpen}
-                    viewMode={this.state.viewMode}
-                    onExploreStory={this.openStory}
-                    onCloseStory={this.closeStory}
-                    onRetryLayer={this.handleRetryById} />
-                <LabelsControl map={this.map} visible={labelsVisible} panelOpen={panelOpen} />
+                <LabelsControl map={this.map} visible={labelsVisible} panelOpen={panelVisible} />
                 {/* MOUNT POINT: <ShareButton /> — shareable URL action (Phase 5). */}
 
                 <MapToast toast={toast} onDismiss={this.hideToast} />

@@ -1,7 +1,11 @@
 import React from 'react';
 import LayerStatus from './LayerStatus';
 import LayerInfo from './LayerInfo';
-import { UNKNOWN_BOUNDS_TOOLTIP } from '../../services/layerService';
+import {
+    COMPARE_ERROR_REASON,
+    LAYER_STATUS,
+    UNKNOWN_BOUNDS_TOOLTIP
+} from '../../services/layerService';
 
 function LayerItem({
     layer,
@@ -82,10 +86,28 @@ function LayerItem({
                         <button
                             type="button"
                             className="linkButton layerCompareButton"
-                            onClick={() => onCompare(layer.id)}>
+                            onClick={() => onCompare(layer.id)}
+                            title="Günümüzle karşılaştır"
+                            aria-label={`${layer.displayName} katmanını karşılaştır`}>
                             Karşılaştır
                         </button>
                     )}
+                </div>
+            )}
+            {isOpen && status === LAYER_STATUS.ERROR && onCompare && (
+                <div className="opacityRow layerDisabledActions">
+                    <button
+                        type="button"
+                        className="linkButton layerCompareButton"
+                        disabled
+                        title={COMPARE_ERROR_REASON}
+                        ref={el => {
+                            if (!el) return;
+                            el.setAttribute('aria-description', COMPARE_ERROR_REASON);
+                        }}
+                        aria-label={`${layer.displayName} katmanını karşılaştır`}>
+                        Karşılaştır
+                    </button>
                 </div>
             )}
         </li>

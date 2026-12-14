@@ -3,9 +3,9 @@
 .welcomePanel {
     position: absolute;
     left: 12px;
-    /* Above the Mapbox logo in the bottom-left corner. */
-    bottom: 44px;
-    z-index: 7;
+    /* Above the Mapbox logo and the bottom-centred timeline / compare buttons. */
+    bottom: 112px;
+    z-index: var(--z-floating-ui, 25);
     box-sizing: border-box;
     width: min(330px, calc(100% - 24px));
     padding: 14px 14px 13px;
@@ -113,15 +113,24 @@
     outline-offset: 2px;
 }
 
+@media (min-width: 768px) and (max-width: 1200px) {
+    /* Above the stacked exit button and the timeline toggle. */
+    .welcomePanel {
+        bottom: 144px;
+    }
+}
+
 /* Phones: the card sits right above the collapsed sheet, whose height the map publishes as
    --sheet-height (Map.jsx). dvh keeps the card on screen when the address bar shows. */
 @media (max-width: 767px) {
     .welcomePanel {
-        right: 12px;
+        /* Leave the right-hand control column free. */
+        right: 64px;
         left: 12px;
-        bottom: calc(var(--sheet-height, 156px) + 10px);
+        /* Above the collapsed sheet and the timeline toggle (sheet + 82..122px). */
+        bottom: calc(var(--sheet-height, 156px) + 132px);
         width: auto;
-        max-height: calc(100dvh - var(--sheet-height, 156px) - 84px);
+        max-height: calc(100dvh - var(--sheet-height, 156px) - 248px);
         overflow-y: auto;
     }
 }

@@ -2,7 +2,7 @@
     position: absolute;
     top: 64px;
     left: 12px;
-    z-index: 5;
+    z-index: var(--z-floating-ui, 25);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -14,17 +14,11 @@
 /* Sits below the search box and clear of the desktop layer panel. */
 @media (min-width: 768px) {
     .labelsRoot.hasSidePanel {
-        left: 314px;
+        left: 324px;
     }
 
     .labelsRoot.noSidePanel {
         left: 144px;
-    }
-}
-
-@media (min-width: 768px) and (max-width: 1159px) {
-    .labelsRoot.hasSidePanel {
-        top: 112px;
     }
 }
 
@@ -112,8 +106,9 @@
 }
 
 @media (max-width: 767px) {
-    .mapApp:has(> .menuButton) .labelsRoot {
+    .labelsRoot {
         top: 112px;
+        left: 8px;
     }
 }
 

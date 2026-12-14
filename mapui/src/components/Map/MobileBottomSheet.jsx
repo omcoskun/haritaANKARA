@@ -2,7 +2,9 @@ import React from 'react';
 import LayerPanel from './LayerPanel';
 import ActiveLayers from './ActiveLayers';
 import LayerStatus from './LayerStatus';
+import ViewModeSwitch from './ViewModeSwitch';
 import {
+    COMPARE_ERROR_REASON,
     getLayerErrorReason,
     getLayerStatus,
     LAYER_STATUS
@@ -280,14 +282,13 @@ class MobileBottomSheet extends React.Component {
         this.setSheetState('half');
     }
 
-    // The comparison itself is built in Phase 3; the sheet only asks for it.
     handleCompare = () => {
+        if (this.props.viewMode === 'swipe') {
+            if (this.props.onExitComparison) this.props.onExitComparison();
+            return;
+        }
         if (!this.props.onCompare) return;
         this.props.onCompare(this.getActiveLayerId());
-    }
-
-    handleLabelsToggle = () => {
-        if (this.props.onLabelsToggle) this.props.onLabelsToggle(!this.props.labelsVisible);
     }
 
     handleEnableLayer = (layerId) => {
@@ -309,6 +310,10 @@ class MobileBottomSheet extends React.Component {
         const errorReason = activeLayer ? getLayerErrorReason(layerStatuses, activeLayer.id) : null;
         const controllable = Boolean(activeLayer) && canControlLayer(status);
         const value = activeLayer && opacity[activeLayer.id] !== undefined ? opacity[activeLayer.id] : 100;
+        const compareActive = this.props.viewMode === 'swipe';
+        const compareDisabledReason = activeLayer && !controllable
+            ? COMPARE_ERROR_REASON
+            : (!activeLayer ? 'Önce bir katman açın' : null);
 
         return (
             <header
@@ -372,10 +377,16 @@ class MobileBottomSheet extends React.Component {
                 <div className="mobileSheetActions">
                     <button
                         type="button"
-                        className="mobileSheetAction mobileSheetAction-primary"
+                        className={`mobileSheetAction mobileSheetAction-primary${compareActive ? ' isActive' : ''}`}
                         onClick={this.handleCompare}
                         disabled={!activeLayer || !controllable}
-                        title="Tarihî görüntüyü günümüzle karşılaştır">
+                        aria-pressed={compareActive}
+                        title={compareDisabledReason || (compareActive ? 'Karşılaştırmayı kapat' : 'Tarihî görüntüyü günümüzle karşılaştır')}
+                        ref={el => {
+                            if (!el) return;
+                            if (activeLayer && !controllable) el.setAttribute('aria-description', COMPARE_ERROR_REASON);
+                            else el.removeAttribute('aria-description');
+                        }}>
                         Karşılaştır
                     </button>
                     <button
@@ -391,18 +402,9 @@ class MobileBottomSheet extends React.Component {
     }
 
     renderAdvanced() {
-        const { labelsVisible } = this.props;
         return (
             <section className="mobileSheetAdvanced" aria-label="Gelişmiş seçenekler">
                 <h3 className="mobileSheetAdvancedTitle">Gelişmiş seçenekler</h3>
-                <button
-                    type="button"
-                    className="mobileSheetOption"
-                    onClick={this.handleLabelsToggle}
-                    aria-pressed={Boolean(labelsVisible)}>
-                    <span>Güncel yer isimleri</span>
-                    <span className="mobileSheetOptionState">{labelsVisible ? 'Açık' : 'Kapalı'}</span>
-                </button>
                 <button type="button" className="mobileSheetOption" onClick={this.props.onFlatView}>
                     <span>Düz görünüm</span>
                 </button>
@@ -410,7 +412,8 @@ class MobileBottomSheet extends React.Component {
                     <span>Başlangıç görünümüne dön</span>
                 </button>
                 <p className="mobileSheetAdvancedNote">
-                    Güncel yer isimleri bugünün bilgisidir; tarihî haritalardaki yazıları kapatabilir.
+                    Güncel yer isimleri haritanın sağ üstündeki etiket düğmesiyle açılır.
+                    Bu isimler bugünün bilgisidir; tarihî haritalardaki yazıları kapatabilir.
                 </p>
             </section>
         );
@@ -432,6 +435,9 @@ class MobileBottomSheet extends React.Component {
             onDisableAll,
             onZoomLayer,
             onRetryLayer,
+            onCompare,
+            onSetViewMode,
+            viewMode,
             registerLayerToggle
         } = this.props;
         const state = normalizeSheetState(this.props.sheetState);
@@ -455,6 +461,14 @@ class MobileBottomSheet extends React.Component {
                     onPointerCancel={this.handlePointerCancel}>
                     {showBody && (
                         <React.Fragment>
+                            {state !== 'collapsed' && viewMode !== 'swipe' && (
+                                <div className="mobileSheetViewMode">
+                                    <ViewModeSwitch
+                                        viewMode={viewMode}
+                                        hasOpenLayer={Boolean(topVisibleLayerId)}
+                                        onChange={onSetViewMode} />
+                                </div>
+                            )}
                             {state === 'full' && (
                                 <ActiveLayers
                                     openLayers={openLayers}
@@ -468,7 +482,8 @@ class MobileBottomSheet extends React.Component {
                                     onDisableAll={onDisableAll}
                                     onOpacityChange={this.props.onOpacityChange}
                                     onZoomLayer={onZoomLayer}
-                                    onRetryLayer={onRetryLayer} />
+                                    onRetryLayer={onRetryLayer}
+                                    onCompareLayer={onCompare} />
                             )}
                             <LayerPanel
                                 categories={categories}
@@ -485,6 +500,7 @@ class MobileBottomSheet extends React.Component {
                                 onZoomLayer={onZoomLayer}
                                 onOpacityChange={this.props.onOpacityChange}
                                 onRetryLayer={onRetryLayer}
+                                onCompareLayer={onCompare}
                                 registerLayerToggle={registerLayerToggle} />
                             {state === 'full' && this.renderAdvanced()}
                         </React.Fragment>
