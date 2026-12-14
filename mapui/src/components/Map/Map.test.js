@@ -92,6 +92,165 @@ vi.mock('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url', () => ({ default: 
 import MapScreen from './Map';
 import { layers } from '../../data/layers';
 
+// Minimal DOM node for the Map tests: enough for MapControls' grouped buttons, the "Diğer"
+// popover and the Mapbox logo control without pulling in jsdom.
+class FakeElement {
+    constructor(tagName) {
+        this.tagName = String(tagName || 'div').toUpperCase();
+        this.nodeName = this.tagName;
+        this.children = [];
+        this.parentNode = null;
+        this.style = {};
+        this.attributes = {};
+        this.listeners = new Map();
+        this._className = '';
+        this.classList = {
+            add: (...names) => {
+                names.forEach(name => this.classListTokens.add(name));
+                this._syncClassName();
+            },
+            remove: (...names) => {
+                names.forEach(name => this.classListTokens.delete(name));
+                this._syncClassName();
+            },
+            toggle: (name, force) => {
+                const present = this.classListTokens.has(name);
+                const next = force === undefined ? !present : Boolean(force);
+                if (next) this.classListTokens.add(name);
+                else this.classListTokens.delete(name);
+                this._syncClassName();
+                return next;
+            },
+            contains: name => this.classListTokens.has(name)
+        };
+        this.classListTokens = new Set();
+        this.innerHTML = '';
+        this.textContent = '';
+        this.hidden = false;
+        this.type = '';
+        this.title = '';
+        this.id = '';
+        this.href = '';
+        this.target = '';
+        this.rel = '';
+        this.scrollTop = 0;
+        this.offsetHeight = 0;
+    }
+
+    _syncClassName() {
+        this._className = [...this.classListTokens].join(' ');
+    }
+
+    get className() {
+        return this._className;
+    }
+
+    set className(value) {
+        this._className = String(value || '');
+        this.classListTokens = new Set(this._className.split(/\s+/).filter(Boolean));
+    }
+
+    get lastElementChild() {
+        return this.children[this.children.length - 1] || null;
+    }
+
+    get firstElementChild() {
+        return this.children[0] || null;
+    }
+
+    setAttribute(name, value) {
+        const key = String(name);
+        const text = String(value);
+        this.attributes[key] = text;
+        if (key === 'class') this.className = text;
+        else if (key === 'id') this.id = text;
+    }
+
+    getAttribute(name) {
+        const key = String(name);
+        if (Object.prototype.hasOwnProperty.call(this.attributes, key)) return this.attributes[key];
+        if (key === 'class') return this.className;
+        if (key === 'id') return this.id;
+        return null;
+    }
+
+    removeAttribute(name) {
+        delete this.attributes[String(name)];
+    }
+
+    addEventListener(type, handler) {
+        if (typeof handler !== 'function') return;
+        if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+        this.listeners.get(type).add(handler);
+    }
+
+    removeEventListener(type, handler) {
+        if (this.listeners.has(type)) this.listeners.get(type).delete(handler);
+    }
+
+    dispatchEvent(event) {
+        const handlers = this.listeners.get(event.type);
+        if (handlers) {
+            [...handlers].forEach(handler => handler(event));
+        }
+        return true;
+    }
+
+    click() {
+        this.dispatchEvent({
+            type: 'click',
+            target: this,
+            currentTarget: this,
+            preventDefault() {},
+            stopPropagation() {}
+        });
+    }
+
+    appendChild(child) {
+        if (!child) return child;
+        if (child.parentNode && typeof child.parentNode.removeChild === 'function') {
+            child.parentNode.removeChild(child);
+        }
+        child.parentNode = this;
+        this.children.push(child);
+        return child;
+    }
+
+    removeChild(child) {
+        const index = this.children.indexOf(child);
+        if (index !== -1) this.children.splice(index, 1);
+        if (child) child.parentNode = null;
+        return child;
+    }
+
+    remove() {
+        if (this.parentNode && typeof this.parentNode.removeChild === 'function') {
+            this.parentNode.removeChild(this);
+        }
+    }
+
+    contains(node) {
+        if (node === this) return true;
+        return this.children.some(child => child.contains(node));
+    }
+
+    querySelector() {
+        return null;
+    }
+
+    querySelectorAll() {
+        return [];
+    }
+
+    focus() {}
+    blur() {}
+    setPointerCapture() {}
+    releasePointerCapture() {}
+    getBoundingClientRect() {
+        return { top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 };
+    }
+}
+
 function installBrowser({ hash = '', innerWidth = 1024 } = {}) {
     const docListeners = new Map();
     const winListeners = new Map();
@@ -115,7 +274,9 @@ function installBrowser({ hash = '', innerWidth = 1024 } = {}) {
             history.calls.push({ push: true, args });
         }
     };
+    const fakeBody = new FakeElement('body');
     const fakeDocument = {
+        listeners: docListeners,
         addEventListener(type, handler) {
             if (!docListeners.has(type)) docListeners.set(type, new Set());
             docListeners.get(type).add(handler);
@@ -124,14 +285,13 @@ function installBrowser({ hash = '', innerWidth = 1024 } = {}) {
             if (docListeners.has(type)) docListeners.get(type).delete(handler);
         },
         querySelector: () => null,
-        createElement: () => ({
-            style: {},
-            classList: { add() {}, remove() {} },
-            appendChild() {},
-            setAttribute() {},
-            remove() {}
-        }),
-        body: { appendChild() {}, removeChild() {} }
+        querySelectorAll: () => [],
+        getElementById: () => null,
+        createElement: tagName => new FakeElement(tagName),
+        createElementNS: (namespace, tagName) => new FakeElement(tagName),
+        body: fakeBody,
+        documentElement: fakeBody,
+        activeElement: null
     };
     const fakeWindow = {
         innerWidth,
@@ -140,7 +300,8 @@ function installBrowser({ hash = '', innerWidth = 1024 } = {}) {
         location,
         history,
         localStorage: { getItem: () => null, setItem() {} },
-        matchMedia: () => ({ matches: false }),
+        matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+        getComputedStyle: () => ({ getPropertyValue: () => '' }),
         addEventListener(type, handler) {
             if (!winListeners.has(type)) winListeners.set(type, new Set());
             winListeners.get(type).add(handler);
