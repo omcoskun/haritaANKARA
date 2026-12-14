@@ -1,7 +1,7 @@
 {
   "base": "/haritaANKARA",
   "default": "codex-feature-historical-explorer",
-  "generatedAt": "2026-12-14T20:16:20.468Z",
+  "generatedAt": "2026-12-14T22:18:30.878Z",
   "previews": [
     {
       "slug": "upstream-master",
@@ -9,8 +9,8 @@
       "note": "saricicekibrahim/haritaankara master (karşılaştırma tabanı)",
       "repo": "saricicekibrahim/haritaankara",
       "ref": "master",
-      "sha": "33457d1d65a2e4842c1b5ee69b3b8c2978d7ab52",
-      "builtAt": "2026-12-14T20:16:09.891Z",
+      "sha": "adbdfdf4ad216b3fcfe194c6b6ebdddea46e2b1a",
+      "builtAt": "2026-12-14T22:18:21.342Z",
       "status": "ok"
     },
     {
@@ -19,8 +19,8 @@
       "note": "Geliştirilen yeni sürüm",
       "repo": "omcoskun/haritaANKARA",
       "ref": "codex/feature-historical-explorer",
-      "sha": "59ed80f7841b3873cba3077f15f09978cf45fd60",
-      "builtAt": "2026-12-14T20:16:20.173Z",
+      "sha": "8169eee78f8b98e55ea76ed54c80e9383388adc6",
+      "builtAt": "2026-12-14T22:18:30.715Z",
       "status": "ok"
     },
     {
