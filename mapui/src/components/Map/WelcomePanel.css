@@ -1,0 +1,133 @@
+/* First-visit card over the map. Small, non-modal, and above the collapsed mobile sheet. */
+
+.welcomePanel {
+    position: absolute;
+    left: 12px;
+    /* Above the Mapbox logo in the bottom-left corner. */
+    bottom: 44px;
+    z-index: 7;
+    box-sizing: border-box;
+    width: min(330px, calc(100% - 24px));
+    padding: 14px 14px 13px;
+    color: #f4f4f5;
+    color-scheme: dark;
+    font-size: 14px;
+    line-height: 1.45;
+    background: rgba(24, 24, 27, 0.9);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+    backdrop-filter: blur(14px) saturate(120%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.welcomePanel:focus {
+    outline: none;
+}
+
+.welcomePanelHead {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.welcomePanelTitle {
+    margin: 0;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.welcomePanelClose {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: -12px -10px -8px 0;
+    padding: 0;
+    color: #d4d4d8;
+    font-size: 22px;
+    line-height: 1;
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.welcomePanelClose:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.welcomePanelText {
+    margin: 6px 0 12px;
+    color: #d4d4d8;
+    font-size: 13px;
+}
+
+.welcomePanelActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.welcomePanelPrimary,
+.welcomePanelSecondary {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0 12px;
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.welcomePanelPrimary {
+    background: #2563eb;
+    border: 1px solid #3b82f6;
+}
+
+.welcomePanelPrimary:hover {
+    background: #1d4ed8;
+}
+
+.welcomePanelSecondary {
+    color: #e4e4e7;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.welcomePanelSecondary:hover {
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.welcomePanel button:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+}
+
+/* Phones: the card sits right above the collapsed sheet, whose height the map publishes as
+   --sheet-height (Map.jsx). dvh keeps the card on screen when the address bar shows. */
+@media (max-width: 767px) {
+    .welcomePanel {
+        right: 12px;
+        left: 12px;
+        bottom: calc(var(--sheet-height, 156px) + 10px);
+        width: auto;
+        max-height: calc(100dvh - var(--sheet-height, 156px) - 84px);
+        overflow-y: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .welcomePanel {
+        scroll-behavior: auto;
+    }
+}
