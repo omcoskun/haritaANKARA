@@ -143,6 +143,7 @@
     color: var(--text-primary);
     font-size: var(--font-xs);
     font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
     line-height: var(--line-xs);
     white-space: nowrap;
     background: var(--surface-3);

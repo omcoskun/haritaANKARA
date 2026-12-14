@@ -327,6 +327,7 @@
     font-family: var(--font-family);
     font-size: var(--font-md);
     font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
     line-height: var(--line-sm);
     white-space: nowrap;
     background: var(--surface-raised);
