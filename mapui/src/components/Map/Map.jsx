@@ -8,7 +8,8 @@ import { layers, LAYER_CATEGORIES } from '../../data/layers';
 import { mapboxTileUrl, satelliteStyle } from './mapbox';
 import { closeInOnFirstPosition } from './geolocate';
 import About from '../About/About';
-import LayerStatus from './LayerStatus';
+import LayerPanel from './LayerPanel';
+import ActiveLayers from './ActiveLayers';
 import {
     createSourceSpec,
     getMapboxToken,
@@ -26,9 +27,19 @@ import {
     LAYER_STATUS,
     opacityOnEnable,
     reduceLayerStatus,
-    statusAnnouncement,
-    UNKNOWN_BOUNDS_TOOLTIP
+    statusAnnouncement
 } from '../../services/layerService';
+import {
+    ensureLayer,
+    flyToView as flyMapToView,
+    getView as getMapView,
+    moveLayerToTop,
+    removeLayer as removeLayerFromMapController,
+    resetNorthPitch as resetMapNorthPitch,
+    setLayerOpacity as setMapLayerOpacity,
+    setLayerVisible as setMapLayerVisible,
+    zoomToLayerBounds
+} from '../../services/mapController';
 import {
     cancelAllPendingZooms,
     cancelPendingZoom,
@@ -36,12 +47,10 @@ import {
     takePendingZoom
 } from '../../utils/pendingZoom';
 import {
-    Accordion,
-    AccordionItem,
-    AccordionItemButton,
-    AccordionItemHeading,
-    AccordionItemPanel,
-} from 'react-accessible-accordion';
+    createViewState,
+    normalizeViewMode,
+    reduceViewState
+} from '../../utils/viewState';
 
 // In a bundled app MapLibre cannot find its worker file by itself.
 maplibregl.setWorkerUrl(workerUrl);
@@ -94,6 +103,7 @@ const mapboxLogo = {
 
 // Below this width the side panel would cover most of the map, so it starts closed.
 const NARROW_SCREEN = 768;
+const SHEET_STATES = ['collapsed', 'half', 'full'];
 
 class Map extends React.Component {
     constructor(props) {
@@ -108,14 +118,24 @@ class Map extends React.Component {
         warnUnknownOverrideIds(this.sourceOverrides, layers);
         this.layerById = {};
         layers.forEach(layer => { this.layerById[layer.id] = layer; });
+        const view = createViewState();
         this.state = {
             mapLoaded: false,
             panelOpen: window.innerWidth >= NARROW_SCREEN,
             aboutOpen: false,
-            // Ids of the layers that are on, from the bottom one to the top one.
+            // Shared app state used by parallel feature work.
+            // openLayers is ordered from the bottom layer to the top layer.
             openLayers: [],
             opacity: {},
             layerStatuses: createLayerStatuses(layers),
+            viewMode: view.viewMode,
+            compare: view.compare,
+            activeYear: null,
+            activeCategory: null,
+            activeStoryId: null,
+            labelsVisible: false,
+            sheetState: 'collapsed',
+            welcomeOpen: true,
             boundsUnavailable: {},
             statusAnnouncement: ''
         };
@@ -183,6 +203,22 @@ class Map extends React.Component {
         this.setState({ mapLoaded: true });
     }
 
+    registerLayerToggle = (layerId, element) => {
+        if (element) this.layerCheckboxes[layerId] = element;
+        else delete this.layerCheckboxes[layerId];
+    }
+
+    hasMapLayer = (layerId) => Boolean(this.map && this.map.getLayer(layerId));
+
+    getTopVisibleLayerId = () => {
+        const visible = this.state.openLayers.filter(
+            id => getLayerStatus(this.state.layerStatuses, id) !== LAYER_STATUS.ERROR
+        );
+        return visible.length > 0 ? visible[visible.length - 1] : null;
+    }
+
+    isOnTop = (layer) => layer.id === this.getTopVisibleLayerId();
+
     updateLayerStatus = (action, layer, callback) => {
         if (this.unmounted) return;
         this.setState(state => {
@@ -213,11 +249,59 @@ class Map extends React.Component {
         });
     }
 
+    // Updates openLayers and keeps compare layer ids valid for the new open set.
+    updateOpenLayers = (updater, callback) => {
+        if (this.unmounted) return;
+        this.setState(state => {
+            const openLayers = typeof updater === 'function' ? updater(state.openLayers, state) : updater;
+            const currentView = { viewMode: state.viewMode, compare: state.compare };
+            const nextView = reduceViewState(currentView, { type: 'syncOpenLayers', openLayers });
+            if (openLayers === state.openLayers && nextView === currentView) return null;
+            const updates = {};
+            if (openLayers !== state.openLayers) updates.openLayers = openLayers;
+            if (nextView !== currentView) {
+                updates.viewMode = nextView.viewMode;
+                updates.compare = nextView.compare;
+            }
+            return updates;
+        }, callback);
+    }
+
+    applyViewState = (action, callback) => {
+        if (this.unmounted) return;
+        this.setState(state => {
+            const currentView = { viewMode: state.viewMode, compare: state.compare };
+            const resolvedAction = action.type === 'setCompareLayers'
+                ? { ...action, openLayers: state.openLayers }
+                : action;
+            const nextView = reduceViewState(currentView, resolvedAction);
+            if (nextView === currentView) return null;
+            return {
+                viewMode: nextView.viewMode,
+                compare: nextView.compare
+            };
+        }, callback);
+    }
+
+    syncHistoricalVisibility = (mode = this.state.viewMode) => {
+        if (!this.map) return;
+        const viewMode = normalizeViewMode(mode);
+        this.state.openLayers.forEach(id => {
+            if (getLayerStatus(this.state.layerStatuses, id) === LAYER_STATUS.ERROR) {
+                setMapLayerVisible(this.map, id, false);
+            } else {
+                setMapLayerVisible(this.map, id, viewMode !== 'today');
+            }
+        });
+    }
+
     isViewInLayerBounds = (layer) => {
         if (!this.map) return true;
         const bounds = getLayerBounds(layer, this.map.getSource(layer.id));
         if (!bounds) return true;
-        const { lng, lat } = this.map.getCenter();
+        const view = getMapView(this.map);
+        if (!view) return true;
+        const [lng, lat] = view.center;
         return lng >= bounds[0] && lng <= bounds[2] && lat >= bounds[1] && lat <= bounds[3];
     }
 
@@ -326,41 +410,23 @@ class Map extends React.Component {
     // Adds the MapLibre source and layer the first time the layer is switched on. Later toggles
     // reuse them by changing visibility only, so hidden layers never request tiles or TileJSON.
     addLayerToMap = (layer, { opacity, forceRecreate = false } = {}) => {
-        const map = this.map;
-        if (!map) return { ok: false, reason: LAYER_ERROR_REASONS.ADD_FAILED };
+        if (!this.map) return { ok: false, reason: LAYER_ERROR_REASONS.ADD_FAILED };
         const value = opacity === undefined ? this.getLayerOpacity(layer.id) : opacity;
         const currentStatus = getLayerStatus(this.state.layerStatuses, layer.id);
         try {
-            if (!forceRecreate
-                && currentStatus !== LAYER_STATUS.ERROR
-                && map.getLayer(layer.id)
-                && map.getSource(layer.id)) {
-                map.setLayoutProperty(layer.id, 'visibility', 'visible');
-                map.setPaintProperty(layer.id, 'raster-opacity', value / 100);
-                return { ok: true };
-            }
-
-            if (map.getLayer(layer.id)) map.removeLayer(layer.id);
-            if (map.getSource(layer.id)) map.removeSource(layer.id);
-
             const built = createSourceSpec(layer, {
                 token: this.mapboxToken,
                 overrides: this.sourceOverrides
             });
-            map.addSource(built.sourceId, built.spec);
-            map.addLayer({
-                id: layer.id,
-                type: 'raster',
-                source: built.sourceId,
-                minzoom: layer.minzoom,
-                maxzoom: layer.maxzoom,
-                layout: {
-                    visibility: 'visible'
-                },
-                paint: {
-                    'raster-opacity': value / 100
-                }
+            const recreate = forceRecreate || currentStatus === LAYER_STATUS.ERROR;
+            ensureLayer(this.map, layer, {
+                source: built,
+                opacity: value / 100,
+                recreate
             });
+            if (this.state.viewMode === 'today') {
+                setMapLayerVisible(this.map, layer.id, false);
+            }
             return { ok: true };
         } catch (error) {
             warnDev('Katman haritaya eklenemedi', `${layer.id}: ${describeError(error)}`);
@@ -374,8 +440,7 @@ class Map extends React.Component {
     removeLayerFromMap = (layer) => {
         if (!this.map) return;
         try {
-            if (this.map.getLayer(layer.id)) this.map.removeLayer(layer.id);
-            if (this.map.getSource(layer.id)) this.map.removeSource(layer.id);
+            removeLayerFromMapController(this.map, layer.id);
         } catch (error) {
             warnDev('Katman haritadan kaldırılamadı', `${layer.id}: ${describeError(error)}`);
         }
@@ -384,63 +449,166 @@ class Map extends React.Component {
     syncLayerOrder = () => {
         if (!this.map) return;
         this.state.openLayers.forEach(id => {
-            if (this.map.getLayer(id)) this.map.moveLayer(id);
+            moveLayerToTop(this.map, id);
         });
     }
 
-    handleLayer = (layer, event) => {
-        const checked = event.target.checked;
-        if (checked) {
-            const previousOpacity = this.state.opacity[layer.id];
-            const nextOpacity = opacityOnEnable(previousOpacity);
-            if (nextOpacity !== previousOpacity) {
-                this.setState(state => ({ opacity: { ...state.opacity, [layer.id]: nextOpacity } }));
+    // Shared method API: enableLayer(id, { zoom }).
+    enableLayer = (layerId, { zoom = true } = {}) => {
+        const layer = this.layerById[layerId];
+        if (!layer) return;
+        if (this.state.openLayers.includes(layerId)) {
+            if (zoom) {
+                this.currentSelectionLayerId = layerId;
+                this.zoomToLayer(layer, { stayIfInView: true });
             }
-            this.currentSelectionLayerId = layer.id;
-            this.setBoundsUnavailable(layer.id, false);
-            // A new selection replaces any earlier pending camera request.
-            this.pendingZoom = cancelAllPendingZooms(this.pendingZoom);
-            this.updateLayerStatus({ type: 'enable', layerId: layer.id }, layer);
-            const result = this.addLayerToMap(layer, { opacity: nextOpacity });
-            if (!result.ok) {
-                this.updateLayerStatus({ type: 'addFailed', layerId: layer.id, reason: result.reason }, layer);
-                this.setState(state => ({
-                    openLayers: state.openLayers.includes(layer.id)
-                        ? state.openLayers
-                        : [...state.openLayers, layer.id]
-                }));
-                return;
+            return;
+        }
+
+        const previousOpacity = this.state.opacity[layer.id];
+        const nextOpacity = opacityOnEnable(previousOpacity);
+        if (nextOpacity !== previousOpacity) {
+            this.setState(state => ({ opacity: { ...state.opacity, [layer.id]: nextOpacity } }));
+        }
+        this.currentSelectionLayerId = layer.id;
+        this.setBoundsUnavailable(layer.id, false);
+        // A new selection replaces any earlier pending camera request.
+        this.pendingZoom = cancelAllPendingZooms(this.pendingZoom);
+        this.updateLayerStatus({ type: 'enable', layerId: layer.id }, layer);
+        const result = this.addLayerToMap(layer, { opacity: nextOpacity });
+        if (!result.ok) {
+            this.updateLayerStatus({ type: 'addFailed', layerId: layer.id, reason: result.reason }, layer);
+            this.updateOpenLayers(state => (
+                state.includes(layer.id) ? state : [...state, layer.id]
+            ));
+            return;
+        }
+        if (this.map) moveLayerToTop(this.map, layer.id);
+        this.updateOpenLayers(
+            state => [...state.filter(id => id !== layer.id), layer.id],
+            () => {
+                if (zoom && !this.unmounted) {
+                    this.zoomToLayer(layer, { stayIfInView: true });
+                }
             }
-            this.bringToFront(layer);
-            this.zoomToLayer(layer, { stayIfInView: true });
-        } else {
-            const status = getLayerStatus(this.state.layerStatuses, layer.id);
-            this.pendingZoom = cancelPendingZoom(this.pendingZoom, layer.id);
-            if (this.currentSelectionLayerId === layer.id) this.currentSelectionLayerId = null;
-            if (status === LAYER_STATUS.ERROR || status === LAYER_STATUS.LOADING) {
-                // Do not keep a broken or half-loaded source around; the next enable starts fresh.
-                this.removeLayerFromMap(layer);
-                this.setBoundsUnavailable(layer.id, false);
-            } else if (this.map && this.map.getLayer(layer.id)) {
-                this.map.setLayoutProperty(layer.id, "visibility", "none");
-            }
-            this.updateLayerStatus({ type: 'disable', layerId: layer.id }, layer);
-            this.setState(state => ({ openLayers: state.openLayers.filter(id => id !== layer.id) }));
+        );
+    }
+
+    // Shared method API: disableLayer(id).
+    disableLayer = (layerId) => {
+        const layer = this.layerById[layerId];
+        if (!layer) return;
+        if (!this.state.openLayers.includes(layerId)) return;
+        const status = getLayerStatus(this.state.layerStatuses, layerId);
+        this.pendingZoom = cancelPendingZoom(this.pendingZoom, layerId);
+        if (this.currentSelectionLayerId === layerId) this.currentSelectionLayerId = null;
+        if (status === LAYER_STATUS.ERROR || status === LAYER_STATUS.LOADING) {
+            // Do not keep a broken or half-loaded source around; the next enable starts fresh.
+            this.removeLayerFromMap(layer);
+            this.setBoundsUnavailable(layerId, false);
+        } else if (this.map) {
+            setMapLayerVisible(this.map, layerId, false);
+        }
+        this.updateLayerStatus({ type: 'disable', layerId }, layer);
+        this.updateOpenLayers(state => state.filter(id => id !== layerId));
+    }
+
+    // Shared method API: disableAll().
+    disableAll = () => {
+        const ids = [...this.state.openLayers];
+        this.currentSelectionLayerId = null;
+        this.pendingZoom = cancelAllPendingZooms(this.pendingZoom);
+        ids.forEach(id => this.disableLayer(id));
+    }
+
+    // Shared method API: bringToFront(id).
+    bringToFront = (layerOrId) => {
+        const layer = typeof layerOrId === 'string' ? this.layerById[layerOrId] : layerOrId;
+        if (!layer) return;
+        if (!this.state.openLayers.includes(layer.id)) return;
+        if (getLayerStatus(this.state.layerStatuses, layer.id) === LAYER_STATUS.ERROR) return;
+        if (this.isOnTop(layer)) return;
+        if (this.map) moveLayerToTop(this.map, layer.id);
+        this.updateOpenLayers(state => [...state.filter(id => id !== layer.id), layer.id]);
+    }
+
+    // Shared method API: setOpacity(id, v), v is a percentage from 0 to 100.
+    setOpacity = (layerId, value) => {
+        const layer = this.layerById[layerId];
+        if (!layer) return;
+        const numeric = Number(value);
+        if (!Number.isFinite(numeric)) return;
+        const clamped = Math.round(Math.min(100, Math.max(0, numeric)));
+        if (this.state.openLayers.includes(layerId)) {
+            this.currentSelectionLayerId = layerId;
+            this.bringToFront(layerId);
+        }
+        if (this.map) setMapLayerOpacity(this.map, layerId, clamped / 100);
+        this.setState(state => ({ opacity: { ...state.opacity, [layerId]: clamped } }));
+    }
+
+    // Shared method API: view/compare state.
+    setViewMode = (mode) => {
+        const normalizedMode = normalizeViewMode(mode);
+        this.applyViewState({ type: 'setViewMode', mode: normalizedMode });
+        this.syncHistoricalVisibility(normalizedMode);
+        if (normalizedMode === 'swipe') {
+            // TODO(Phase 3 - MapComparison): implement the swipe comparison overlay and divider.
         }
     }
 
-    isOnTop = (layer) => {
-        const visibleOpen = this.state.openLayers.filter(
-            id => getLayerStatus(this.state.layerStatuses, id) !== LAYER_STATUS.ERROR
-        );
-        return visibleOpen.length > 0 && visibleOpen[visibleOpen.length - 1] === layer.id;
+    setComparePosition = (position) => {
+        this.applyViewState({ type: 'setComparePosition', position });
     }
 
-    // Layers cover each other, so the one the user touched last goes on top.
-    bringToFront = (layer) => {
-        if (this.isOnTop(layer)) return;
-        if (this.map && this.map.getLayer(layer.id)) this.map.moveLayer(layer.id);
-        this.setState(state => ({ openLayers: [...state.openLayers.filter(id => id !== layer.id), layer.id] }));
+    setCompareLayers = (leftLayerId, rightLayerId) => {
+        this.applyViewState({ type: 'setCompareLayers', leftLayerId, rightLayerId });
+    }
+
+    flyToView = (view) => {
+        if (this.map) flyMapToView(this.map, view);
+    }
+
+    getView = () => getMapView(this.map)
+
+    resetNorthPitch = () => {
+        if (this.map) resetMapNorthPitch(this.map);
+    }
+
+    setActiveYear = (year) => {
+        const next = typeof year === 'number' && Number.isFinite(year) ? year : null;
+        this.setState(state => state.activeYear === next ? null : { activeYear: next });
+    }
+
+    setActiveCategory = (category) => {
+        const valid = LAYER_CATEGORIES.map(item => item.id);
+        const next = valid.includes(category) ? category : null;
+        this.setState(state => state.activeCategory === next ? null : { activeCategory: next });
+    }
+
+    setActiveStory = (storyId) => {
+        const next = typeof storyId === 'string' && storyId.trim() ? storyId : null;
+        this.setState(state => state.activeStoryId === next ? null : { activeStoryId: next });
+    }
+
+    setLabelsVisible = (visible) => {
+        const next = Boolean(visible);
+        this.setState(state => state.labelsVisible === next ? null : { labelsVisible: next });
+    }
+
+    setSheetState = (sheetState) => {
+        const next = SHEET_STATES.includes(sheetState) ? sheetState : 'collapsed';
+        this.setState(state => state.sheetState === next ? null : { sheetState: next });
+    }
+
+    setWelcomeOpen = (open) => {
+        const next = Boolean(open);
+        this.setState(state => state.welcomeOpen === next ? null : { welcomeOpen: next });
+    }
+
+    zoomToLayerById = (layerId) => {
+        const layer = this.layerById[layerId];
+        if (layer) this.handleZoomClick(layer);
     }
 
     handleZoomClick = (layer) => {
@@ -450,8 +618,13 @@ class Map extends React.Component {
         }
         this.currentSelectionLayerId = layer.id;
         this.pendingZoom = cancelAllPendingZooms(this.pendingZoom);
-        this.bringToFront(layer);
+        this.bringToFront(layer.id);
         this.zoomToLayer(layer);
+    }
+
+    handleRetryById = (layerId) => {
+        const layer = this.layerById[layerId];
+        if (layer) this.handleRetry(layer);
     }
 
     handleRetry = (layer) => {
@@ -475,17 +648,6 @@ class Map extends React.Component {
                 this.zoomToLayer(layer, { stayIfInView: true });
             }
         });
-    }
-
-    handleLayerOpacityChange = (layer, event) => {
-        const value = parseInt(event.target.value, 10);
-        // Otherwise the slider of a covered layer would seem to do nothing.
-        this.currentSelectionLayerId = layer.id;
-        this.bringToFront(layer);
-        if (this.map && this.map.getLayer(layer.id)) {
-            this.map.setPaintProperty(layer.id, 'raster-opacity', value / 100);
-        }
-        this.setState(state => ({ opacity: { ...state.opacity, [layer.id]: value } }));
     }
 
     // Right edge of the open side panel, in pixels.
@@ -530,32 +692,12 @@ class Map extends React.Component {
             || !this.map.getLayer(layer.id)
             || getLayerStatus(this.state.layerStatuses, layer.id) === LAYER_STATUS.ERROR) return;
 
-        // If the layer covers the middle of the screen, the user may have gone there on purpose,
-        // so stay put. A layer is hidden below its minzoom, so zoom in just enough, in place.
-        const [west, south, east, north] = bounds;
-        const { lng, lat } = this.map.getCenter();
-        if (stayIfInView && lng >= west && lng <= east && lat >= south && lat <= north) {
-            if (this.map.getZoom() < layer.minzoom) {
-                this.map.easeTo({ zoom: layer.minzoom + 0.1 });
-            }
-            return;
-        }
-
         // Keep the layer clear of the side panel, unless the panel covers most of the screen (mobile).
         const left = this.panelCoversMap() ? 0 : this.panelRight();
-        const bearing = this.map.getBearing();
-        const camera =
-            this.map.cameraForBounds(bounds, { bearing, padding: { top: 40, bottom: 60, right: 40, left: left + 40 } }) ||
-            this.map.cameraForBounds(bounds, { bearing });
-        if (!camera) return;
-
-        this.map.flyTo({
-            center: camera.center,
-            // A layer is hidden below its minzoom, so never stop further out than that.
-            zoom: Math.max(camera.zoom, layer.minzoom + 0.1),
-            bearing,
-            pitch: this.map.getPitch(),
-            speed: 1.4
+        zoomToLayerBounds(this.map, bounds, {
+            minZoom: layer.minzoom,
+            padding: { top: 40, bottom: 60, right: 40, left: left + 40 },
+            stayIfInView
         });
     }
 
@@ -578,6 +720,7 @@ class Map extends React.Component {
             boundsUnavailable,
             statusAnnouncement
         } = this.state;
+        const topVisibleLayerId = this.getTopVisibleLayerId();
 
         return (
             <div className="mapApp" ref={el => this.appContainer = el}>
@@ -594,94 +737,35 @@ class Map extends React.Component {
                     </header>
 
                     <div className="sidePanel-body">
-                        <Accordion allowZeroExpanded>
-                            {LAYER_CATEGORIES.map((item) => {
-                                const groupLayers = layers.filter(layer => layer.category === item.id);
-                                const openCount = groupLayers.filter(layer => openLayers.includes(layer.id)).length;
-                                return (
-                                    <AccordionItem key={item.id}>
-                                        <AccordionItemHeading>
-                                            <AccordionItemButton>
-                                                {item.label}
-                                                {openCount > 0 && <span className="countBadge" aria-label={`${openCount} katman açık`}>{openCount}</span>}
-                                            </AccordionItemButton>
-                                        </AccordionItemHeading>
-                                        <AccordionItemPanel>
-                                            <ul className="layerList">
-                                                {groupLayers.map(layer => {
-                                                    const isOpen = openLayers.includes(layer.id);
-                                                    const status = getLayerStatus(layerStatuses, layer.id);
-                                                    const errorReason = getLayerErrorReason(layerStatuses, layer.id);
-                                                    // With a single layer on there is nothing to tell apart.
-                                                    const isOnTop = openLayers.length > 1 && this.isOnTop(layer);
-                                                    const value = opacity[layer.id] === undefined ? 100 : opacity[layer.id];
-                                                    const hasMapLayer = Boolean(this.map && this.map.getLayer(layer.id));
-                                                    const showActions = isOpen
-                                                        && status !== LAYER_STATUS.ERROR
-                                                        && hasMapLayer;
-                                                    const boundsUnknown = Boolean(boundsUnavailable[layer.id]);
-                                                    const zoomTitle = boundsUnknown ? UNKNOWN_BOUNDS_TOOLTIP : 'Katmana yakınlaştır';
-                                                    return (
-                                                        <li key={layer.id} className={`layerItem${isOpen ? ' active' : ''}${isOnTop ? ' onTop' : ''}`} aria-current={isOnTop || undefined}>
-                                                            <div className="layerRow">
-                                                                <label className="layerToggle">
-                                                                    <input
-                                                                        type="checkbox"
-                                                                        ref={el => { this.layerCheckboxes[layer.id] = el; }}
-                                                                        checked={isOpen}
-                                                                        onChange={(e) => this.handleLayer(layer, e)}
-                                                                        disabled={!mapLoaded} />
-                                                                    <span>{layer.displayName}</span>
-                                                                </label>
-                                                                {showActions && (
-                                                                    <button
-                                                                        type="button"
-                                                                        className="iconButton zoomButton"
-                                                                        onClick={() => this.handleZoomClick(layer)}
-                                                                        disabled={boundsUnknown}
-                                                                        title={zoomTitle}
-                                                                        aria-label={boundsUnknown
-                                                                            ? `${layer.displayName}: ${UNKNOWN_BOUNDS_TOOLTIP}`
-                                                                            : `${layer.displayName} katmanına yakınlaştır`}>
-                                                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                                            <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
-                                                                            <circle cx="11.5" cy="11.5" r="3.5" />
-                                                                            <path d="m17 17-3-3" />
-                                                                        </svg>
-                                                                    </button>
-                                                                )}
-                                                            </div>
-                                                            {isOpen && (
-                                                                <LayerStatus
-                                                                    layer={layer}
-                                                                    status={status}
-                                                                    errorReason={errorReason}
-                                                                    onRetry={this.handleRetry} />
-                                                            )}
-                                                            {showActions && (
-                                                                <div className="opacityRow">
-                                                                    <input
-                                                                        className="slider"
-                                                                        type="range"
-                                                                        min="0" max="100" step="1"
-                                                                        value={value}
-                                                                        onChange={(e) => this.handleLayerOpacityChange(layer, e)}
-                                                                        aria-label={`${layer.displayName} opaklığı`} />
-                                                                    <span className="opacityValue">%{value}</span>
-                                                                    {value === 0 && (
-                                                                        <span className="opacityInvisible">görünmez (%0)</span>
-                                                                    )}
-                                                                </div>
-                                                            )}
-                                                        </li>
-                                                    );
-                                                })}
-                                            </ul>
-                                        </AccordionItemPanel>
-                                    </AccordionItem>
-                                );
-                            })}
-                        </Accordion>
+                        <ActiveLayers
+                            openLayers={openLayers}
+                            layers={layers}
+                            layerStatuses={layerStatuses}
+                            opacity={opacity}
+                            boundsUnavailable={boundsUnavailable}
+                            topVisibleLayerId={topVisibleLayerId}
+                            onBringToFront={this.bringToFront}
+                            onDisableLayer={this.disableLayer}
+                            onDisableAll={this.disableAll}
+                            onOpacityChange={this.setOpacity}
+                            onZoomLayer={this.zoomToLayerById}
+                            onRetryLayer={this.handleRetryById} />
+                        <LayerPanel
+                            categories={LAYER_CATEGORIES}
+                            layers={layers}
+                            openLayers={openLayers}
+                            opacity={opacity}
+                            layerStatuses={layerStatuses}
+                            boundsUnavailable={boundsUnavailable}
+                            mapLoaded={mapLoaded}
+                            topVisibleLayerId={topVisibleLayerId}
+                            hasMapLayer={this.hasMapLayer}
+                            onEnableLayer={this.enableLayer}
+                            onDisableLayer={this.disableLayer}
+                            onZoomLayer={this.zoomToLayerById}
+                            onOpacityChange={this.setOpacity}
+                            onRetryLayer={this.handleRetryById}
+                            registerLayerToggle={this.registerLayerToggle} />
                     </div>
                 </aside>
 
@@ -696,6 +780,16 @@ class Map extends React.Component {
                 )}
 
                 <div ref={el => this.mapContainer = el} className='mapContainer' />
+
+                {/* MOUNT POINT: <SearchBox /> — top-of-map place search (Phase 4). */}
+                {/* MOUNT POINT: <MapControls /> — zoom/locate/fullscreen/north/reset/labels controls (Phase 2b). */}
+                {/* MOUNT POINT: <MapComparison /> — opacity/swipe comparison overlay and divider (Phase 3). */}
+                {/* MOUNT POINT: <MobileBottomSheet /> — replaces the side panel on mobile with sheetState (Phase 2b). */}
+                {/* MOUNT POINT: <WelcomePanel /> — first-visit intro controlled by welcomeOpen (Phase 2b). */}
+                {/* MOUNT POINT: <Timeline /> — bottom timeline using activeYear (Phase 4). */}
+                {/* MOUNT POINT: <StoriesPanel /> — Ankara stories using activeStoryId (Phase 4). */}
+                {/* MOUNT POINT: <ShareButton /> — shareable URL action (Phase 5). */}
+
                 <div className="srOnly" role="status" aria-live="polite" aria-atomic="true">{statusAnnouncement}</div>
 
                 <About open={aboutOpen} onClose={() => this.setAboutOpen(false)} />
