@@ -13,6 +13,8 @@ export const SOURCE_KINDS = {
     VECTOR: 'vector'
 };
 
+export const DEFAULT_TILE_SIZE = 256;
+
 function readEnv() {
     try {
         return (import.meta && import.meta.env) || {};
@@ -27,12 +29,40 @@ export function getMapboxToken(env = readEnv()) {
     return MAP_CONSTANTS.MAPBOX_TOKEN;
 }
 
+function isPositiveNumber(value) {
+    return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
+function cleanBounds(bounds) {
+    if (!Array.isArray(bounds) || bounds.length !== 4) return null;
+    if (!bounds.every(value => typeof value === 'number' && Number.isFinite(value))) return null;
+    return bounds.slice();
+}
+
+function cleanOverrideValue(value) {
+    if (typeof value === 'string') {
+        const trimmed = value.trim();
+        return trimmed ? trimmed : null;
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    const url = typeof value.url === 'string' ? value.url.trim() : '';
+    if (!url) return null;
+    const entry = { url };
+    if (isPositiveNumber(value.tileSize)) entry.tileSize = value.tileSize;
+    if (typeof value.attribution === 'string' && value.attribution.trim()) {
+        entry.attribution = value.attribution.trim();
+    }
+    const bounds = cleanBounds(value.bounds);
+    if (bounds) entry.bounds = bounds;
+    return entry;
+}
+
 function cleanOverrides(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
     const result = {};
     Object.keys(value).forEach(layerId => {
-        const source = value[layerId];
-        if (typeof source === 'string' && source.trim()) result[layerId] = source.trim();
+        const cleaned = cleanOverrideValue(value[layerId]);
+        if (cleaned !== null) result[layerId] = cleaned;
     });
     return result;
 }
@@ -53,6 +83,26 @@ export function getSourceOverrides(env = readEnv()) {
     return parseSourceOverrides(env.VITE_LAYER_SOURCE_OVERRIDES);
 }
 
+export function findUnknownOverrideIds(overrides, layers) {
+    if (!overrides || typeof overrides !== 'object') return [];
+    const ids = (layers || []).map(layer => (typeof layer === 'string' ? layer : layer.id));
+    return Object.keys(overrides).filter(id => !ids.includes(id));
+}
+
+export function warnUnknownOverrideIds(overrides, layers, env = readEnv()) {
+    const unknown = findUnknownOverrideIds(overrides, layers);
+    const isDev = Boolean(env && env.DEV);
+    if (isDev && unknown.length > 0 && typeof console !== 'undefined' && console.warn) {
+        console.warn(`Bilinmeyen katman kaynağı override kimlikleri: ${unknown.join(', ')}`);
+    }
+    return unknown;
+}
+
+export function redactSensitiveText(value) {
+    const text = value === undefined || value === null ? '' : String(value);
+    return text.replace(/(access_token=)[^&\s"'<>]+/gi, '$1[redacted]');
+}
+
 export function getSourceKind(source) {
     if (typeof source !== 'string') return null;
     const value = source.trim();
@@ -67,11 +117,25 @@ export function getSourceKind(source) {
     return null;
 }
 
-export function resolveLayerSource(layer, overrides = {}) {
-    if (overrides && typeof overrides[layer.id] === 'string' && overrides[layer.id].trim()) {
-        return overrides[layer.id].trim();
+function getOverride(overrides, layerId) {
+    if (!overrides || typeof overrides !== 'object') return null;
+    const value = overrides[layerId];
+    if (typeof value === 'string' && value.trim()) return { url: value.trim() };
+    if (value && typeof value === 'object' && typeof value.url === 'string' && value.url.trim()) {
+        return value;
     }
-    return layer.source;
+    return null;
+}
+
+export function resolveLayerSource(layer, overrides = {}) {
+    const override = getOverride(overrides, layer.id);
+    return override ? override.url : layer.source;
+}
+
+function sourceError(message, reason) {
+    const error = new Error(message);
+    error.reason = reason;
+    return error;
 }
 
 // Returns { sourceId, kind, description, spec }. The source id stays tied to the layer id so
@@ -80,40 +144,47 @@ export function createSourceSpec(layer, {
     token = getMapboxToken(),
     overrides = getSourceOverrides()
 } = {}) {
-    const description = resolveLayerSource(layer, overrides);
+    const override = getOverride(overrides, layer.id);
+    const description = override ? override.url : layer.source;
     const kind = getSourceKind(description);
     const sourceId = layer.id;
+    const tileSize = isPositiveNumber(override && override.tileSize)
+        ? override.tileSize
+        : (isPositiveNumber(layer.tileSize) ? layer.tileSize : DEFAULT_TILE_SIZE);
+    const attribution =
+        (override && typeof override.attribution === 'string' && override.attribution.trim() && override.attribution.trim())
+        || (typeof layer.attribution === 'string' && layer.attribution.trim() && layer.attribution.trim())
+        || null;
+    const bounds = cleanBounds(override && override.bounds);
 
+    let spec;
     switch (kind) {
         case SOURCE_KINDS.MAPBOX:
         case SOURCE_KINDS.TILEJSON:
-            return {
-                sourceId,
-                kind,
-                description,
-                spec: {
-                    type: 'raster',
-                    url: tileJsonUrl(description, token),
-                    tileSize: 256
-                }
+            spec = {
+                type: 'raster',
+                url: tileJsonUrl(description, token),
+                tileSize
             };
+            break;
         case SOURCE_KINDS.XYZ:
-            return {
-                sourceId,
-                kind,
-                description,
-                spec: {
-                    type: 'raster',
-                    tiles: [description],
-                    tileSize: 256
-                }
+            spec = {
+                type: 'raster',
+                tiles: [description],
+                tileSize
             };
+            break;
         // Extension points for later phases.
         case SOURCE_KINDS.PMTILES:
         case SOURCE_KINDS.GEOJSON:
         case SOURCE_KINDS.VECTOR:
-            throw new Error(`Kaynak türü henüz desteklenmiyor: ${kind}`);
+            throw sourceError(`Kaynak türü henüz desteklenmiyor: ${kind}`, 'unsupported_source');
         default:
-            throw new Error('Desteklenmeyen harita kaynağı.');
+            throw sourceError('Desteklenmeyen harita kaynağı.', 'invalid_source');
     }
+
+    if (attribution) spec.attribution = attribution;
+    if (bounds) spec.bounds = bounds;
+
+    return { sourceId, kind, description, spec };
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { LAYER_ERROR_MESSAGE, LAYER_STATUS, LAYER_STATUS_LABELS } from '../../services/layerService';
+import { getLayerErrorMessage, LAYER_STATUS, LAYER_STATUS_LABELS } from '../../services/layerService';
 
 const icons = {
     [LAYER_STATUS.LOADING]: (
@@ -29,18 +29,18 @@ const icons = {
 
 // Small status line shown under an open layer in the list. Icon and text together carry the
 // state, so colour is never the only signal.
-function LayerStatus({ layer, status, onRetry }) {
+function LayerStatus({ layer, status, errorReason, onRetry }) {
     if (status === LAYER_STATUS.OFF || !LAYER_STATUS_LABELS[status]) return null;
 
     return (
-        <div className={`layerStatus layerStatus-${status}`}>
+        <div className={`layerStatus layerStatus-${status}`} aria-busy={status === LAYER_STATUS.LOADING || undefined}>
             <span className="layerStatusBadge">
                 {icons[status]}
                 <span>{LAYER_STATUS_LABELS[status]}</span>
             </span>
             {status === LAYER_STATUS.ERROR && (
                 <div className="layerStatusError">
-                    <p className="layerStatusMessage">{LAYER_ERROR_MESSAGE}</p>
+                    <p className="layerStatusMessage">{getLayerErrorMessage(errorReason)}</p>
                     <button
                         type="button"
                         className="retryButton"
