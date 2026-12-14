@@ -227,6 +227,97 @@ describe('Timeline rapid year switching', () => {
     });
 });
 
+describe('Timeline active context and filtering', () => {
+    const layer1934 = groupFor(1934).layers.find(layer => layer.id === 'ibrahimsaricicek-1934');
+    const layer1934Aerial = groupFor(1934).layers.find(layer => layer.id === 'clbshfshp005214o7ad5sw4pi');
+    const layer1938Plan = groupFor(1938).layers[0];
+
+    test('opening the timeline reflects the active map layer and year', () => {
+        const timeline = mountTimeline({
+            map: fakeMap(),
+            layers,
+            viewMode: 'normal',
+            openLayers: [layer1934Aerial.id],
+            activeYear: null,
+            onEnableLayer: () => {},
+            onDisableLayer: () => {},
+            onSetActiveYear: () => {},
+            onSetViewMode: () => {}
+        });
+        expect(timeline.syncSelectionOnOpen()).toBe(true);
+        expect(timeline.state.selectedYear).toBe(1934);
+        expect(timeline.state.selectedLayerId).toBe(layer1934Aerial.id);
+        expect(timeline.state.focusedYearKey).toBe(1934);
+        timeline.componentWillUnmount();
+    });
+
+    test('opening the timeline in today mode keeps Bugün active', () => {
+        const timeline = mountTimeline({
+            map: fakeMap(),
+            layers,
+            viewMode: 'today',
+            openLayers: [layer1934.id],
+            activeYear: 1934,
+            onEnableLayer: () => {},
+            onDisableLayer: () => {},
+            onSetActiveYear: () => {},
+            onSetViewMode: () => {}
+        });
+        timeline.setState({ selectedYear: 1934, selectedLayerId: layer1934.id });
+        expect(timeline.syncSelectionOnOpen()).toBe(true);
+        expect(timeline.state.selectedYear).toBeNull();
+        expect(timeline.state.selectedLayerId).toBeNull();
+        timeline.componentWillUnmount();
+    });
+
+    test('changing to a category without the selected year preserves the current map', () => {
+        const categories = [];
+        const enabled = [];
+        const timeline = mountTimeline({
+            map: fakeMap(),
+            layers,
+            viewMode: 'normal',
+            openLayers: [layer1934Aerial.id],
+            activeCategory: null,
+            onEnableLayer: (id, options) => enabled.push([id, options]),
+            onDisableLayer: () => {},
+            onSetActiveCategory: category => categories.push(category),
+            onSetActiveYear: () => {},
+            onSetViewMode: () => {}
+        });
+        timeline.setState({ selectedYear: 1934, selectedLayerId: layer1934Aerial.id });
+        timeline.handleCategory('plan');
+        expect(categories).toEqual(['plan']);
+        expect(enabled).toEqual([]);
+        expect(timeline.state.selectedYear).toBe(1934);
+        expect(timeline.state.selectedLayerId).toBe(layer1934Aerial.id);
+        timeline.componentWillUnmount();
+    });
+
+    test('changing category switches to an available candidate of the same year', () => {
+        const categories = [];
+        const enabled = [];
+        const timeline = mountTimeline({
+            map: fakeMap(),
+            layers,
+            viewMode: 'normal',
+            openLayers: [layer1934.id],
+            activeCategory: null,
+            onEnableLayer: (id, options) => enabled.push([id, options]),
+            onDisableLayer: () => {},
+            onSetActiveCategory: category => categories.push(category),
+            onSetActiveYear: () => {},
+            onSetViewMode: () => {}
+        });
+        timeline.setState({ selectedYear: 1934, selectedLayerId: layer1934.id });
+        timeline.handleCategory('aerialPhoto');
+        expect(categories).toEqual(['aerialPhoto']);
+        expect(enabled).toEqual([[layer1934Aerial.id, { zoom: false }]]);
+        expect(timeline.state.selectedLayerId).toBe(layer1934Aerial.id);
+        timeline.componentWillUnmount();
+    });
+});
+
 describe('Timeline listener cleanup', () => {
     test('removes the map moveend listener and cancels pending frames on unmount', () => {
         const frames = installFakeAnimationFrames();
