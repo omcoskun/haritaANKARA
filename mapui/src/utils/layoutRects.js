@@ -1,94 +1,121 @@
-// One pure geometry model for the whole map chrome. Map.jsx computes the layout from the
-// viewport and UI state, publishes the resulting CSS custom properties on .mapApp and passes
-// the control state to MapControls. The CSS therefore uses the very same numbers the geometry
-// tests check, so the tests describe what is actually drawn.
+// One pure geometry model for the whole map chrome (spec section 4). Map.jsx computes the
+// layout from the viewport, safe areas and UI state, publishes the resulting CSS custom
+// properties on .mapApp and passes the control variant to MapControls. The CSS therefore uses
+// the same numbers the geometry tests check.
 //
 // Layout modes (see utils/viewport.js):
 // - "sheet": phones (< 768px) and portrait tablets (< 1024px wide, height > width)
 // - "panel": landscape tablets and desktop
 //
-// The preview site injects a "Sürüm" pill: bottom-left on desktop (>= 900px, 220x56px reserved)
-// and top-center below 900px (the page reserves it through --app-top-inset, default 0px).
+// Preview environment:
+// - width < 900: the preview host reserves a top strip through --app-top-inset
+// - width >= 900: a 220x56 rectangle in the bottom-left corner is reserved unconditionally.
 import {
-    DEFAULT_HEADER_HEIGHT,
     isSheetViewport,
     normalizeSheetState,
     sheetHeights
 } from './viewport';
 
 export const LAYOUT_CONSTANTS = Object.freeze({
+    sheetGutter: 8,
+    panelGutter: 12,
     panelLeft: 12,
-    panelTop: 12,
     panelWidth: 300,
     panelGap: 12,
-    panelLogoReserve: 44,
-    panelHeaderPaddingTop: 13,
-    panelHeaderPaddingRight: 8,
-    sharePanelWidth: 96,
-    sharePanelGap: 8,
-    shareSheetSize: 44,
-    shareSheetGap: 8,
-    shareSheetLeft: 8,
-    shareSheetHeaderPadding: 12,
-    shareSheetGrabberHeight: 28,
+    panelBottomReserveMin: 68,
+    panelBottomExtra: 56,
     menuButtonWidth: 120,
     topRowHeight: 44,
     searchMaxWidth: 420,
-    topRowOffsetPanel: 12,
-    topRowOffsetSheet: 8,
-    controlsRightPanel: 12,
+    sheetSearchLeft: 60,
+    sheetSearchRightReserve: 124,
+    sheetSearchGap: 12,
     controlsRightSheet: 8,
-    controlsGapBelowTopRow: 8,
+    controlsRightPanel: 12,
     controlsGroupGap: 8,
-    controlSizeFine: 32,
-    controlSizeTouch: 44,
+    controlSize: 44,
     compareExitWidth: 184,
-    compareLabelHeight: 26,
-    compareLabelGap: 12,
-    compareLabelGapInset: 12,
+    compareExitGap: 12,
+    compareExitReserve: 196,
+    compareLabelHeight: 28,
+    compareLabelGap: 8,
+    compareLabelInset: 12,
     compareLabelBelowTopRow: 8,
     compareHandleSize: 44,
-    timelineToggleWidth: 160,
-    timelineToggleHeightPanel: 40,
-    timelineToggleHeightSheet: 44,
-    timelinePanelGap: 8,
-    timelineBottomPanel: 44,
-    timelineSheetGap: 8,
-    timelineMaxPanelHeight: 360,
-    timelineMaxPanelFraction: 0.46,
+    compareHandleHitSize: 56,
+    compareHandleEdgeMargin: 28,
+    compareHandleMinSpan: 56,
+    timelineToggleWidth: 120,
+    timelineToggleHeight: 44,
+    timelineHeight: 112,
+    timelineShortHeight: 56,
+    timelineShortUsableThreshold: 340,
     timelineMaxWidth: 760,
-    timelinePanelGapInset: 8,
-    welcomeDesktopWidth: 330,
-    welcomeDesktopHeight: 150,
-    welcomeDesktopLeftMin: 240,
-    welcomeDesktopBottom: 64,
-    welcomeSheetMaxWidth: 320,
-    welcomeSheetHeight: 220,
-    welcomeSheetGapAboveCredits: 40,
-    labelsNoticePanelHeight: 34,
-    labelsNoticeSheetHeight: 44,
+    timelineBottomGap: 84,
+    timelineBottomGapShort: 56,
+    welcomeDesktopWidth: 360,
+    welcomeDesktopHeight: 156,
+    welcomeSheetHeight: 156,
     labelsNoticeWidth: 240,
-    labelsNoticeGap: 6,
+    labelsNoticeHeight: 44,
+    labelsNoticeGap: 8,
     toastGap: 8,
+    toastMaxWidth: 420,
     previewMinWidth: 900,
     previewWidth: 220,
     previewHeight: 56,
     previewGap: 12,
-    logoLeft: 10,
-    logoBottom: 10,
+    previewDockLeft: 232,
+    sheetMaxWidth: 560,
+    activeSummaryMaxWidth: 440,
+    activeSummaryHeight: 60,
+    logoLeftSheet: 8,
+    logoLeftPreview: 232,
     logoWidth: 88,
     logoHeight: 23,
-    attributionCompactMaxWidth: 640,
-    attributionCompactSize: 24,
-    attributionFullHeight: 26,
-    attributionFullMaxWidth: 360,
-    attributionMargin: 10,
+    logoTargetHeight: 44,
+    creditRowHeight: 48,
+    creditBottomClearance: 4,
+    attributionCompactSize: 44,
+    attributionExpandedMaxWidth: 360,
+    attributionExpandedMinWidth: 160,
+    attributionMargin: 12,
     scaleHeight: 18,
     scaleWidth: 110,
-    scaleMargin: 10,
-    scaleMinHeight: 700,
-    creditStackGap: 10
+    scaleMargin: 12,
+    scaleBottomOffset: 56,
+    scaleMinUsableHeight: 700,
+    panelBottomOffset: 48,
+    previewTopMinWidth: 900
 });
+
+export const CONTROL_VARIANTS = Object.freeze({
+    complete: 8,
+    compact: 5,
+    zoom: 2,
+    menu: 1,
+    hidden: 0
+});
+
+const CONTROL_GROUP_DEFS = {
+    complete: [
+        { id: 'navigation', items: ['zoomIn', 'zoomOut', 'north'] },
+        { id: 'view', items: ['locate', 'fullscreen'] },
+        { id: 'extra', items: ['home', 'labels', 'more'] }
+    ],
+    compact: [
+        { id: 'navigation', items: ['zoomIn', 'zoomOut', 'north'] },
+        { id: 'secondary', items: ['locate', 'more'] }
+    ],
+    zoom: [
+        { id: 'zoom', items: ['zoomIn', 'zoomOut'] },
+        { id: 'more', items: ['more'] }
+    ],
+    menu: [
+        { id: 'more', items: ['more'] }
+    ],
+    hidden: []
+};
 
 function nonNegative(value, fallback = 0) {
     const numeric = Number(value);
@@ -97,8 +124,10 @@ function nonNegative(value, fallback = 0) {
 
 function clampNumber(value, fallback, min, max) {
     const numeric = Number(value);
-    if (!Number.isFinite(numeric)) return fallback;
-    return Math.min(max, Math.max(min, numeric));
+    const safeMin = Math.min(min, max);
+    const safeMax = Math.max(min, max);
+    if (!Number.isFinite(numeric)) return Math.min(safeMax, Math.max(safeMin, fallback));
+    return Math.min(safeMax, Math.max(safeMin, numeric));
 }
 
 export function makeRect(x, y, width, height) {
@@ -134,16 +163,112 @@ export function rectIsInside(rect, container, tolerance = 0) {
     );
 }
 
-function emptyLayout(width, height, topInset) {
+// One explicit owner for the mobile bottom anchor (spec 10.1).
+export function resolveBottomSurface({
+    sheetMode = false,
+    welcomeOpen = false,
+    timelineOpen = false,
+    sheetState = 'collapsed',
+    hasActiveLayer = false,
+    compareActive = false
+} = {}) {
+    if (welcomeOpen && !compareActive) {
+        return 'welcome';
+    }
+
+    if (sheetMode && sheetState !== 'collapsed') {
+        return 'catalog';
+    }
+
+    if (timelineOpen) {
+        return 'timeline';
+    }
+
+    if (sheetMode) {
+        return hasActiveLayer
+            ? 'active-sheet'
+            : 'idle-sheet';
+    }
+
+    return 'desktop';
+}
+
+function buildCssVars(values) {
+    const C = LAYOUT_CONSTANTS;
+    const defaults = {
+        '--sheet-height': '0px',
+        '--layout-viewport-height': '0px',
+        '--layout-viewport-offset-top': '0px',
+        '--layout-viewport-offset-left': '0px',
+        '--layout-safe-bottom': '0px',
+        '--layout-dock-left': '0px',
+        '--layout-dock-width': '0px',
+        '--layout-bottom-occupied': '0px',
+        '--layout-credit-bottom': `${C.creditBottomClearance}px`,
+        '--layout-top-row-top': `${C.panelGutter}px`,
+        '--layout-top-row-offset': `${C.panelGutter}px`,
+        '--layout-top-row-height': `${C.topRowHeight}px`,
+        '--layout-search-left': '12px',
+        '--layout-search-width': '320px',
+        '--layout-share-left': '8px',
+        '--layout-share-top': `${C.panelGutter}px`,
+        '--layout-compare-exit-left': '0px',
+        '--layout-compare-exit-width': `${C.compareExitWidth}px`,
+        '--layout-controls-right': `${C.controlsRightPanel}px`,
+        '--layout-controls-top': `${C.panelGutter}px`,
+        '--layout-control-size': `${C.controlSize}px`,
+        '--layout-control-group-gap': `${C.controlsGroupGap}px`,
+        '--layout-panel-left': `${C.panelLeft}px`,
+        '--layout-panel-top': `${C.panelGutter}px`,
+        '--layout-panel-width': `${C.panelWidth}px`,
+        '--layout-panel-max-height': '0px',
+        '--layout-panel-bottom-reserve': `${C.panelBottomReserveMin}px`,
+        '--layout-logo-left': '12px',
+        '--layout-attribution-right': '12px',
+        '--layout-scale-right': '12px',
+        '--layout-scale-bottom': '56px',
+        '--layout-labels-left': '12px',
+        '--layout-labels-top': '64px',
+        '--layout-labels-top-offset': '64px',
+        '--layout-compare-label-left': '12px',
+        '--layout-compare-label-right': '12px',
+        '--layout-compare-label-top': '64px',
+        '--layout-compare-label-top-offset': '64px',
+        '--layout-compare-label-max-width': '0px',
+        '--layout-handle-center-x': '50%',
+        '--layout-handle-center-y': '50%',
+        '--layout-timeline-left': '0px',
+        '--layout-timeline-width': '0px',
+        '--layout-timeline-panel-width': '0px',
+        '--layout-timeline-height': `${C.timelineHeight}px`,
+        '--layout-timeline-bottom': `${C.panelGutter}px`,
+        '--layout-timeline-toggle-width': `${C.timelineToggleWidth}px`,
+        '--layout-timeline-toggle-height': `${C.timelineToggleHeight}px`,
+        '--layout-timeline-max-height': '0px',
+        '--layout-welcome-left': '0px',
+        '--layout-welcome-bottom': '0px',
+        '--layout-welcome-width': '0px',
+        '--layout-welcome-height': '0px',
+        '--layout-welcome-max-height': '0px',
+        '--layout-toast-top': '64px',
+        '--layout-toast-top-offset': '64px',
+        '--layout-toast-center-x': '50%'
+    };
+    return { ...defaults, ...values };
+}
+
+function emptyLayout(width, height, topInset, safeInsets) {
     const zero = makeRect(0, 0, 0, 0);
     return {
         mode: 'sheet',
         touch: true,
         viewport: { width, height },
         topInset,
-        controlSize: LAYOUT_CONSTANTS.controlSizeTouch,
+        safeInsets,
+        controlSize: LAYOUT_CONSTANTS.controlSize,
         controlsCollapsed: false,
         controlsHidden: true,
+        controlVariant: 'hidden',
         sheetHeight: 0,
         sheetTop: Math.max(0, height),
         visibleMap: zero,
@@ -158,16 +283,25 @@ function emptyLayout(width, height, topInset) {
         labels: null,
         labelsNotice: null,
         handle: null,
+        handleHitRect: null,
         handleCenter: null,
         welcome: null,
         timelineVisible: false,
         timelineToggle: null,
         timelinePanel: null,
+        timelineStrip: null,
         logo: zero,
         attribution: zero,
         scale: null,
         preview: null,
+        activeSummary: null,
+        bottomSurface: 'idle-sheet',
+        bottomOccupied: 0,
+        bottomEdge: Math.max(0, height),
+        dockLeft: 0,
+        dockWidth: 0,
         cssVars: buildCssVars({
+            '--layout-viewport-height': `${height}px`,
             '--layout-search-width': '0px',
             '--layout-timeline-width': '0px',
             '--layout-timeline-panel-width': '0px',
@@ -176,433 +310,486 @@ function emptyLayout(width, height, topInset) {
     };
 }
 
-function buildCssVars(values) {
-    const defaults = {
-        '--sheet-height': '0px',
-        '--layout-top-row-offset': `${LAYOUT_CONSTANTS.topRowOffsetPanel}px`,
-        '--layout-top-row-height': `${LAYOUT_CONSTANTS.topRowHeight}px`,
-        '--layout-search-left': '12px',
-        '--layout-search-width': '320px',
-        '--layout-share-left': '8px',
-        '--layout-compare-exit-left': '0px',
-        '--layout-compare-exit-width': `${LAYOUT_CONSTANTS.compareExitWidth}px`,
-        '--layout-controls-right': `${LAYOUT_CONSTANTS.controlsRightPanel}px`,
-        '--layout-control-size': `${LAYOUT_CONSTANTS.controlSizeFine}px`,
-        '--layout-control-group-gap': `${LAYOUT_CONSTANTS.controlsGroupGap}px`,
-        '--layout-panel-bottom-reserve': `${LAYOUT_CONSTANTS.panelLogoReserve}px`,
-        '--layout-labels-left': '12px',
-        '--layout-labels-top-offset': '64px',
-        '--layout-compare-label-left': '12px',
-        '--layout-compare-label-right': '12px',
-        '--layout-compare-label-top-offset': '64px',
-        '--layout-compare-label-max-width': '0px',
-        '--layout-handle-center-y': '50%',
-        '--layout-timeline-left': '0px',
-        '--layout-timeline-width': '0px',
-        '--layout-timeline-panel-width': '0px',
-        '--layout-timeline-bottom': `${LAYOUT_CONSTANTS.timelineBottomPanel}px`,
-        '--layout-timeline-toggle-width': `${LAYOUT_CONSTANTS.timelineToggleWidth}px`,
-        '--layout-timeline-toggle-height': `${LAYOUT_CONSTANTS.timelineToggleHeightPanel}px`,
-        '--layout-timeline-max-height': '0px',
-        '--layout-welcome-left': '0px',
-        '--layout-welcome-bottom': `${LAYOUT_CONSTANTS.welcomeDesktopBottom}px`,
-        '--layout-welcome-width': '0px',
-        '--layout-welcome-max-height': '0px',
-        '--layout-toast-top-offset': '64px'
-    };
-    return { ...defaults, ...values };
-}
-
 export function computeLayout(options = {}) {
     const C = LAYOUT_CONSTANTS;
     const width = nonNegative(options.width);
     const height = nonNegative(options.height);
-    const topInset = Math.max(0, Number(options.topInset) || 0);
-    if (width === 0 || height === 0) return emptyLayout(width, height, topInset);
+    const previewTopInset = Math.max(0, Number(options.topInset) || 0);
+    const inputInsets = options.safeInsets && typeof options.safeInsets === 'object'
+        ? options.safeInsets
+        : {};
+    const safeInsets = {
+        top: Math.max(0, Number(inputInsets.top !== undefined ? inputInsets.top : options.safeTop) || 0),
+        right: Math.max(0, Number(inputInsets.right !== undefined ? inputInsets.right : options.safeRight) || 0),
+        bottom: Math.max(0, Number(inputInsets.bottom !== undefined ? inputInsets.bottom : options.safeBottom) || 0),
+        left: Math.max(0, Number(inputInsets.left !== undefined ? inputInsets.left : options.safeLeft) || 0)
+    };
+    const { top: safeTop, right: safeRight, bottom: safeBottom, left: safeLeft } = safeInsets;
+    const previewTopApplies = width < C.previewTopMinWidth;
+    const topInset = safeTop + (previewTopApplies ? previewTopInset : 0);
+    if (width === 0 || height === 0) return emptyLayout(width, height, topInset, safeInsets);
 
     const sheetMode = isSheetViewport(width, height);
     const touch = options.touch === undefined ? sheetMode : Boolean(options.touch);
-    const panelOpen = !sheetMode && (options.panelOpen === undefined ? true : Boolean(options.panelOpen));
+    const compareActive = Boolean(options.compareActive);
+    const panelRequested = options.panelOpen === undefined ? false : Boolean(options.panelOpen);
+    // Entering comparison closes the panel (spec 4.6).
+    const panelOpen = !sheetMode && !compareActive && panelRequested;
     const sheetState = normalizeSheetState(options.sheetState);
-    const headerHeight = nonNegative(options.sheetHeaderHeight, DEFAULT_HEADER_HEIGHT);
+    const hasActiveLayer = options.hasActiveLayer !== undefined
+        ? Boolean(options.hasActiveLayer)
+        : Number(options.openLayerCount) > 0;
+    const previewReserved = width >= C.previewMinWidth;
+    const gap = sheetMode ? C.sheetGutter : C.panelGutter;
+    const usableHeight = Math.max(0, height - topInset - safeBottom);
+    const topRowY = topInset + gap; // Y
+    const topRowHeight = C.topRowHeight;
+    const topRowBottom = topRowY + topRowHeight;
 
-    const heights = sheetMode ? sheetHeights(height, headerHeight) : null;
+    const heights = sheetMode
+        ? sheetHeights({
+            viewportHeight: height,
+            topInset,
+            safeBottom,
+            hasActiveLayer,
+            measuredCollapsedHeight: options.sheetCollapsedContentHeight
+        })
+        : null;
     const sheetHeight = sheetMode
         ? Math.min(height, Math.max(0, heights[sheetState]))
         : 0;
-    const sheetTop = height - sheetHeight;
-    const sheet = sheetMode ? makeRect(0, sheetTop, width, sheetHeight) : null;
 
-    const preview = (!sheetMode && width >= C.previewMinWidth)
+    // Mobile dock geometry (spec 4.5).
+    const minDockLeft = previewReserved ? Math.max(safeLeft, C.previewDockLeft) : safeLeft;
+    const dockWidth = Math.max(0, Math.min(C.sheetMaxWidth, width - minDockLeft - safeRight));
+    const dockLeft = Math.min(
+        width - safeRight - dockWidth,
+        Math.max(minDockLeft, Math.round((width - dockWidth) / 2))
+    );
+
+    const preview = previewReserved
         ? makeRect(0, height - C.previewHeight, C.previewWidth, C.previewHeight)
         : null;
-    const panelBottomReserve = preview
-        ? C.previewHeight + C.previewGap
-        : C.panelLogoReserve;
-    const panelRightEdge = C.panelLeft + C.panelWidth;
-    const panel = panelOpen
-        ? makeRect(C.panelLeft, C.panelTop, C.panelWidth, Math.max(0, height - C.panelTop - panelBottomReserve))
-        : null;
 
-    const compareActive = Boolean(options.compareActive);
     const comparePosition = clampNumber(options.comparePosition, 50, 0, 100);
     const labelsVisible = Boolean(options.labelsVisible);
-
     const welcomeRequested = Boolean(options.welcomeOpen);
     const welcomeVisible = welcomeRequested
         && !compareActive
         && (!sheetMode || sheetState === 'collapsed');
-    const timelineAllowed = !welcomeVisible && (!sheetMode || sheetState === 'collapsed');
     const timelineRequestedOpen = Boolean(options.timelineOpen);
+    const measuredWelcomeHeight = nonNegative(options.welcomeHeight, 0);
+    const welcomeSheetHeight = Math.min(
+        height,
+        Math.max(C.welcomeSheetHeight, measuredWelcomeHeight) + safeBottom
+    );
+    const welcomeDesktopHeight = Math.min(
+        height,
+        Math.max(C.welcomeDesktopHeight, measuredWelcomeHeight)
+    );
+    const timelineContentHeight = usableHeight < C.timelineShortUsableThreshold
+        ? C.timelineShortHeight
+        : C.timelineHeight;
+    const timelineMobileHeight = Math.min(height, timelineContentHeight + safeBottom);
 
-    // Credits and scale sit in the bottom corners, lifted above the sheet.
-    const logo = makeRect(
-        C.logoLeft,
-        sheetTop - C.logoBottom - C.logoHeight,
-        C.logoWidth,
-        C.logoHeight
-    );
-    const compactAttribution = width <= C.attributionCompactMaxWidth;
-    const attributionWidth = compactAttribution
-        ? C.attributionCompactSize
-        : Math.min(C.attributionFullMaxWidth, Math.max(0, width - 2 * C.attributionMargin));
-    const attributionHeight = compactAttribution
-        ? C.attributionCompactSize
-        : C.attributionFullHeight;
-    const attribution = makeRect(
-        width - C.attributionMargin - attributionWidth,
-        sheetTop - C.attributionMargin - attributionHeight,
-        attributionWidth,
-        attributionHeight
-    );
-    // The scale bar is hidden on the sheet layout (phones and portrait tablets) and on short
-    // screens (< 700px high): there the bottom corners belong to the logo, credits and sheet.
-    const scale = (!sheetMode && height >= C.scaleMinHeight)
+    const bottomSurface = resolveBottomSurface({
+        sheetMode,
+        welcomeOpen: welcomeVisible,
+        timelineOpen: timelineRequestedOpen,
+        sheetState,
+        hasActiveLayer,
+        compareActive
+    });
+
+    let bottomOccupied;
+    if (sheetMode) {
+        if (bottomSurface === 'welcome') bottomOccupied = welcomeSheetHeight;
+        else if (bottomSurface === 'timeline') bottomOccupied = timelineMobileHeight;
+        else bottomOccupied = sheetHeight;
+    } else {
+        bottomOccupied = safeBottom;
+    }
+    bottomOccupied = Math.max(0, Math.min(height, bottomOccupied));
+    const bottomEdge = height - bottomOccupied;
+
+    const sheetVisible = sheetMode
+        && (bottomSurface === 'catalog' || bottomSurface === 'active-sheet' || bottomSurface === 'idle-sheet');
+    const sheet = sheetVisible
+        ? makeRect(dockLeft, height - sheetHeight, dockWidth, sheetHeight)
+        : null;
+
+    // Panel geometry (spec 4.6). The desktop panel initially remains closed.
+    const panelBottomReserve = previewReserved
+        ? Math.max(C.panelBottomReserveMin, safeBottom + C.panelBottomExtra)
+        : safeBottom + C.panelBottomExtra;
+    const panel = panelOpen
         ? makeRect(
-            width - C.attributionMargin - C.scaleWidth,
-            attribution.y - C.creditStackGap - C.scaleHeight,
+            safeLeft + C.panelLeft,
+            topRowY,
+            C.panelWidth,
+            Math.max(0, height - topRowY - panelBottomReserve)
+        )
+        : null;
+    const panelRightEdge = panel ? rectRight(panel) : 0;
+
+    // Credits: target row starts at bottomEdge - 48 on sheet layouts and within the bottom
+    // 48 px on panel layouts.
+    const creditBottomReserve = sheetMode ? bottomOccupied : safeBottom;
+    const creditRowTop = Math.max(0, height - creditBottomReserve - C.creditRowHeight);
+    const logo = sheetMode
+        ? makeRect(safeLeft + C.logoLeftSheet, creditRowTop, C.logoWidth, C.logoTargetHeight)
+        : makeRect(
+            previewReserved ? C.logoLeftPreview : safeLeft + C.panelGutter,
+            creditRowTop,
+            C.logoWidth,
+            C.logoTargetHeight
+        );
+
+    let attribution;
+    let attributionCompact = false;
+    if (sheetMode) {
+        attributionCompact = true;
+        attribution = makeRect(
+            width - safeRight - C.sheetGutter - C.attributionCompactSize,
+            creditRowTop,
+            C.attributionCompactSize,
+            C.attributionCompactSize
+        );
+    } else if (options.attributionCompact === true) {
+        attributionCompact = true;
+        attribution = makeRect(
+            width - safeRight - C.attributionMargin - C.attributionCompactSize,
+            creditRowTop,
+            C.attributionCompactSize,
+            C.attributionCompactSize
+        );
+    } else {
+        const available = width - safeRight - C.attributionMargin
+            - (logo.x + logo.width + C.panelGap);
+        const expandedWidth = Math.min(C.attributionExpandedMaxWidth, Math.max(0, available));
+        if (expandedWidth < C.attributionExpandedMinWidth) {
+            attributionCompact = true;
+            attribution = makeRect(
+                width - safeRight - C.attributionMargin - C.attributionCompactSize,
+                creditRowTop,
+                C.attributionCompactSize,
+                C.attributionCompactSize
+            );
+        } else {
+            attribution = makeRect(
+                width - safeRight - C.attributionMargin - expandedWidth,
+                creditRowTop,
+                expandedWidth,
+                C.attributionCompactSize
+            );
+        }
+    }
+
+    const scale = (!sheetMode && usableHeight >= C.scaleMinUsableHeight)
+        ? makeRect(
+            width - safeRight - C.scaleMargin - C.scaleWidth,
+            height - safeBottom - C.scaleBottomOffset - C.scaleHeight,
             C.scaleWidth,
             C.scaleHeight
         )
         : null;
 
-    // Top row: search box on the left, compare exit next to it (panel layout only), controls.
-    const controlSize = (sheetMode || touch) ? C.controlSizeTouch : C.controlSizeFine;
-    const topRowOffset = sheetMode ? C.topRowOffsetSheet : C.topRowOffsetPanel;
-    const topRowTop = topInset + topRowOffset;
-    const topRowBottom = topRowTop + C.topRowHeight;
-    const controlsRight = sheetMode ? C.controlsRightSheet : C.controlsRightPanel;
+    // Top row: share, search, compare exit and the control column.
+    const controlSize = C.controlSize;
+    const controlsRight = sheetMode ? safeRight + C.controlsRightSheet : safeRight + C.controlsRightPanel;
     const controlsLeft = width - controlsRight - controlSize;
+    const share = sheetMode
+        ? makeRect(safeLeft + C.sheetGutter, topRowY, controlSize, controlSize)
+        : makeRect(width - safeRight - 112, topRowY, controlSize, controlSize);
 
-    // Share button: in the side panel header (panel layout, panel open), left of the search
-    // in the top row (sheet collapsed), or in the sheet header row (sheet half/full).
-    let share = null;
     let searchLeft;
+    let searchWidth;
     if (sheetMode) {
-        if (sheetState === 'collapsed') {
-            share = makeRect(C.shareSheetLeft, topRowTop, C.shareSheetSize, C.shareSheetSize);
-            searchLeft = share.x + share.width + C.shareSheetGap;
-        } else {
-            searchLeft = C.shareSheetLeft;
-            share = makeRect(
-                width - C.shareSheetHeaderPadding - C.shareSheetSize - C.shareSheetGap - C.shareSheetSize,
-                sheetTop + C.shareSheetGrabberHeight,
-                C.shareSheetSize,
-                C.shareSheetSize
-            );
-        }
-    } else if (panelOpen) {
-        searchLeft = panelRightEdge + C.panelGap;
-        share = makeRect(
-            panelRightEdge - C.panelHeaderPaddingRight - controlSize - C.sharePanelGap - C.sharePanelWidth,
-            panel.y + C.panelHeaderPaddingTop,
-            C.sharePanelWidth,
-            controlSize
-        );
+        searchLeft = safeLeft + C.sheetSearchLeft;
+        searchWidth = Math.max(0, Math.min(
+            C.searchMaxWidth,
+            width - safeLeft - safeRight - C.sheetSearchRightReserve
+        ));
     } else {
-        searchLeft = C.panelLeft + C.menuButtonWidth + C.panelGap;
+        searchLeft = panelOpen ? safeLeft + 324 : safeLeft + 144;
+        const controlsForSearchLeft = width - safeRight - C.controlsRightPanel - controlSize;
+        const shareLeft = controlsForSearchLeft - 12 - controlSize;
+        const searchRight = shareLeft - 12;
+        const compareReserve = compareActive ? C.compareExitReserve : 0;
+        searchWidth = Math.max(0, Math.min(
+            C.searchMaxWidth,
+            searchRight - searchLeft - compareReserve
+        ));
     }
+    const search = makeRect(searchLeft, topRowY, searchWidth, topRowHeight);
+    const compareExit = (compareActive && !sheetMode)
+        ? makeRect(searchLeft + searchWidth + C.compareExitGap, topRowY, C.compareExitWidth, topRowHeight)
+        : null;
 
-    const searchRightLimit = controlsLeft - 12;
-    let searchAvailable = searchRightLimit - searchLeft;
-    let compareExit = null;
-    if (compareActive && !sheetMode) {
-        const exitLeft = searchRightLimit - C.compareExitWidth;
-        searchAvailable = Math.max(0, exitLeft - 8 - searchLeft);
-        const widthForSearch = Math.min(C.searchMaxWidth, searchAvailable);
-        compareExit = makeRect(
-            searchLeft + widthForSearch + 8,
-            topRowTop,
-            C.compareExitWidth,
-            C.topRowHeight
-        );
-    }
-    const searchWidth = Math.max(0, Math.min(C.searchMaxWidth, searchAvailable));
-    const search = makeRect(searchLeft, topRowTop, searchWidth, C.topRowHeight);
-
-    // Controls: 3 groups ([+, -, compass], [locate, fullscreen], [flat, home, labels]).
-    // If the full column does not fit above the sheet/credits, the third group collapses into
-    // a single "Diğer" toggle; if even that does not fit (e.g. sheet half open) it is hidden.
-    let controlsBottomLimit = sheetTop - 8;
-    const overlapsControlsHorizontally = rect => (
-        rect && rect.width > 0
-        && controlsLeft < rect.x + rect.width
-        && controlsLeft + controlSize > rect.x
-    );
-    if (overlapsControlsHorizontally(attribution)) {
-        controlsBottomLimit = Math.min(controlsBottomLimit, attribution.y - 8);
-    }
-    if (scale && overlapsControlsHorizontally(scale)) {
-        controlsBottomLimit = Math.min(controlsBottomLimit, scale.y - 8);
-    }
-    const fullControlsHeight = 8 * controlSize + 2 * C.controlsGroupGap;
-    const collapsedControlsHeight = 6 * controlSize + 2 * C.controlsGroupGap;
-    const availableControlsHeight = Math.max(0, controlsBottomLimit - topRowTop);
-    let controlsCollapsed = false;
-    let controlsHidden = false;
-    let controlsHeight = 0;
-    if (availableControlsHeight >= fullControlsHeight) {
-        controlsHeight = fullControlsHeight;
-    } else if (availableControlsHeight >= collapsedControlsHeight) {
-        controlsCollapsed = true;
-        controlsHeight = collapsedControlsHeight;
-    } else {
-        controlsHidden = true;
-    }
-    const controls = controlsHidden
-        ? null
-        : makeRect(controlsLeft, topRowTop, controlSize, controlsHeight);
-    const controlGroups = [];
-    if (!controlsHidden) {
-        let y = topRowTop;
-        controlGroups.push({ id: 'navigation', rect: makeRect(controlsLeft, y, controlSize, 3 * controlSize) });
-        y += 3 * controlSize + C.controlsGroupGap;
-        controlGroups.push({ id: 'view', rect: makeRect(controlsLeft, y, controlSize, 2 * controlSize) });
-        y += 2 * controlSize + C.controlsGroupGap;
-        controlGroups.push({
-            id: 'extra',
-            rect: makeRect(controlsLeft, y, controlSize, controlsCollapsed ? controlSize : 3 * controlSize)
-        });
-    }
-
-    // Horizontal band that belongs to the map, clear of the side panel and the control column.
-    const mapLeft = sheetMode ? 0 : (panelOpen ? panelRightEdge : 0);
-    const mapRight = controls ? controlsLeft - 12 : width;
-
+    // Comparison labels (spec 9.6): calculate available width separately for both sides.
     const labelTop = topRowBottom + C.compareLabelBelowTopRow;
+    const labelLeftEdge = safeLeft + C.compareLabelInset;
+    const labelRightEdge = Math.max(
+        labelLeftEdge,
+        (controlsLeft - C.compareLabelInset)
+    );
+    const dividerX = (width * comparePosition) / 100;
+    const maxHandleX = Math.max(safeLeft + C.compareHandleEdgeMargin, width - safeRight - C.compareHandleEdgeMargin);
+    const handleXBase = clampNumber(
+        dividerX,
+        width / 2,
+        safeLeft + C.compareHandleEdgeMargin,
+        maxHandleX
+    );
     let labels = null;
     if (compareActive) {
-        const labelLeftEdge = mapLeft + C.compareLabelGapInset;
-        const labelRightEdge = (controls ? controlsLeft - C.compareLabelGapInset : width - C.compareLabelGapInset);
-        const maxWidth = Math.max(
-            0,
-            Math.floor((labelRightEdge - labelLeftEdge - C.compareLabelGap) / 2)
-        );
+        const leftAvailable = Math.max(0, dividerX - C.compareLabelGap - labelLeftEdge);
+        const rightAvailable = Math.max(0, labelRightEdge - dividerX - C.compareLabelGap);
         labels = {
             top: labelTop,
             height: C.compareLabelHeight,
-            maxWidth,
+            maxWidth: Math.max(0, Math.min(leftAvailable, rightAvailable)),
             leftEdge: labelLeftEdge,
             rightEdge: labelRightEdge,
-            left: makeRect(labelLeftEdge, labelTop, maxWidth, C.compareLabelHeight),
+            left: makeRect(labelLeftEdge, labelTop, leftAvailable, C.compareLabelHeight),
             right: makeRect(
-                labelRightEdge - maxWidth,
+                labelRightEdge - rightAvailable,
                 labelTop,
-                maxWidth,
+                rightAvailable,
                 C.compareLabelHeight
             )
         };
     }
 
-    const noticeHeight = sheetMode ? C.labelsNoticeSheetHeight : C.labelsNoticePanelHeight;
-    const noticeLeft = sheetMode
-        ? 8
-        : (panelOpen ? panelRightEdge + C.panelGap : C.panelLeft + C.menuButtonWidth + C.panelGap);
-    const noticeTop = labelTop + (compareActive ? C.compareLabelHeight + C.labelsNoticeGap : 0);
+    const noticeTop = compareActive
+        ? labelTop + C.compareLabelHeight + C.labelsNoticeGap
+        : topRowBottom + C.labelsNoticeGap;
+    const noticeLeft = searchLeft;
+    const noticeMaxRight = (controlsLeft - C.panelGutter) || (width - safeRight - C.panelGutter);
     const labelsNotice = labelsVisible
         ? makeRect(
             noticeLeft,
             noticeTop,
-            Math.min(C.labelsNoticeWidth, Math.max(0, (controls ? controlsLeft - 12 : width - 12) - noticeLeft)),
-            noticeHeight
+            Math.min(
+                C.labelsNoticeWidth,
+                Math.max(0, Math.min(noticeMaxRight, width - safeRight - C.panelGutter) - noticeLeft)
+            ),
+            C.labelsNoticeHeight
         )
         : null;
 
-    let handleTopBound = topRowBottom + 8;
-    if (labels) handleTopBound = Math.max(handleTopBound, rectBottom(labels.left) + 8);
-    if (labelsNotice) handleTopBound = Math.max(handleTopBound, rectBottom(labelsNotice) + 8);
+    // Desktop bottom controls (spec 4.7): timeline, active summary or welcome end here.
+    const bottomGap = usableHeight >= C.scaleMinUsableHeight
+        ? C.timelineBottomGap
+        : C.timelineBottomGapShort;
+    const bottomControlEdge = height - safeBottom - bottomGap;
 
-    // Timeline: one pill docked above the sheet (sheet layout) or bottom-centre (panel layout),
-    // with its panel above it. The pill is lifted over the logo/attribution strip when needed.
-    const toggleHeight = sheetMode ? C.timelineToggleHeightSheet : C.timelineToggleHeightPanel;
-    const toggleWidth = C.timelineToggleWidth;
-    let timelineRootLeft = 0;
-    let timelineRootWidth = 0;
-    let timelinePanelWidth = 0;
-    let timelineBottomOffset = sheetMode ? sheetHeight + C.timelineSheetGap : C.timelineBottomPanel;
-    let timelineToggle = null;
-    let timelinePanel = null;
-    let timelineMaxAllowed = 0;
-
-    const desiredPanelHeight = Math.min(C.timelineMaxPanelHeight, Math.round(height * C.timelineMaxPanelFraction));
-    const measuredPanelHeight = Number(options.timelinePanelHeight);
-    const hasMeasuredPanel = Number.isFinite(measuredPanelHeight) && measuredPanelHeight > 0;
-    if (timelineAllowed) {
-        if (sheetMode) {
-            timelineRootLeft = 8;
-            timelineRootWidth = Math.max(0, width - 16);
-            // The panel leaves the control column's strip free on the right.
-            timelinePanelWidth = Math.max(0, (controlsLeft - 12) - 8);
-            const toggleX = Math.round(width / 2 - toggleWidth / 2);
-            const baseToggleY = height - (sheetHeight + C.timelineSheetGap) - toggleHeight;
-            let toggleY = baseToggleY;
-            let toggleRect = makeRect(toggleX, toggleY, toggleWidth, toggleHeight);
-            const credits = [logo, attribution];
-            if (credits.some(credit => rectsIntersect(toggleRect, credit))) {
-                const creditTop = Math.min(...credits.map(credit => credit.y));
-                const bottomEdge = creditTop - C.labelsNoticeGap;
-                toggleY = bottomEdge - toggleHeight;
-                timelineBottomOffset = height - bottomEdge;
-                toggleRect = makeRect(toggleX, toggleY, toggleWidth, toggleHeight);
-            }
-            timelineToggle = toggleRect;
-            const panelBottom = toggleY - C.timelinePanelGap;
-            const reserveForHandle = compareActive ? C.compareHandleSize + 4 : 0;
-            const maxAllowed = Math.max(0, panelBottom - handleTopBound - reserveForHandle);
-            const cssMaxHeight = Math.min(desiredPanelHeight, maxAllowed);
-            timelineMaxAllowed = cssMaxHeight;
-            if (timelineRequestedOpen) {
-                const panelHeight = hasMeasuredPanel
-                    ? Math.min(measuredPanelHeight, cssMaxHeight)
-                    : cssMaxHeight;
-                timelinePanel = makeRect(
-                    timelineRootLeft,
-                    panelBottom - panelHeight,
-                    timelinePanelWidth,
-                    panelHeight
-                );
-            }
-        } else {
-            const previewLimit = preview ? C.previewWidth + C.previewGap : 12;
-            const panelLimit = panelOpen ? panelRightEdge + C.panelGap : 12;
-            const leftLimit = Math.max(previewLimit, panelLimit);
-            const rightLimit = Math.min(
-                width - 12,
-                controls ? controlsLeft - 12 : width - 12
-            );
-            const availableWidth = Math.max(0, rightLimit - leftLimit);
-            timelineRootWidth = Math.min(C.timelineMaxWidth, availableWidth);
-            if (availableWidth >= C.timelineMaxWidth) {
-                const centeredLeft = (width - timelineRootWidth) / 2;
-                timelineRootLeft = Math.max(
-                    leftLimit,
-                    Math.min(centeredLeft, rightLimit - timelineRootWidth)
-                );
-            } else {
-                timelineRootLeft = leftLimit;
-            }
-            timelinePanelWidth = timelineRootWidth;
-            timelineBottomOffset = C.timelineBottomPanel;
-            const toggleX = Math.round(timelineRootLeft + (timelineRootWidth - toggleWidth) / 2);
-            const toggleY = height - timelineBottomOffset - toggleHeight;
-            timelineToggle = makeRect(toggleX, toggleY, toggleWidth, toggleHeight);
-            const panelBottom = toggleY - C.timelinePanelGap;
-            const reserveForHandle = compareActive ? C.compareHandleSize + 4 : 0;
-            const maxAllowed = Math.max(0, panelBottom - handleTopBound - reserveForHandle);
-            const cssMaxHeight = Math.min(desiredPanelHeight, maxAllowed);
-            timelineMaxAllowed = cssMaxHeight;
-            if (timelineRequestedOpen) {
-                const panelHeight = hasMeasuredPanel
-                    ? Math.min(measuredPanelHeight, cssMaxHeight)
-                    : cssMaxHeight;
-                timelinePanel = makeRect(
-                    timelineRootLeft,
-                    panelBottom - panelHeight,
-                    timelinePanelWidth,
-                    panelHeight
-                );
-            }
-        }
-    }
-
-    // Compare divider handle: centred in the visible map area (between the top bar/labels and
-    // the sheet top or the open timeline panel).
+    // Comparison handle vertical placement (spec 9.3).
     let handle = null;
+    let handleHitRect = null;
     let handleCenter = null;
     let handleCenterY = null;
+    let desktopBottomControlTop = null;
     if (compareActive) {
-        const visibleBottom = sheetMode ? sheetTop : height;
-        let centerY;
-        if (timelinePanel) {
-            const spaceTop = handleTopBound;
-            const spaceBottom = timelinePanel.y;
-            if (spaceBottom - spaceTop >= C.compareHandleSize) {
-                centerY = (spaceTop + spaceBottom) / 2;
-            } else {
-                centerY = Math.min(
-                    visibleBottom - C.compareHandleSize / 2,
-                    Math.max(spaceTop + C.compareHandleSize / 2, spaceTop)
-                );
-            }
+        const handleTop = Math.max(
+            topRowBottom,
+            labels ? labelTop + C.compareLabelHeight : 0,
+            labelsNotice ? rectBottom(labelsNotice) : 0
+        ) + C.toastGap;
+        let handleBottom;
+        if (sheetMode) {
+            handleBottom = bottomEdge - C.compareHandleMinSpan;
         } else {
-            centerY = (topRowBottom + visibleBottom) / 2;
-            centerY = Math.max(centerY, handleTopBound + C.compareHandleSize / 2);
-            centerY = Math.min(centerY, visibleBottom - C.compareHandleSize / 2);
-            if (timelineToggle) {
-                const cx = (width * comparePosition) / 100;
-                const candidate = makeRect(
-                    cx - C.compareHandleSize / 2,
-                    centerY - C.compareHandleSize / 2,
-                    C.compareHandleSize,
-                    C.compareHandleSize
-                );
-                if (rectsIntersect(candidate, timelineToggle)) {
-                    const spaceBottom = timelineToggle.y - 8;
-                    const spaceTop = handleTopBound;
-                    if (spaceBottom - spaceTop >= C.compareHandleSize) {
-                        centerY = (spaceTop + spaceBottom) / 2;
-                    }
-                }
-            }
+            const comparisonSurfaceHeight = timelineRequestedOpen
+                ? timelineContentHeight
+                : C.timelineToggleHeight;
+            desktopBottomControlTop = bottomControlEdge - comparisonSurfaceHeight;
+            handleBottom = desktopBottomControlTop - C.labelsNoticeGap;
         }
-        const cx = (width * comparePosition) / 100;
-        handleCenterY = centerY;
-        handleCenter = { x: cx, y: centerY };
+        if (handleBottom - handleTop < C.compareHandleMinSpan) {
+            handleBottom = handleTop + C.compareHandleMinSpan;
+        }
+        handleCenterY = Math.round((handleTop + handleBottom) / 2);
+        handleCenter = { x: handleXBase, y: handleCenterY };
         handle = makeRect(
-            cx - C.compareHandleSize / 2,
-            centerY - C.compareHandleSize / 2,
+            handleXBase - C.compareHandleSize / 2,
+            handleCenterY - C.compareHandleSize / 2,
             C.compareHandleSize,
             C.compareHandleSize
         );
+        handleHitRect = makeRect(
+            handleXBase - C.compareHandleHitSize / 2,
+            handleCenterY - C.compareHandleHitSize / 2,
+            C.compareHandleHitSize,
+            C.compareHandleHitSize
+        );
     }
 
-    // Welcome card: bottom-left on desktop clear of the 220x56 preview reserve (x >= 240),
-    // compact above the sheet on small screens; never over the logo strip.
+    // Adaptive control variants (spec 6.3).
+    let controlsBottomLimit = attribution.y - C.controlsGroupGap;
+    if (scale) controlsBottomLimit = Math.min(controlsBottomLimit, scale.y - C.controlsGroupGap);
+    if (handleHitRect) controlsBottomLimit = Math.min(controlsBottomLimit, handleHitRect.y - C.controlsGroupGap);
+    const availableControlsHeight = Math.max(0, controlsBottomLimit - topRowY);
+    const blockingDialog = Boolean(options.dialogOpen);
+    const fullSheetOpen = sheetMode && sheetState === 'full' && bottomSurface === 'catalog';
+    const completeHeight = 8 * controlSize + 2 * C.controlsGroupGap;
+    const compactHeight = 5 * controlSize + C.controlsGroupGap;
+    const zoomHeight = 3 * controlSize + C.controlsGroupGap;
+    let controlVariant = 'hidden';
+    if (!blockingDialog && !fullSheetOpen) {
+        const allowComplete = !sheetMode && !compareActive;
+        if (allowComplete && availableControlsHeight >= completeHeight) {
+            controlVariant = 'complete';
+        } else if (availableControlsHeight >= compactHeight) {
+            controlVariant = 'compact';
+        } else if (availableControlsHeight >= zoomHeight) {
+            controlVariant = 'zoom';
+        } else if (availableControlsHeight >= controlSize) {
+            controlVariant = 'menu';
+        }
+    }
+    const controlsHidden = controlVariant === 'hidden';
+    const controlsCollapsed = controlVariant !== 'complete';
+    let controlsHeight = 0;
+    if (controlVariant === 'complete') controlsHeight = completeHeight;
+    else if (controlVariant === 'compact') controlsHeight = compactHeight;
+    else if (controlVariant === 'zoom') controlsHeight = zoomHeight;
+    else if (controlVariant === 'menu') controlsHeight = controlSize;
+    const controls = controlsHidden
+        ? null
+        : makeRect(controlsLeft, topRowY, controlSize, controlsHeight);
+    const controlGroups = [];
+    if (!controlsHidden) {
+        let y = topRowY;
+        CONTROL_GROUP_DEFS[controlVariant].forEach((group, index) => {
+            const groupHeight = group.items.length * controlSize;
+            controlGroups.push({
+                id: group.id,
+                items: group.items.slice(),
+                rect: makeRect(controlsLeft, y, controlSize, groupHeight)
+            });
+            y += groupHeight + C.controlsGroupGap;
+        });
+    }
+
+    // Desktop timeline, active summary and welcome share the bottom-control anchor.
+    const timelineAllowed = sheetMode
+        ? bottomSurface === 'timeline'
+        : !welcomeVisible;
+    let timelineToggle = null;
+    let timelinePanel = null;
+    let timelineStrip = null;
+    let timelineRootLeft = 0;
+    let timelineRootWidth = 0;
+    let timelinePanelWidth = 0;
+    let timelineBottomOffset = 0;
+    let timelineMaxAllowed = 0;
+    if (timelineAllowed) {
+        if (sheetMode) {
+            timelineRootLeft = dockLeft;
+            timelineRootWidth = dockWidth;
+            timelinePanelWidth = dockWidth;
+            timelineBottomOffset = 0;
+            timelineStrip = makeRect(dockLeft, height - timelineMobileHeight, dockWidth, timelineMobileHeight);
+            timelinePanel = timelineStrip;
+            timelineMaxAllowed = timelineMobileHeight;
+        } else {
+            const leftLimit = Math.max(
+                safeLeft + C.panelGutter,
+                panel ? panelRightEdge + C.panelGutter : 0,
+                previewReserved ? C.previewDockLeft : 0
+            );
+            const rightLimit = controlsLeft - C.panelGutter;
+            const availableWidth = Math.max(0, rightLimit - leftLimit);
+            timelineRootWidth = Math.min(C.timelineMaxWidth, availableWidth);
+            const maxLeft = Math.max(leftLimit, rightLimit - timelineRootWidth);
+            timelineRootLeft = Math.min(
+                maxLeft,
+                Math.max(leftLimit, (width - timelineRootWidth) / 2)
+            );
+            timelinePanelWidth = timelineRootWidth;
+            timelineBottomOffset = height - bottomControlEdge;
+            timelineMaxAllowed = timelineContentHeight;
+            if (timelineRequestedOpen) {
+                timelinePanel = makeRect(
+                    timelineRootLeft,
+                    bottomControlEdge - timelineContentHeight,
+                    timelineRootWidth,
+                    timelineContentHeight
+                );
+                timelineStrip = timelinePanel;
+            } else {
+                timelineToggle = makeRect(
+                    Math.round(timelineRootLeft + (timelineRootWidth - C.timelineToggleWidth) / 2),
+                    bottomControlEdge - C.timelineToggleHeight,
+                    C.timelineToggleWidth,
+                    C.timelineToggleHeight
+                );
+            }
+        }
+    }
+
     let welcome = null;
     let welcomeBottomOffset = 0;
     let welcomeMaxHeight = 0;
     if (welcomeVisible) {
         if (sheetMode) {
-            const availableWidth = Math.max(0, width - 8 - 8 - controlSize - 8);
-            const cardWidth = Math.min(C.welcomeSheetMaxWidth, availableWidth);
-            const bottomEdge = sheetTop - C.welcomeSheetGapAboveCredits;
-            const availableHeight = Math.max(0, bottomEdge - topRowBottom - 8);
-            const cardHeight = Math.min(C.welcomeSheetHeight, availableHeight);
-            welcome = makeRect(8, bottomEdge - cardHeight, cardWidth, cardHeight);
-            welcomeBottomOffset = height - bottomEdge;
-            welcomeMaxHeight = availableHeight;
+            const cardHeight = Math.min(height, welcomeSheetHeight);
+            welcome = makeRect(dockLeft, height - cardHeight, dockWidth, cardHeight);
+            welcomeBottomOffset = 0;
+            welcomeMaxHeight = cardHeight;
         } else {
-            const left = panelOpen ? panelRightEdge + C.panelGap : C.welcomeDesktopLeftMin;
-            const bottomEdge = height - C.welcomeDesktopBottom;
-            const availableHeight = Math.max(0, bottomEdge - topRowBottom - 8);
-            const cardHeight = Math.min(C.welcomeDesktopHeight, availableHeight);
-            welcome = makeRect(left, bottomEdge - cardHeight, C.welcomeDesktopWidth, cardHeight);
-            welcomeBottomOffset = C.welcomeDesktopBottom;
-            welcomeMaxHeight = availableHeight;
+            const leftLimit = Math.max(
+                safeLeft + C.panelGutter,
+                panel ? panelRightEdge + C.panelGutter : 0,
+                previewReserved ? C.previewDockLeft : 0
+            );
+            const rightLimit = Math.max(leftLimit, controlsLeft - C.panelGutter);
+            const areaWidth = rightLimit - leftLimit;
+            const cardWidth = Math.min(C.welcomeDesktopWidth, areaWidth);
+            const cardHeight = Math.min(welcomeDesktopHeight, Math.max(0, bottomControlEdge - topRowBottom));
+            const cardLeft = leftLimit + Math.max(0, (areaWidth - cardWidth) / 2);
+            welcome = makeRect(
+                Math.round(cardLeft),
+                Math.max(topRowBottom, bottomControlEdge - cardHeight),
+                cardWidth,
+                cardHeight
+            );
+            welcomeBottomOffset = height - rectBottom(welcome);
+            welcomeMaxHeight = Math.max(0, bottomControlEdge - topRowBottom);
         }
     }
 
-    const visibleBottomEdge = timelinePanel ? timelinePanel.y : (sheetMode ? sheetTop : height);
+    let activeSummary = null;
+    if (!sheetMode && !welcomeVisible && !compareActive && !panelOpen && hasActiveLayer) {
+        const leftLimit = Math.max(
+            safeLeft + C.panelGutter,
+            previewReserved ? C.previewDockLeft : 0
+        );
+        const rightLimit = Math.max(leftLimit, controlsLeft - C.panelGutter);
+        const areaWidth = rightLimit - leftLimit;
+        const summaryWidth = Math.min(C.activeSummaryMaxWidth, areaWidth);
+        const summaryLeft = leftLimit + Math.max(0, (areaWidth - summaryWidth) / 2);
+        activeSummary = makeRect(
+            Math.round(summaryLeft),
+            bottomControlEdge - C.activeSummaryHeight,
+            summaryWidth,
+            C.activeSummaryHeight
+        );
+    }
+
+    const toastTop = Math.max(
+        topRowBottom,
+        compareActive ? labelTop + C.compareLabelHeight : 0,
+        labelsNotice ? rectBottom(labelsNotice) : 0
+    ) + C.toastGap;
+
+    const mapLeft = panel ? panelRightEdge : 0;
+    const mapRight = controls ? controlsLeft - C.panelGutter : width;
+    const toastCenterX = sheetMode ? width / 2 : (mapLeft + mapRight) / 2;
+    const visibleBottomEdge = timelinePanel
+        ? timelinePanel.y
+        : (sheetMode ? bottomEdge : height);
     const visibleMap = makeRect(
         mapLeft,
         topRowBottom,
@@ -610,42 +797,70 @@ export function computeLayout(options = {}) {
         Math.max(0, visibleBottomEdge - topRowBottom)
     );
 
-    const handleCenterYBase = handleCenterY !== null
-        ? handleCenterY - topInset
-        : (topRowBottom - topInset + (sheetMode ? sheetTop : height)) / 2;
+    const timelineLeftForVars = sheetMode ? timelineRootLeft : timelineRootLeft;
+    const timelineBottomForVars = sheetMode
+        ? timelineBottomOffset
+        : (timelineAllowed ? timelineBottomOffset : height - bottomControlEdge);
+    const timelineWidthForVars = sheetMode ? timelineRootWidth : timelineRootWidth;
 
     const cssVars = buildCssVars({
-        '--sheet-height': `${sheetHeight}px`,
-        '--layout-top-row-offset': `${topRowOffset}px`,
-        '--layout-top-row-height': `${C.topRowHeight}px`,
+        '--sheet-height': `${sheetVisible ? sheetHeight : bottomOccupied}px`,
+        '--layout-viewport-height': `${height}px`,
+        '--layout-viewport-offset-top': `${Math.round(Number(options.viewportOffsetTop) || 0)}px`,
+        '--layout-viewport-offset-left': `${Math.round(Number(options.viewportOffsetLeft) || 0)}px`,
+        '--layout-safe-bottom': `${safeBottom}px`,
+        '--layout-dock-left': `${dockLeft}px`,
+        '--layout-dock-width': `${dockWidth}px`,
+        '--layout-bottom-occupied': `${bottomOccupied}px`,
+        '--layout-credit-bottom': `${Math.round(bottomOccupied + C.creditBottomClearance)}px`,
+        '--layout-top-row-top': `${topRowY}px`,
+        '--layout-top-row-offset': `${topRowY}px`,
+        '--layout-top-row-height': `${topRowHeight}px`,
         '--layout-search-left': `${searchLeft}px`,
         '--layout-search-width': `${searchWidth}px`,
         '--layout-share-left': `${share ? share.x : 0}px`,
+        '--layout-share-top': `${topRowY}px`,
         '--layout-compare-exit-left': `${compareExit ? compareExit.x : 0}px`,
         '--layout-compare-exit-width': `${C.compareExitWidth}px`,
         '--layout-controls-right': `${controlsRight}px`,
+        '--layout-controls-top': `${topRowY}px`,
         '--layout-control-size': `${controlSize}px`,
         '--layout-control-group-gap': `${C.controlsGroupGap}px`,
+        '--layout-panel-left': `${safeLeft + C.panelLeft}px`,
+        '--layout-panel-top': `${topRowY}px`,
+        '--layout-panel-width': `${C.panelWidth}px`,
+        '--layout-panel-max-height': `${panel ? panel.height : 0}px`,
         '--layout-panel-bottom-reserve': `${panelBottomReserve}px`,
+        '--layout-logo-left': `${logo.x}px`,
+        '--layout-attribution-right': `${Math.max(0, width - rectRight(attribution))}px`,
+        '--layout-scale-right': `${scale ? Math.max(0, width - rectRight(scale)) : safeRight + C.scaleMargin}px`,
+        '--layout-scale-bottom': `${scale ? Math.max(0, height - rectBottom(scale)) : safeBottom + C.scaleBottomOffset}px`,
         '--layout-labels-left': `${noticeLeft}px`,
-        '--layout-labels-top-offset': `${noticeTop - topInset}px`,
-        '--layout-compare-label-left': `${labels ? labels.leftEdge : 0}px`,
-        '--layout-compare-label-right': `${width - (labels ? labels.rightEdge : width - 12)}px`,
-        '--layout-compare-label-top-offset': `${labelTop - topInset}px`,
+        '--layout-labels-top': `${noticeTop}px`,
+        '--layout-labels-top-offset': `${noticeTop}px`,
+        '--layout-compare-label-left': `${labelLeftEdge}px`,
+        '--layout-compare-label-right': `${safeRight + (width - labelRightEdge)}px`,
+        '--layout-compare-label-top': `${labelTop}px`,
+        '--layout-compare-label-top-offset': `${labelTop}px`,
         '--layout-compare-label-max-width': `${labels ? labels.maxWidth : 0}px`,
-        '--layout-handle-center-y': `${handleCenterYBase}px`,
-        '--layout-timeline-left': `${timelineRootLeft}px`,
-        '--layout-timeline-width': `${timelineRootWidth}px`,
+        '--layout-handle-center-x': `${handleCenter ? handleCenter.x : handleXBase}px`,
+        '--layout-handle-center-y': `${handleCenter ? handleCenter.y : Math.round(topRowBottom + (bottomEdge - topRowBottom) / 2)}px`,
+        '--layout-timeline-left': `${timelineLeftForVars}px`,
+        '--layout-timeline-width': `${timelineWidthForVars}px`,
         '--layout-timeline-panel-width': `${timelinePanelWidth}px`,
-        '--layout-timeline-bottom': `${timelineBottomOffset}px`,
-        '--layout-timeline-toggle-width': `${toggleWidth}px`,
-        '--layout-timeline-toggle-height': `${toggleHeight}px`,
+        '--layout-timeline-height': `${sheetMode ? timelineMobileHeight : timelineContentHeight}px`,
+        '--layout-timeline-bottom': `${timelineBottomForVars}px`,
+        '--layout-timeline-toggle-width': `${C.timelineToggleWidth}px`,
+        '--layout-timeline-toggle-height': `${C.timelineToggleHeight}px`,
         '--layout-timeline-max-height': `${timelineMaxAllowed}px`,
         '--layout-welcome-left': `${welcome ? welcome.x : 0}px`,
         '--layout-welcome-bottom': `${welcomeBottomOffset}px`,
         '--layout-welcome-width': `${welcome ? welcome.width : 0}px`,
+        '--layout-welcome-height': `${welcome ? welcome.height : 0}px`,
         '--layout-welcome-max-height': `${welcomeMaxHeight}px`,
-        '--layout-toast-top-offset': `${topRowBottom + C.toastGap - topInset}px`
+        '--layout-toast-top': `${toastTop}px`,
+        '--layout-toast-top-offset': `${toastTop}px`,
+        '--layout-toast-center-x': `${Math.round(toastCenterX)}px`
     });
 
     return {
@@ -653,32 +868,44 @@ export function computeLayout(options = {}) {
         touch,
         viewport: { width, height },
         topInset,
+        safeInsets,
+        panelOpen,
         controlSize,
         controlsCollapsed,
         controlsHidden,
+        controlVariant,
+        controlGroups,
         sheetHeight,
-        sheetTop,
+        sheetTop: height - sheetHeight,
         visibleMap,
         topRow: search,
         search,
         share,
         compareExit,
         controls,
-        controlGroups,
         sheet,
         panel,
         labels,
         labelsNotice,
         handle,
+        handleHitRect,
         handleCenter,
         welcome,
+        activeSummary,
         timelineVisible: timelineAllowed,
         timelineToggle,
         timelinePanel,
+        timelineStrip,
         logo,
         attribution,
+        attributionCompact,
         scale,
         preview,
+        bottomSurface,
+        bottomOccupied,
+        bottomEdge,
+        dockLeft,
+        dockWidth,
         cssVars
     };
 }

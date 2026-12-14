@@ -90,7 +90,7 @@ vi.mock('maplibre-gl', () => {
 
 vi.mock('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url', () => ({ default: 'fake-worker.js' }));
 
-import MapScreen from './Map';
+import MapScreen, { resolveBottomSurface } from './Map';
 import { layers } from '../../data/layers';
 
 // Minimal DOM node for the Map tests: enough for MapControls' grouped buttons, the "Diğer"
@@ -341,6 +341,120 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.unstubAllGlobals();
+});
+
+describe('Map layout and catalog ownership', () => {
+    test('desktop starts with the layer panel closed and does not auto-open on rotation back', () => {
+        installBrowser({ innerWidth: 1440, innerHeight: 900 });
+        const component = createMapComponent();
+        try {
+            expect(component.state.panelOpen).toBe(false);
+            expect(component.getLayout().mode).toBe('panel');
+            expect(component.getLayout().panel).toBeNull();
+            // Rotate to a sheet viewport and back: the panel must stay closed.
+            component.setState({ viewport: { width: 390, height: 844, isMobile: true, offsetTop: 0, offsetLeft: 0 } });
+            expect(component.getLayout().mode).toBe('sheet');
+            component.setState({ viewport: { width: 1440, height: 900, isMobile: false, offsetTop: 0, offsetLeft: 0 } });
+            expect(component.getLayout().mode).toBe('panel');
+            expect(component.state.panelOpen).toBe(false);
+        } finally {
+            component.componentWillUnmount();
+        }
+    });
+
+    test('renders only the catalog appropriate to the current layout', () => {
+        installBrowser({ innerWidth: 1440, innerHeight: 900 });
+        const component = createMapComponent();
+        try {
+            const tree = component.render();
+            const children = tree.props.children.flat(Infinity).filter(Boolean);
+            // Default desktop state: panel closed, so no catalog is mounted.
+            expect(children.some(child => child.type === 'aside' || child.props?.id === 'mapSidePanel')).toBe(false);
+            expect(children.some(child => child.props?.sheetState !== undefined)).toBe(false);
+            expect(children.some(child => child.props?.className === 'menuButton')).toBe(true);
+
+            component.setState({ panelOpen: true });
+            const openTree = component.render();
+            const openChildren = openTree.props.children.flat(Infinity).filter(Boolean);
+            expect(openChildren.some(child => child.type === 'aside' || child.props?.id === 'mapSidePanel')).toBe(true);
+            expect(openChildren.filter(child => child.type === 'aside').length).toBe(1);
+
+            component.setState({ viewport: { width: 390, height: 844, isMobile: true, offsetTop: 0, offsetLeft: 0 } });
+            const mobileTree = component.render();
+            const mobileChildren = mobileTree.props.children.flat(Infinity).filter(Boolean);
+            const mobileAside = mobileChildren.some(child => child.type === 'aside' || child.props?.id === 'mapSidePanel');
+            expect(mobileAside).toBe(false);
+        } finally {
+            component.componentWillUnmount();
+        }
+    });
+
+    test('mobile welcome replaces the idle sheet and timeline replaces the sheet', () => {
+        installBrowser({ innerWidth: 390, innerHeight: 844 });
+        const component = createMapComponent();
+        try {
+            component.setState({ welcomeOpen: true });
+            expect(component.getLayout().bottomSurface).toBe('welcome');
+            expect(component.isWelcomeVisible()).toBe(true);
+            // Dismiss the welcome surface, open a layer through the map API, then open the timeline.
+            component.closeWelcome();
+            component.enableLayer('ibrahimsaricicek-1940', { zoom: false });
+            component.setTimelineOpen(true);
+            const layout = component.getLayout();
+            expect(layout.bottomSurface).toBe('timeline');
+            expect(layout.sheet).toBeNull();
+            expect(layout.timelineStrip.height).toBe(112);
+            // Opening the catalog collapses the timeline and yields one bottom owner.
+            component.setSheetState('half');
+            expect(component.state.timelineOpen).toBe(false);
+            expect(component.getLayout().bottomSurface).toBe('catalog');
+        } finally {
+            component.componentWillUnmount();
+        }
+    });
+
+    test('bottom surface resolver keeps one mobile owner priority', () => {
+        expect(resolveBottomSurface({
+            sheetMode: true, welcomeOpen: true, timelineOpen: true,
+            sheetState: 'half', hasActiveLayer: true, compareActive: false
+        })).toBe('welcome');
+        expect(resolveBottomSurface({
+            sheetMode: true, welcomeOpen: true, timelineOpen: true,
+            sheetState: 'half', hasActiveLayer: true, compareActive: true
+        })).toBe('catalog');
+        expect(resolveBottomSurface({
+            sheetMode: true, welcomeOpen: false, timelineOpen: true,
+            sheetState: 'collapsed', hasActiveLayer: true, compareActive: true
+        })).toBe('timeline');
+        expect(resolveBottomSurface({
+            sheetMode: true, welcomeOpen: false, timelineOpen: false,
+            sheetState: 'collapsed', hasActiveLayer: false, compareActive: false
+        })).toBe('idle-sheet');
+        expect(resolveBottomSurface({
+            sheetMode: true, welcomeOpen: false, timelineOpen: false,
+            sheetState: 'collapsed', hasActiveLayer: true, compareActive: false
+        })).toBe('active-sheet');
+        expect(resolveBottomSurface({
+            sheetMode: false, welcomeOpen: false, timelineOpen: false,
+            sheetState: 'collapsed', hasActiveLayer: false, compareActive: false
+        })).toBe('desktop');
+    });
+
+    test('entering comparison closes the panel, collapses the sheet and dismisses welcome', () => {
+        installBrowser({ innerWidth: 1440, innerHeight: 900 });
+        const component = createMapComponent();
+        try {
+            component.enableLayer('ibrahimsaricicek-1940', { zoom: false });
+            component.setState({ panelOpen: true, welcomeOpen: true });
+            component.enterComparison('ibrahimsaricicek-1940');
+            expect(component.state.panelOpen).toBe(false);
+            expect(component.state.sheetState).toBe('collapsed');
+            expect(component.state.welcomeOpen).toBe(false);
+            expect(component.state.viewMode).toBe('swipe');
+        } finally {
+            component.componentWillUnmount();
+        }
+    });
 });
 
 describe('Map startup and lazy loading', () => {

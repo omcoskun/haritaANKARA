@@ -19,6 +19,8 @@ import SearchBox from './SearchBox';
 import Timeline from './Timeline';
 import LabelsControl from './LabelsControl';
 import ShareButton from './ShareButton';
+import Icon from './Icon';
+import { LayerInfoDialog } from './LayerInfo';
 import { zoomForPlaceType } from '../../services/searchService';
 import { OSM_ATTRIBUTION_LINK } from '../../services/gazetteerService';
 import { raiseLabels } from '../../services/labelsService';
@@ -73,7 +75,7 @@ import {
     sheetMapPadding,
     subscribeViewport
 } from '../../utils/viewport';
-import { computeLayout } from '../../utils/layoutRects';
+import { computeLayout, resolveBottomSurface } from '../../utils/layoutRects';
 import { TURKISH_MAP_LOCALE } from '../../utils/maplibreLocale';
 import {
     KIZILAY_1934_EXAMPLE,
@@ -139,6 +141,29 @@ const mapboxLogo = {
 };
 
 const SHEET_STATES = ['collapsed', 'half', 'full'];
+export { resolveBottomSurface };
+
+function readProbePixels(element, properties) {
+    if (!element || typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') return null;
+    try {
+        const style = window.getComputedStyle(element);
+        if (!style) return null;
+        const values = {};
+        let found = false;
+        properties.forEach(property => {
+            const raw = style[property];
+            if (raw === undefined || raw === null || raw === '') return;
+            const numeric = parseFloat(raw);
+            if (!Number.isFinite(numeric)) return;
+            values[property] = Math.max(0, Math.round(numeric));
+            found = true;
+        });
+        return found ? values : null;
+    } catch (error) {
+        return null;
+    }
+}
+
 const BASE_ATTRIBUTION_LINKS = [
     '<a href="https://www.linkedin.com/in/ibrahimsaricicek/" target="_blank" rel="noopener noreferrer">Harita Ankara: İbrahim Sarıçiçek</a>',
     '<a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre</a>'
@@ -172,6 +197,9 @@ class Map extends React.Component {
         this.toastCounter = 0;
         // Room the mobile sheet takes at the bottom of the map, in pixels (see setMapPadding).
         this.sheetPaddingPx = 0;
+        this.safeAreaProbe = null;
+        this.previewInsetProbe = null;
+        this.lastLayoutSignature = '';
         this.coarsePointer = false;
         try {
             this.coarsePointer = typeof window.matchMedia === 'function'
@@ -185,8 +213,12 @@ class Map extends React.Component {
         this.urlSync = null;
         this.state = {
             mapLoaded: false,
-            panelOpen: !isSheetViewport(viewport.width, viewport.height),
+            panelOpen: false,
             aboutOpen: false,
+            layerInfoLayerId: null,
+            safeInsets: { top: 0, right: 0, bottom: 0, left: 0 },
+            previewTopInset: 0,
+            labelsSettingsOpen: false,
             // Shared app state used by parallel feature work.
             // openLayers is ordered from the bottom layer to the top layer.
             openLayers: [],
@@ -237,22 +269,34 @@ class Map extends React.Component {
             labelsVisible: this.state.labelsVisible,
             onLabelsToggle: this.setLabelsVisible,
             onGeolocationMessage: this.showToast,
-            onMenuOpenChange: this.setControlsMenuOpen
+            onMenuOpenChange: this.setControlsMenuOpen,
+            onAbout: () => this.setAboutOpen(true)
         });
         map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
         map.addControl(mapboxLogo, 'bottom-left');
-        this.syncControlsLayout(this.getLayout());
+        this.refreshInsets();
+        const initialLayout = this.getLayout();
+        this.syncControlsLayout(initialLayout);
+        this.syncMapPadding(initialLayout);
 
         // The bottom sheet and the panel follow the visible size: address bar, rotation, resize.
         this.stopViewportWatch = subscribeViewport(window, viewport => {
-            if (!this.unmounted) this.setState({ viewport });
+            if (this.unmounted) return;
+            const insets = this.measureInsets();
+            this.setState(state => {
+                const next = { viewport };
+                if (insets) {
+                    next.safeInsets = insets.safeInsets;
+                    next.previewTopInset = insets.previewTopInset;
+                }
+                return next;
+            });
         });
         document.addEventListener('keydown', this.handleKeyDown);
 
         // The bottom sheet mounts before the map (children first), so its height is published
         // again now that the app container ref exists.
-        this.handleSheetVisibleHeight(this.sheetPaddingPx);
-        this.syncMapPadding();
+        this.syncMapPadding(this.getLayout());
 
         // On a narrow screen MapLibre shows the credits open until the map is first moved,
         // and there they cover the Mapbox logo. Fold them behind the (i) button from the
@@ -308,11 +352,11 @@ class Map extends React.Component {
         if (prevState.labelsVisible !== this.state.labelsVisible && this.mapControls) {
             this.mapControls.setLabelsVisible(this.state.labelsVisible);
         }
-        // Crossing the layout breakpoint: panel layout gets the side panel, sheet layout the sheet.
-        const wasSheet = isSheetViewport(prevState.viewport.width, prevState.viewport.height);
-        const isSheet = isSheetViewport(this.state.viewport.width, this.state.viewport.height);
-        if (wasSheet !== isSheet) {
-            this.setPanelOpen(!isSheet);
+        const wasSheetBefore = isSheetViewport(prevState.viewport.width, prevState.viewport.height);
+        const isSheetNow = isSheetViewport(this.state.viewport.width, this.state.viewport.height);
+        if (wasSheetBefore !== isSheetNow && this.map) {
+            // Attribution compactness is a MapLibre control option: rebuild it on mode change.
+            this.addAttributionControl();
         }
         const urlStateChanged = prevState.openLayers !== this.state.openLayers
             || prevState.opacity !== this.state.opacity
@@ -321,26 +365,65 @@ class Map extends React.Component {
             || prevState.compare !== this.state.compare
             || prevState.labelsVisible !== this.state.labelsVisible;
         if (urlStateChanged && this.urlSync) this.urlSync.schedule();
-        this.syncControlsLayout(this.getLayout());
-    }
-
-    // The preview site can reserve a top-centre pill through --app-top-inset. Reading it here
-    // keeps the geometry snapshot (and the control collapse decision) in step with the CSS.
-    readTopInset = () => {
-        if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') return 0;
-        const element = this.appContainer || (document && (document.body || document.documentElement));
-        if (!element) return 0;
-        try {
-            const raw = window.getComputedStyle(element).getPropertyValue('--app-top-inset');
-            const value = parseFloat(raw);
-            return Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
-        } catch (error) {
-            return 0;
+        const layout = this.getLayout();
+        this.syncControlsLayout(layout);
+        // Synchronize map padding after committed layout changes, not per pointer frame.
+        const signature = [
+            layout.mode,
+            layout.bottomSurface,
+            layout.bottomOccupied,
+            this.state.viewport.width,
+            this.state.viewport.height,
+            this.state.viewport.offsetTop,
+            this.state.viewport.offsetLeft,
+            layout.safeInsets.top,
+            layout.safeInsets.right,
+            layout.safeInsets.bottom,
+            layout.safeInsets.left
+        ].join('|');
+        if (signature !== this.lastLayoutSignature) {
+            this.lastLayoutSignature = signature;
+            this.syncMapPadding(layout);
         }
     }
 
+    // Read safe-area values through computed pixel measurements on invisible CSS probes
+    // (spec 4.2). Never parse unresolved env() or calc() expressions directly.
+    measureInsets = () => {
+        const safe = readProbePixels(this.safeAreaProbe, [
+            'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'
+        ]);
+        const preview = readProbePixels(this.previewInsetProbe, ['paddingTop']);
+        if (!safe && !preview) return null;
+        return {
+            safeInsets: {
+                top: safe ? safe.paddingTop : 0,
+                right: safe ? safe.paddingRight : 0,
+                bottom: safe ? safe.paddingBottom : 0,
+                left: safe ? safe.paddingLeft : 0
+            },
+            previewTopInset: preview ? preview.paddingTop : 0
+        };
+    }
+
+    refreshInsets = () => {
+        const measured = this.measureInsets();
+        if (!measured) return;
+        this.setState(state => {
+            const sameSafe = state.safeInsets.top === measured.safeInsets.top
+                && state.safeInsets.right === measured.safeInsets.right
+                && state.safeInsets.bottom === measured.safeInsets.bottom
+                && state.safeInsets.left === measured.safeInsets.left;
+            if (sameSafe && state.previewTopInset === measured.previewTopInset) return null;
+            return {
+                safeInsets: measured.safeInsets,
+                previewTopInset: measured.previewTopInset
+            };
+        });
+    }
+
     // One geometry snapshot for the chrome (see utils/layoutRects.js). Map.jsx publishes its
-    // CSS variables on .mapApp and keeps the controls' collapsed/hidden state in sync.
+    // CSS variables on .mapApp and keeps the controls' variant in sync.
     getLayout = (state = this.state) => {
         const { viewport } = state;
         const sheetMode = isSheetViewport(viewport.width, viewport.height);
@@ -350,22 +433,29 @@ class Map extends React.Component {
         return computeLayout({
             width: viewport.width,
             height: viewport.height,
-            topInset: this.readTopInset(),
+            topInset: state.previewTopInset,
+            safeInsets: state.safeInsets,
             touch: this.coarsePointer,
             panelOpen: state.panelOpen,
             sheetState: state.sheetState,
-            sheetHeaderHeight: state.sheetHeaderHeight,
+            hasActiveLayer: state.openLayers.length > 0,
             timelineOpen: state.timelineOpen,
-            timelinePanelHeight: state.timelineOpen ? state.timelinePanelHeight : 0,
             welcomeOpen: welcomeVisible,
             compareActive: state.viewMode === 'swipe',
             comparePosition: state.compare.position,
-            labelsVisible: state.labelsVisible
+            labelsVisible: state.labelsVisible,
+            dialogOpen: state.aboutOpen || Boolean(state.layerInfoLayerId),
+            viewportOffsetTop: viewport.offsetTop || 0,
+            viewportOffsetLeft: viewport.offsetLeft || 0
         });
     }
 
     syncControlsLayout = (layout) => {
         if (!this.mapControls) return;
+        if (typeof this.mapControls.setVariant === 'function') {
+            this.mapControls.setVariant(layout.controlVariant);
+            return;
+        }
         if (typeof this.mapControls.setCollapsed === 'function') {
             this.mapControls.setCollapsed(layout.controlsCollapsed);
         }
@@ -477,8 +567,10 @@ class Map extends React.Component {
         const links = this.gazetteerAttributionAdded
             ? [...BASE_ATTRIBUTION_LINKS, OSM_ATTRIBUTION_LINK]
             : BASE_ATTRIBUTION_LINKS.slice();
+        const sheetMode = isSheetViewport(this.state.viewport.width, this.state.viewport.height);
         this.attributionControl = new maplibregl.AttributionControl({
-            customAttribution: links
+            customAttribution: links,
+            compact: sheetMode
         });
         this.map.addControl(this.attributionControl, 'bottom-right');
         // Keep the credits folded behind the (i) button on narrow screens, as set up on start.
@@ -893,8 +985,22 @@ class Map extends React.Component {
         if (this.state.viewMode !== 'swipe') {
             this.viewModeBeforeComparison = this.state.viewMode;
         }
-        this.applyViewState({ type: 'startComparison', leftLayerId: layerId, rightLayerId: null });
-        this.syncHistoricalVisibility('swipe');
+        // Entering comparison closes the panel, collapses the mobile sheet and dismisses the
+        // welcome surface while preserving the camera and an open timeline (spec 9.1).
+        const updates = {
+            panelOpen: false,
+            sheetState: 'collapsed'
+        };
+        if (this.state.welcomeOpen) {
+            markWelcomeSeen();
+            updates.welcomeOpen = false;
+        }
+        if (this.state.layerInfoLayerId) updates.layerInfoLayerId = null;
+        this.setState(updates, () => {
+            if (this.unmounted) return;
+            this.applyViewState({ type: 'startComparison', leftLayerId: layerId, rightLayerId: null });
+            this.syncHistoricalVisibility('swipe');
+        });
     }
 
     // Shared method API: exitComparison().
@@ -994,7 +1100,14 @@ class Map extends React.Component {
 
     setSheetState = (sheetState) => {
         const next = SHEET_STATES.includes(sheetState) ? sheetState : 'collapsed';
-        this.setState(state => state.sheetState === next ? null : { sheetState: next });
+        this.setState(state => {
+            if (state.sheetState === next && (next === 'collapsed' || !state.timelineOpen)) return null;
+            const updates = {};
+            if (state.sheetState !== next) updates.sheetState = next;
+            // One mobile bottom surface: expanding the catalog closes the timeline.
+            if (next !== 'collapsed' && state.timelineOpen) updates.timelineOpen = false;
+            return Object.keys(updates).length > 0 ? updates : null;
+        });
     }
 
     setWelcomeOpen = (open) => {
@@ -1004,7 +1117,53 @@ class Map extends React.Component {
 
     setTimelineOpen = (open) => {
         const next = Boolean(open);
-        this.setState(state => state.timelineOpen === next ? null : { timelineOpen: next });
+        this.setState(state => {
+            if (state.timelineOpen === next && (!next || state.sheetState === 'collapsed')) return null;
+            const updates = { timelineOpen: next };
+            // Opening the timeline replaces the compact sheet; an expanded sheet collapses first.
+            if (next) updates.sheetState = 'collapsed';
+            return updates;
+        });
+    }
+
+    setLayerInfoLayerId = (layerInfoLayerId) => {
+        this.setState(state => (
+            state.layerInfoLayerId === layerInfoLayerId ? null : { layerInfoLayerId }
+        ));
+    }
+
+    openLayerInfo = (layerId) => {
+        if (!layerId || !this.layerById[layerId]) return;
+        if (typeof document !== 'undefined') {
+            this.layerInfoTrigger = document.activeElement || null;
+        }
+        this.setLayerInfoLayerId(layerId);
+    }
+
+    closeLayerInfo = () => {
+        if (!this.state.layerInfoLayerId) return;
+        const trigger = this.layerInfoTrigger;
+        this.layerInfoTrigger = null;
+        this.setLayerInfoLayerId(null);
+        const focusTarget = trigger && trigger.isConnected !== false
+            ? trigger
+            : (typeof document !== 'undefined'
+                ? document.querySelector('.activeLayerItem .infoButton, .mobileSheetInfo')
+                : null);
+        if (focusTarget && typeof focusTarget.focus === 'function') {
+            try {
+                focusTarget.focus({ preventScroll: true });
+            } catch (error) {
+                try { focusTarget.focus(); } catch (nested) { /* best effort */ }
+            }
+        }
+    }
+
+    setLabelsSettingsOpen = (labelsSettingsOpen) => {
+        const next = Boolean(labelsSettingsOpen);
+        this.setState(state => (
+            state.labelsSettingsOpen === next ? null : { labelsSettingsOpen: next }
+        ));
     }
 
     setTimelinePanelHeight = (height) => {
@@ -1038,8 +1197,11 @@ class Map extends React.Component {
         const action = resolveEscapeAction({
             dialogOpen,
             controlsMenuOpen: this.state.controlsMenuOpen,
+            labelsSettingsOpen: this.state.labelsSettingsOpen,
             searchListboxOpen,
             welcomeVisible: this.isWelcomeVisible(),
+            timelineChooserOpen: false,
+            timelineOpen: this.state.timelineOpen,
             viewMode: this.state.viewMode,
             compareHandleFocused: this.isCompareHandleFocused(),
             isMobile: isSheetViewport(this.state.viewport.width, this.state.viewport.height),
@@ -1052,6 +1214,11 @@ class Map extends React.Component {
                 if (this.mapControls && this.mapControls.closeMenu) this.mapControls.closeMenu();
                 this.setControlsMenuOpen(false);
                 break;
+            case 'closeLabelsSettings':
+                event.preventDefault();
+                if (this.labelsControl && this.labelsControl.closeSettings) this.labelsControl.closeSettings();
+                this.setLabelsSettingsOpen(false);
+                break;
             case 'closeSearch':
                 event.preventDefault();
                 if (this.searchBox && this.searchBox.handleEscape) this.searchBox.handleEscape();
@@ -1059,6 +1226,10 @@ class Map extends React.Component {
             case 'closeWelcome':
                 event.preventDefault();
                 this.closeWelcome();
+                break;
+            case 'closeTimeline':
+                event.preventDefault();
+                this.setTimelineOpen(false);
                 break;
             case 'exitComparison':
                 event.preventDefault();
@@ -1091,6 +1262,8 @@ class Map extends React.Component {
         this.toastCounter += 1;
         const id = this.toastCounter;
         if (this.toastTimer) clearTimeout(this.toastTimer);
+        this.toastRemaining = TOAST_DURATION_MS;
+        this.toastStartedAt = Date.now();
         this.setState({ toast: { id, message } });
         this.toastTimer = setTimeout(() => {
             this.toastTimer = null;
@@ -1099,28 +1272,61 @@ class Map extends React.Component {
         }, TOAST_DURATION_MS);
     }
 
+    pauseToast = () => {
+        if (!this.toastTimer) return;
+        clearTimeout(this.toastTimer);
+        this.toastTimer = null;
+        const elapsed = Math.max(0, Date.now() - (this.toastStartedAt || Date.now()));
+        this.toastRemaining = Math.max(0, (this.toastRemaining || TOAST_DURATION_MS) - elapsed);
+    }
+
+    resumeToast = () => {
+        const toast = this.state.toast;
+        if (!toast || this.toastTimer || this.unmounted) return;
+        const remaining = Math.max(0, this.toastRemaining || 0);
+        const id = toast.id;
+        this.toastStartedAt = Date.now();
+        this.toastTimer = setTimeout(() => {
+            this.toastTimer = null;
+            if (this.unmounted) return;
+            this.setState(state => (state.toast && state.toast.id === id ? { toast: null } : null));
+        }, remaining);
+    }
+
     hideToast = () => {
         if (this.toastTimer) {
             clearTimeout(this.toastTimer);
             this.toastTimer = null;
         }
+        this.toastRemaining = 0;
         this.setState(state => (state.toast ? { toast: null } : null));
     }
 
-    // The bottom sheet reports its height; the map keeps that strip free so zoom-to-layer and
-    // flyTo centre their result above the sheet instead of behind it. The CSS custom property
-    // --sheet-height itself comes from the layout snapshot (getLayout).
+    // The bottom sheet reports its height; map padding is synchronized from committed layout
+    // changes so the map keeps the bottom surface's strip free for zoom-to-layer.
     handleSheetVisibleHeight = (height) => {
         const visible = Math.max(0, Math.round(Number(height) || 0));
-        if (visible === this.sheetPaddingPx) return;
         this.sheetPaddingPx = visible;
-        this.syncMapPadding();
     }
 
-    syncMapPadding = () => {
+    syncMapPadding = (layout = this.getLayout()) => {
         if (!this.map) return;
         const height = this.map.getContainer().clientHeight || this.state.viewport.height;
-        setMapPadding(this.map, { bottom: sheetMapPadding(this.sheetPaddingPx, height) });
+        const bottom = layout.mode === 'sheet' ? layout.bottomOccupied : 0;
+        this.lastLayoutSignature = [
+            layout.mode,
+            layout.bottomSurface,
+            layout.bottomOccupied,
+            this.state.viewport.width,
+            this.state.viewport.height,
+            this.state.viewport.offsetTop,
+            this.state.viewport.offsetLeft,
+            layout.safeInsets.top,
+            layout.safeInsets.right,
+            layout.safeInsets.bottom,
+            layout.safeInsets.left
+        ].join('|');
+        setMapPadding(this.map, { bottom: sheetMapPadding(bottom, height) });
     }
 
     // "Düz görünüm" and "Başlangıç görünümüne dön", shared by the controls and the sheet.
@@ -1243,7 +1449,10 @@ class Map extends React.Component {
     }
 
     setPanelOpen = (panelOpen) => {
-        this.setState({ panelOpen });
+        const next = Boolean(panelOpen);
+        this.setState(state => (
+            state.panelOpen === next ? null : { panelOpen: next }
+        ));
     }
 
     // A stable ref callback: an inline one is detached and re-attached on every render, so a
@@ -1274,87 +1483,112 @@ class Map extends React.Component {
         const topVisibleLayerId = this.getTopVisibleLayerId();
         const layout = this.getLayout();
         const isMobile = layout.mode === 'sheet';
-        const panelVisible = panelOpen && !isMobile;
+        const panelVisible = layout.panelOpen;
+        const bottomSurface = layout.bottomSurface;
+        const sheetSurfaceVisible = isMobile
+            && (bottomSurface === 'catalog' || bottomSurface === 'active-sheet' || bottomSurface === 'idle-sheet');
         const appClassName = [
             'mapApp',
             isMobile ? 'is-sheetLayout' : 'is-panelLayout',
             isMobile && sheetState !== 'collapsed' ? 'is-sheetOpen' : '',
             isMobile && sheetState === 'full' ? 'is-sheetFull' : '',
             layout.controlsCollapsed ? 'is-controlsCollapsed' : '',
-            viewport.height < 700 ? 'is-shortLayout' : ''
+            !layout.scale ? 'is-shortLayout' : ''
         ].filter(Boolean).join(' ');
 
         return (
-            <div className={appClassName} style={layout.cssVars} ref={this.setAppContainer}>
-                <aside id="mapSidePanel" className={`sidePanel${panelOpen ? '' : ' closed'}${isMobile ? ' isMobileHidden' : ''}`} aria-label="Katmanlar">
-                    <header className="sidePanel-header">
-                        <div className="sidePanelHeaderText">
-                            <h1 className="sidePanel-title">Harita Ankara</h1>
-                            <p className="sidePanel-subtitle">
-                                Ankara'nın eski haritaları, planları ve hava fotoğrafları.{' '}
-                                <button type="button" className="linkButton" onClick={() => this.setAboutOpen(true)}>Bu nedir?</button>
-                            </p>
-                        </div>
-                        <div className="sidePanelHeaderActions">
-                            {!isMobile && (
-                                <ShareButton
-                                    getShareUrl={this.getShareUrl}
-                                    showToast={this.showToast} />
-                            )}
-                            <button type="button" className="iconButton" onClick={() => this.setPanelOpen(false)} aria-label="Paneli kapat">×</button>
-                        </div>
-                    </header>
+            <div
+                className={appClassName}
+                style={layout.cssVars}
+                ref={this.setAppContainer}
+                data-bottom-surface={bottomSurface}
+                data-control-variant={layout.controlVariant}>
+                <div className="safeAreaProbe" aria-hidden="true" ref={el => { this.safeAreaProbe = el; }} />
+                <div className="previewInsetProbe" aria-hidden="true" ref={el => { this.previewInsetProbe = el; }} />
 
-                    <div className="sidePanel-body">
-                        {!isMobile && openLayers.length > 0 && this.state.viewMode !== 'swipe' && (
-                            <div className="sidePanelViewMode">
-                                <ViewModeSwitch
-                                    viewMode={this.state.viewMode}
-                                    hasOpenLayer={topVisibleLayerId !== null}
-                                    onChange={this.setViewMode} />
+                {!isMobile && panelVisible && (
+                    <aside id="mapSidePanel" className="sidePanel" aria-label="Katmanlar">
+                        <header className="sidePanel-header">
+                            <div className="sidePanelHeaderText">
+                                <h1 className="sidePanel-title">Harita Ankara</h1>
+                                <p className="sidePanel-subtitle">
+                                    Ankara'nın eski haritaları, planları ve hava fotoğrafları.{' '}
+                                    <button type="button" className="linkButton" onClick={() => this.setAboutOpen(true)}>Bu nedir?</button>
+                                </p>
                             </div>
-                        )}
-                        <ActiveLayers
-                            openLayers={openLayers}
-                            layers={layers}
-                            layerStatuses={layerStatuses}
-                            opacity={opacity}
-                            boundsUnavailable={boundsUnavailable}
-                            topVisibleLayerId={topVisibleLayerId}
-                            onBringToFront={this.bringToFront}
-                            onDisableLayer={this.disableLayer}
-                            onDisableAll={this.disableAll}
-                            onOpacityChange={this.setOpacity}
-                            onZoomLayer={this.zoomToLayerById}
-                            onRetryLayer={this.handleRetryById}
-                            onCompareLayer={this.startComparison} />
-                        <LayerPanel
-                            categories={LAYER_CATEGORIES}
-                            layers={layers}
-                            openLayers={openLayers}
-                            opacity={opacity}
-                            layerStatuses={layerStatuses}
-                            boundsUnavailable={boundsUnavailable}
-                            mapLoaded={mapLoaded}
-                            topVisibleLayerId={topVisibleLayerId}
-                            hasMapLayer={this.hasMapLayer}
-                            onEnableLayer={this.enableLayer}
-                            onDisableLayer={this.disableLayer}
-                            onZoomLayer={this.zoomToLayerById}
-                            onOpacityChange={this.setOpacity}
-                            onRetryLayer={this.handleRetryById}
-                            onCompareLayer={this.startComparison}
-                            registerLayerToggle={this.registerLayerToggle} />
-                    </div>
-                </aside>
+                            <div className="sidePanelHeaderActions">
+                                <button
+                                    type="button"
+                                    className="iconButton appButton appButton-icon"
+                                    onClick={() => this.setAboutOpen(true)}
+                                    aria-label="Harita Ankara nedir?">
+                                    <Icon name="info" />
+                                </button>
+                                <button
+                                    type="button"
+                                    className="iconButton appButton appButton-icon"
+                                    onClick={() => this.setPanelOpen(false)}
+                                    aria-label="Paneli kapat">
+                                    <Icon name="close" />
+                                </button>
+                            </div>
+                        </header>
 
-                {!panelOpen && !isMobile && (
-                    <button type="button" className="menuButton" onClick={() => this.setPanelOpen(true)}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M12 3 2 8l10 5 10-5-10-5z" />
-                            <path d="m2 13 10 5 10-5" />
-                        </svg>
-                        Katmanlar
+                        <div className="sidePanel-body">
+                            {openLayers.length > 0 && this.state.viewMode !== 'swipe' && (
+                                <div className="sidePanelViewMode">
+                                    <ViewModeSwitch
+                                        viewMode={this.state.viewMode}
+                                        hasOpenLayer={topVisibleLayerId !== null}
+                                        onChange={this.setViewMode} />
+                                </div>
+                            )}
+                            <ActiveLayers
+                                openLayers={openLayers}
+                                layers={layers}
+                                layerStatuses={layerStatuses}
+                                opacity={opacity}
+                                boundsUnavailable={boundsUnavailable}
+                                topVisibleLayerId={topVisibleLayerId}
+                                onBringToFront={this.bringToFront}
+                                onDisableLayer={this.disableLayer}
+                                onDisableAll={this.disableAll}
+                                onOpacityChange={this.setOpacity}
+                                onZoomLayer={this.zoomToLayerById}
+                                onRetryLayer={this.handleRetryById}
+                                onCompareLayer={this.startComparison}
+                                onInfoLayer={this.openLayerInfo} />
+                            <LayerPanel
+                                categories={LAYER_CATEGORIES}
+                                layers={layers}
+                                openLayers={openLayers}
+                                opacity={opacity}
+                                layerStatuses={layerStatuses}
+                                boundsUnavailable={boundsUnavailable}
+                                mapLoaded={mapLoaded}
+                                topVisibleLayerId={topVisibleLayerId}
+                                hasMapLayer={this.hasMapLayer}
+                                onEnableLayer={this.enableLayer}
+                                onDisableLayer={this.disableLayer}
+                                onZoomLayer={this.zoomToLayerById}
+                                onOpacityChange={this.setOpacity}
+                                onRetryLayer={this.handleRetryById}
+                                onCompareLayer={this.startComparison}
+                                onInfoLayer={this.openLayerInfo}
+                                registerLayerToggle={this.registerLayerToggle} />
+                        </div>
+                    </aside>
+                )}
+
+                {!panelVisible && !isMobile && (
+                    <button
+                        type="button"
+                        className="menuButton"
+                        onClick={() => this.setPanelOpen(true)}
+                        aria-controls="mapSidePanel"
+                        aria-expanded={panelVisible}>
+                        <Icon name="layers" />
+                        <span>Katmanlar</span>
                     </button>
                 )}
 
@@ -1374,17 +1608,11 @@ class Map extends React.Component {
                     onRetryLayer={this.handleRetryById}
                     onExit={this.exitComparison} />
 
-                {/* One coherent top toolbar: the search box, with the share icon left of it on the
-                    sheet layout while the sheet is collapsed. Rendered after the comparison labels
-                    so its panels cover them when open. */}
-                {isMobile && sheetState === 'collapsed' && (
-                    <div className="topShareButtonMount">
-                        <ShareButton
-                            compact
-                            getShareUrl={this.getShareUrl}
-                            showToast={this.showToast} />
-                    </div>
-                )}
+                {/* One coherent top toolbar: one sharing control fixed in the top toolbar and the
+                    search box. Rendered after the comparison labels so its panels cover them. */}
+                <ShareButton
+                    getShareUrl={this.getShareUrl}
+                    showToast={this.showToast} />
                 <div className={`topToolbar${panelVisible ? ' hasSidePanel' : ' noSidePanel'}${isMobile ? ' isMobile' : ''}`}>
                     <SearchBox
                         ref={el => { this.searchBox = el; }}
@@ -1400,7 +1628,7 @@ class Map extends React.Component {
                         getKnownBounds={this.getKnownBounds} />
                 </div>
                 {/* Map controls are MapLibre IControls added in componentDidMount (MapControls.js). */}
-                {isMobile && (
+                {sheetSurfaceVisible && (
                     <MobileBottomSheet
                         categories={LAYER_CATEGORIES}
                         layers={layers}
@@ -1414,7 +1642,11 @@ class Map extends React.Component {
                         sheetState={sheetState}
                         viewMode={this.state.viewMode}
                         viewportHeight={viewport.height}
+                        topInset={layout.topInset}
+                        safeBottom={layout.safeInsets.bottom}
+                        hasActiveLayer={openLayers.length > 0}
                         onSheetStateChange={this.setSheetState}
+                        onOpenTimeline={() => this.setTimelineOpen(true)}
                         onEnableLayer={this.enableLayer}
                         onDisableLayer={this.disableLayer}
                         onDisableAll={this.disableAll}
@@ -1423,6 +1655,7 @@ class Map extends React.Component {
                         onZoomLayer={this.zoomToLayerById}
                         onRetryLayer={this.handleRetryById}
                         onCompare={this.startComparison}
+                        onInfoLayer={this.openLayerInfo}
                         onExitComparison={this.exitComparison}
                         onSetViewMode={this.setViewMode}
                         onFlatView={this.showFlatView}
@@ -1434,7 +1667,7 @@ class Map extends React.Component {
                         registerLayerToggle={this.registerLayerToggle} />
                 )}
                 <WelcomePanel
-                    open={this.isWelcomeVisible()}
+                    open={bottomSurface === 'welcome'}
                     onClose={this.closeWelcome}
                     onExploreExample={this.handleWelcomeExample} />
                 <Timeline
@@ -1458,12 +1691,22 @@ class Map extends React.Component {
                     onSetActiveCategory={this.setActiveCategory}
                     onSetViewMode={this.setViewMode}
                     onSetCompareLayers={this.setCompareLayers} />
-                <LabelsControl map={this.map} visible={labelsVisible} panelOpen={panelVisible} onGazetteerLoaded={this.handleGazetteerLoaded} />
+                <LabelsControl
+                    ref={el => { this.labelsControl = el; }}
+                    map={this.map}
+                    visible={labelsVisible}
+                    panelOpen={panelVisible}
+                    compareActive={this.state.viewMode === 'swipe'}
+                    onSettingsOpenChange={this.setLabelsSettingsOpen}
+                    onGazetteerLoaded={this.handleGazetteerLoaded} />
 
-                <MapToast toast={toast} onDismiss={this.hideToast} />
+                <MapToast toast={toast} onDismiss={this.hideToast} onPause={this.pauseToast} onResume={this.resumeToast} />
 
                 <div className="srOnly" role="status" aria-live="polite" aria-atomic="true">{statusAnnouncement}</div>
 
+                <LayerInfoDialog
+                    layer={this.state.layerInfoLayerId ? this.layerById[this.state.layerInfoLayerId] : null}
+                    onClose={this.closeLayerInfo} />
                 <About open={aboutOpen} onClose={() => this.setAboutOpen(false)} />
             </div>
         )
