@@ -18,8 +18,6 @@ import { addMapControls, showFlatView as flatMapView, showHomeView as homeMapVie
 import SearchBox from './SearchBox';
 import Timeline from './Timeline';
 import LabelsControl from './LabelsControl';
-import StoriesPanel from '../Stories/StoriesPanel';
-import { stories } from '../../data/stories';
 import { zoomForPlaceKind } from '../../services/searchService';
 import { raiseLabels } from '../../services/labelsService';
 import {
@@ -171,10 +169,8 @@ class Map extends React.Component {
             compare: view.compare,
             activeYear: null,
             activeCategory: null,
-            activeStoryId: null,
             labelsVisible: false,
             sheetState: 'collapsed',
-            storiesOpen: false,
             // A first visit sees the intro card; a shared link opens straight into the map.
             welcomeOpen: shouldShowWelcome({ seen: readWelcomeSeen(), hash: window.location.hash }),
             viewport,
@@ -711,7 +707,7 @@ class Map extends React.Component {
         if (this.map) resetMapNorthPitch(this.map);
     }
 
-    // Discovery features (search, timeline, stories) share the map instance through these.
+    // Discovery features (search, timeline) share the map instance through these.
     clearSearchMarker = () => {
         if (this.searchMarker) {
             this.searchMarker.remove();
@@ -761,28 +757,6 @@ class Map extends React.Component {
         this.setViewMode('today');
     }
 
-    openStory = (storyId) => {
-        const story = stories.find(item => item.id === storyId);
-        if (!story) return;
-        this.clearSearchMarker();
-        this.flyToView({
-            center: story.center,
-            zoom: story.zoom,
-            bearing: story.bearing,
-            pitch: story.pitch
-        });
-        if (story.comparison) {
-            this.startComparison(story.layerId);
-        } else {
-            this.enableLayer(story.layerId, { zoom: false });
-        }
-        this.setActiveStory(story.id);
-    }
-
-    closeStory = () => {
-        this.setActiveStory(null);
-    }
-
     setActiveYear = (year) => {
         const next = typeof year === 'number' && Number.isFinite(year) ? year : null;
         this.setState(state => state.activeYear === next ? null : { activeYear: next });
@@ -792,11 +766,6 @@ class Map extends React.Component {
         const valid = LAYER_CATEGORIES.map(item => item.id);
         const next = valid.includes(category) ? category : null;
         this.setState(state => state.activeCategory === next ? null : { activeCategory: next });
-    }
-
-    setActiveStory = (storyId) => {
-        const next = typeof storyId === 'string' && storyId.trim() ? storyId : null;
-        this.setState(state => state.activeStoryId === next ? null : { activeStoryId: next });
     }
 
     setLabelsVisible = (visible) => {
@@ -814,11 +783,6 @@ class Map extends React.Component {
         this.setState(state => state.welcomeOpen === next ? null : { welcomeOpen: next });
     }
 
-    setStoriesOpen = (open) => {
-        const next = Boolean(open);
-        this.setState(state => state.storiesOpen === next ? null : { storiesOpen: next });
-    }
-
     isCompareHandleFocused = () => {
         if (typeof document === 'undefined' || !document.activeElement) return false;
         const active = document.activeElement;
@@ -833,8 +797,6 @@ class Map extends React.Component {
         const searchListboxOpen = Boolean(this.searchBox && this.searchBox.hasOpenListbox && this.searchBox.hasOpenListbox());
         const action = resolveEscapeAction({
             dialogOpen,
-            activeStoryId: this.state.activeStoryId,
-            storiesOpen: this.state.storiesOpen,
             searchListboxOpen,
             welcomeVisible: this.isWelcomeVisible(),
             viewMode: this.state.viewMode,
@@ -844,14 +806,6 @@ class Map extends React.Component {
             panelOpen: this.state.panelOpen
         });
         switch (action) {
-            case 'closeStory':
-                event.preventDefault();
-                this.closeStory();
-                break;
-            case 'closeStories':
-                event.preventDefault();
-                this.setStoriesOpen(false);
-                break;
             case 'closeSearch':
                 event.preventDefault();
                 if (this.searchBox && this.searchBox.handleEscape) this.searchBox.handleEscape();
@@ -1067,7 +1021,6 @@ class Map extends React.Component {
             statusAnnouncement,
             viewport,
             sheetState,
-            storiesOpen,
             labelsVisible,
             toast
         } = this.state;
@@ -1158,8 +1111,8 @@ class Map extends React.Component {
                     onRetryLayer={this.handleRetryById}
                     onExit={this.exitComparison} />
 
-                {/* One coherent top toolbar: search box, then Hikâyeler next to it. Rendered after
-                    the comparison labels so its panels cover them when open. */}
+                {/* One coherent top toolbar: the search box. Rendered after the comparison labels
+                    so its panels cover them when open. */}
                 <div className={`topToolbar${panelVisible ? ' hasSidePanel' : ' noSidePanel'}${isMobile ? ' isMobile' : ''}`}>
                     <SearchBox
                         ref={el => { this.searchBox = el; }}
@@ -1172,20 +1125,6 @@ class Map extends React.Component {
                         onSetActiveYear={this.setActiveYear}
                         onShowToday={this.handleShowToday}
                         getKnownBounds={this.getKnownBounds} />
-                    <StoriesPanel
-                        stories={stories}
-                        layers={layers}
-                        layerStatuses={layerStatuses}
-                        activeStoryId={this.state.activeStoryId}
-                        panelOpen={panelVisible}
-                        viewMode={this.state.viewMode}
-                        open={storiesOpen}
-                        onOpenChange={this.setStoriesOpen}
-                        onExploreStory={this.openStory}
-                        onCloseStory={this.closeStory}
-                        onRetryLayer={this.handleRetryById}
-                        onStartComparison={this.startComparison}
-                        onExitComparison={this.exitComparison} />
                 </div>
                 {/* Map controls are MapLibre IControls added in componentDidMount (MapControls.js). */}
                 {isMobile && (
