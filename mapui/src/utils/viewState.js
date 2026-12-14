@@ -2,6 +2,10 @@
 // (comparison, timeline, stories, labels) update the same state safely.
 export const VIEW_MODES = ['normal', 'opacity', 'swipe', 'today'];
 
+// In these modes the historical layers are drawn at their set opacity. "swipe" hides them on the
+// main map (the comparison overlay draws the compared one) and "today" hides them altogether.
+const VISIBLE_HISTORICAL_MODES = ['normal', 'opacity'];
+
 export const DEFAULT_COMPARE = Object.freeze({
     position: 50,
     leftLayerId: null,
@@ -17,6 +21,10 @@ export function createViewState() {
 
 export function normalizeViewMode(mode) {
     return VIEW_MODES.includes(mode) ? mode : 'normal';
+}
+
+export function isHistoricalVisible(mode) {
+    return VISIBLE_HISTORICAL_MODES.includes(normalizeViewMode(mode));
 }
 
 export function clampComparePosition(value, fallback = 50) {
@@ -72,8 +80,34 @@ export function reduceViewState(state, action) {
             if (sameCompare(compare, current.compare)) return state;
             return { ...current, compare };
         }
+        // "Karşılaştır" / the "Kaydır" view mode: the left layer must be open, the right side is
+        // today's imagery for now.
+        case 'startComparison': {
+            const openLayers = action.openLayers || [];
+            const compare = normalizeCompare({
+                position: current.compare.position,
+                leftLayerId: action.leftLayerId,
+                rightLayerId: action.rightLayerId === undefined ? null : action.rightLayerId
+            }, openLayers);
+            if (current.viewMode === 'swipe' && sameCompare(compare, current.compare)) return state;
+            return { ...current, viewMode: 'swipe', compare };
+        }
         case 'syncOpenLayers': {
-            const compare = normalizeCompare(current.compare, action.openLayers || []);
+            const openLayers = action.openLayers || [];
+            let compare = normalizeCompare(current.compare, openLayers);
+            if (current.viewMode === 'swipe') {
+                // The compared layer was closed: carry on with the layer that is now on top, or
+                // leave the swipe view when nothing is open any more.
+                if (compare.leftLayerId === null && openLayers.length > 0) {
+                    compare = normalizeCompare({
+                        ...compare,
+                        leftLayerId: openLayers[openLayers.length - 1]
+                    }, openLayers);
+                }
+                if (openLayers.length === 0) {
+                    return { ...current, viewMode: 'normal', compare };
+                }
+            }
             if (sameCompare(compare, current.compare)) return state;
             return { ...current, compare };
         }

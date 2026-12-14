@@ -24,6 +24,7 @@ function LayerPanel({
     onZoomLayer,
     onOpacityChange,
     onRetryLayer,
+    onCompareLayer,
     registerLayerToggle
 }) {
     return (
@@ -68,6 +69,7 @@ function LayerPanel({
                                             onZoom={onZoomLayer}
                                             onOpacityChange={onOpacityChange}
                                             onRetry={onRetryLayer}
+                                            onCompare={onCompareLayer}
                                             registerToggleRef={registerLayerToggle} />
                                     );
                                 })}

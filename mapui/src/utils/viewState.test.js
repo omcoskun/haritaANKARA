@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
     clampComparePosition,
     createViewState,
+    isHistoricalVisible,
     normalizeCompare,
     normalizeViewMode,
     reduceViewState,
@@ -89,5 +90,83 @@ describe('viewState helpers', () => {
         expect(reduceViewState(state, { type: 'setViewMode', mode: 'normal' })).toBe(state);
         expect(reduceViewState(state, { type: 'setComparePosition', position: 50 })).toBe(state);
         expect(reduceViewState(state, { type: 'unknown' })).toBe(state);
+    });
+});
+
+describe('viewState comparison transitions', () => {
+    test('historical layers are only drawn in normal and opacity modes', () => {
+        expect(isHistoricalVisible('normal')).toBe(true);
+        expect(isHistoricalVisible('opacity')).toBe(true);
+        expect(isHistoricalVisible('swipe')).toBe(false);
+        expect(isHistoricalVisible('today')).toBe(false);
+        expect(isHistoricalVisible('bogus')).toBe(true);
+    });
+
+    test('starting a comparison keeps the divider and picks today on the right', () => {
+        let state = reduceViewState(createViewState(), { type: 'setComparePosition', position: 70 });
+        state = reduceViewState(state, {
+            type: 'startComparison',
+            leftLayerId: 'b',
+            openLayers: ['a', 'b']
+        });
+        expect(state.viewMode).toBe('swipe');
+        expect(state.compare).toEqual({ position: 70, leftLayerId: 'b', rightLayerId: null });
+
+        // A closed layer cannot be compared; the mode is still requested (the overlay then picks
+        // the top layer or leaves the swipe view).
+        const invalid = reduceViewState(state, {
+            type: 'startComparison',
+            leftLayerId: 'closed',
+            openLayers: ['a', 'b']
+        });
+        expect(invalid.viewMode).toBe('swipe');
+        expect(invalid.compare.leftLayerId).toBeNull();
+        expect(invalid.compare.rightLayerId).toBeNull();
+
+        expect(reduceViewState(state, {
+            type: 'startComparison',
+            leftLayerId: 'b',
+            openLayers: ['a', 'b']
+        })).toBe(state);
+    });
+
+    test('closing the compared layer picks the next top layer, and closing everything exits', () => {
+        let state = reduceViewState(createViewState(), {
+            type: 'startComparison',
+            leftLayerId: 'b',
+            openLayers: ['a', 'b']
+        });
+        const next = reduceViewState(state, { type: 'syncOpenLayers', openLayers: ['a'] });
+        expect(next.viewMode).toBe('swipe');
+        expect(next.compare.leftLayerId).toBe('a');
+        expect(next.compare.rightLayerId).toBeNull();
+
+        const exited = reduceViewState(next, { type: 'syncOpenLayers', openLayers: [] });
+        expect(exited.viewMode).toBe('normal');
+        expect(exited.compare.leftLayerId).toBeNull();
+        expect(exited.compare.position).toBe(50);
+    });
+
+    test('closing an unrelated layer keeps the compared layer', () => {
+        let state = reduceViewState(createViewState(), {
+            type: 'startComparison',
+            leftLayerId: 'a',
+            openLayers: ['a', 'b']
+        });
+        state = reduceViewState(state, { type: 'syncOpenLayers', openLayers: ['a'] });
+        expect(state.compare.leftLayerId).toBe('a');
+        expect(state.viewMode).toBe('swipe');
+    });
+
+    test('outside swipe mode closing layers leaves the compare state alone', () => {
+        let state = reduceViewState(createViewState(), {
+            type: 'setCompareLayers',
+            leftLayerId: 'a',
+            openLayers: ['a', 'b']
+        });
+        state = reduceViewState(state, { type: 'syncOpenLayers', openLayers: ['b'] });
+        expect(state.viewMode).toBe('normal');
+        expect(state.compare.leftLayerId).toBeNull();
+        expect(state.compare.rightLayerId).toBeNull();
     });
 });
