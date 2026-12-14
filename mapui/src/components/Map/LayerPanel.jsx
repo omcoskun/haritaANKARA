@@ -25,6 +25,7 @@ function LayerPanel({
     onOpacityChange,
     onRetryLayer,
     onCompareLayer,
+    onInfoLayer,
     registerLayerToggle
 }) {
     return (
@@ -70,6 +71,7 @@ function LayerPanel({
                                             onOpacityChange={onOpacityChange}
                                             onRetry={onRetryLayer}
                                             onCompare={onCompareLayer}
+                                            onInfo={onInfoLayer}
                                             registerToggleRef={registerLayerToggle} />
                                     );
                                 })}

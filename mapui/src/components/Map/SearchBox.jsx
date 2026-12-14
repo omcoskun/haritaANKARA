@@ -1,5 +1,6 @@
 import React from 'react';
 import './SearchBox.css';
+import Icon from './Icon';
 import { preparePlaces, searchPrepared } from '../../services/searchService';
 import {
     loadCorePlaces,
@@ -325,10 +326,10 @@ class SearchBox extends React.Component {
                     </div>
                     <button
                         type="button"
-                        className="searchResultClear"
+                        className="searchResultClear appButton appButton-icon"
                         onClick={this.clearPlace}
                         aria-label="Seçili konumu temizle">
-                        ×
+                        <Icon name="close" />
                     </button>
                 </div>
                 <p className="searchResultTitle">Bu konum için kullanılabilir görüntüler</p>
@@ -386,10 +387,7 @@ class SearchBox extends React.Component {
         return (
             <div className={`searchBox${panelClass}`} ref={el => { this.container = el; }}>
                 <div className="searchInputRow">
-                    <svg className="searchIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <circle cx="11" cy="11" r="7" />
-                        <path d="m20 20-3.5-3.5" />
-                    </svg>
+                    <Icon name="search" className="searchIcon" />
                     <input
                         ref={el => { this.input = el; }}
                         type="text"
@@ -410,10 +408,10 @@ class SearchBox extends React.Component {
                     {query && (
                         <button
                             type="button"
-                            className="searchClear"
+                            className="searchClear appButton appButton-icon"
                             onClick={this.clearPlace}
                             aria-label="Aramayı temizle">
-                            ×
+                            <Icon name="close" />
                         </button>
                     )}
                 </div>

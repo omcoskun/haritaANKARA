@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { MAP_CONSTANTS } from '../../Constants';
-import { MAP_CONTROL_LABELS, showFlatView, showHomeView } from './MapControls';
+import {
+    MAP_CONTROL_LABELS,
+    MAP_CONTROL_VARIANTS,
+    showFlatView,
+    showHomeView
+} from './MapControls';
 
 function fakeMap(initial = {}) {
     const calls = [];
@@ -42,9 +47,17 @@ describe('map controls', () => {
         expect(showHomeView(null)).toBe(false);
     });
 
-    test('labels every custom control in Turkish', () => {
+    test('labels every custom control and menu item in Turkish', () => {
         expect(MAP_CONTROL_LABELS.flatView).toBe('Düz görünüm');
         expect(MAP_CONTROL_LABELS.homeView).toBe('Başlangıç görünümüne dön');
         expect(MAP_CONTROL_LABELS.labels).toBe('Güncel yer isimleri');
+        expect(MAP_CONTROL_LABELS.fullscreen).toBe('Tam ekran');
+        expect(MAP_CONTROL_LABELS.locate).toBe('Konumumu bul');
+        expect(MAP_CONTROL_LABELS.north).toBe('Kuzeyi göster');
+        expect(MAP_CONTROL_LABELS.about).toBe('Harita Ankara nedir?');
+    });
+
+    test('exposes the five adaptive rail variants', () => {
+        expect(MAP_CONTROL_VARIANTS).toEqual(['complete', 'compact', 'zoom', 'menu', 'hidden']);
     });
 });

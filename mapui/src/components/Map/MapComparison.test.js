@@ -170,6 +170,21 @@ describe('MapComparison overlay lifecycle', () => {
         expect(main.listeners.get('resize').size).toBe(0);
     });
 
+    test('keyboard arrows move the divider and Escape is left to the map handler', () => {
+        const main = fakeMainMap();
+        const changes = [];
+        const comparison = createComparison(makeProps(main, {
+            onPositionChange: value => changes.push(value)
+        }));
+        const preventDefault = vi.fn();
+        comparison.handleKeyDown({ key: 'ArrowRight', preventDefault });
+        comparison.handleKeyDown({ key: 'ArrowLeft', shiftKey: true, preventDefault });
+        comparison.handleKeyDown({ key: 'Escape', preventDefault });
+        expect(changes).toEqual([52, 40]);
+        expect(preventDefault).toHaveBeenCalledTimes(2);
+        comparison.componentWillUnmount();
+    });
+
     test('does not create a second overlay map on unrelated updates while staying in swipe', () => {
         const main = fakeMainMap();
         const props = makeProps(main);

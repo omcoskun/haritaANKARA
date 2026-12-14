@@ -1,15 +1,17 @@
 import React from 'react';
 import './LabelsControl.css';
+import Icon from './Icon';
 import { loadCorePlaces } from '../../services/gazetteerService';
 import {
     DEFAULT_LABEL_TOGGLES,
     ensureLabels,
     LABEL_GROUPS,
-    LABELS_LEGEND_NOTE,
     LABELS_NOTICE,
     removeLabels,
     STREET_ATTRIBUTION
 } from '../../services/labelsService';
+
+const LABELS_SETTINGS_NOTE = 'Bu isimler günümüze aittir. Eski haritalardaki yazıların üzerini kapatabilir.';
 
 // Adds/removes present-day labels on the shared MapLibre map and shows the small "Güncel yer
 // isimleri" notice with the sub-toggles. The map itself only owns labelsVisible. Place labels
@@ -42,6 +44,7 @@ class LabelsControl extends React.Component {
     componentWillUnmount() {
         this.unmounted = true;
         this.pendingLoadMap = null;
+        if (this.state.expanded) this.reportExpanded(false);
         if (this.props.map) removeLabels(this.props.map);
     }
 
@@ -93,8 +96,22 @@ class LabelsControl extends React.Component {
         }));
     }
 
+    reportExpanded = (expanded) => {
+        if (this.props.onSettingsOpenChange) this.props.onSettingsOpenChange(Boolean(expanded));
+    }
+
     toggleExpanded = () => {
-        this.setState(state => ({ expanded: !state.expanded }));
+        this.setState(state => {
+            const expanded = !state.expanded;
+            this.reportExpanded(expanded);
+            return { expanded };
+        });
+    }
+
+    closeSettings = () => {
+        if (!this.state.expanded) return;
+        this.setState({ expanded: false });
+        this.reportExpanded(false);
     }
 
     render() {
@@ -103,12 +120,10 @@ class LabelsControl extends React.Component {
 
         const panelClass = this.props.panelOpen ? ' hasSidePanel' : ' noSidePanel';
         return (
-            <div className={`labelsRoot${panelClass}`}>
+            <div className={`labelsRoot${panelClass}${this.props.compareActive ? ' isComparing' : ''}`}>
                 <div className="labelsNotice">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M4 7h16M4 12h16M4 17h10" />
-                    </svg>
-                    <span>{LABELS_NOTICE}</span>
+                    <Icon name="success" size={18} className="labelsNoticeIcon" />
+                    <span className="labelsNoticeText">{LABELS_NOTICE}</span>
                     <button
                         type="button"
                         className="labelsSettingsButton"
@@ -120,7 +135,7 @@ class LabelsControl extends React.Component {
                 </div>
                 {expanded && (
                     <div id="labelsSettingsPanel" className="labelsPopover" role="group" aria-label="Güncel yer isimleri ayarları">
-                        <p className="labelsPopoverNote">{LABELS_LEGEND_NOTE}</p>
+                        <p className="labelsPopoverNote">{LABELS_SETTINGS_NOTE}</p>
                         {LABEL_GROUPS.map(group => (
                             <label key={group.id} className="labelsOption">
                                 <input

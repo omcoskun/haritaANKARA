@@ -1,5 +1,6 @@
 import React from 'react';
 import './Timeline.css';
+import Icon from './Icon';
 import {
     adjacentYearKey,
     buildTimeline,
@@ -31,6 +32,7 @@ class Timeline extends React.Component {
             selectedLayerId: null
         };
         this.timelineLayerId = null;
+        this.timelineOwnedLayerId = null;
         this.compareFrame = null;
         this.attachedMap = null;
         this.panel = null;
@@ -129,9 +131,20 @@ class Timeline extends React.Component {
     applyLayer = (layer) => {
         if (!layer) return;
         const token = this.selectionGuard.begin();
-        const previousId = this.timelineLayerId;
-        if (previousId && previousId !== layer.id && this.props.onDisableLayer) {
-            this.props.onDisableLayer(previousId);
+        // Only the layer opened exclusively by timeline navigation is replaced on the next
+        // selection; independently opened layers stay on the map (spec 8.13).
+        const openBefore = (this.props.openLayers || []).includes(layer.id);
+        const previousOwned = this.timelineOwnedLayerId;
+        if (previousOwned && previousOwned !== layer.id && this.props.onDisableLayer) {
+            this.props.onDisableLayer(previousOwned);
+        }
+        if (previousOwned && previousOwned !== layer.id) {
+            this.timelineOwnedLayerId = null;
+        }
+        if (this.timelineOwnedLayerId !== layer.id && !openBefore) {
+            this.timelineOwnedLayerId = layer.id;
+        } else if (openBefore && this.timelineOwnedLayerId !== layer.id) {
+            this.timelineOwnedLayerId = null;
         }
         this.timelineLayerId = layer.id;
         if (this.props.onEnableLayer) this.props.onEnableLayer(layer.id, { zoom: false });
@@ -312,7 +325,8 @@ class Timeline extends React.Component {
                                     disabled={previousKey === null}
                                     onClick={() => goToKey(previousKey)}
                                     aria-label="Önceki yıl">
-                                    ‹ Önceki
+                                    <Icon name="chevronLeft" size={16} />
+                                    <span>Önceki</span>
                                 </button>
                                 <button
                                     type="button"
@@ -320,9 +334,17 @@ class Timeline extends React.Component {
                                     disabled={nextKey === null}
                                     onClick={() => goToKey(nextKey)}
                                     aria-label="Sonraki yıl">
-                                    Sonraki ›
+                                    <span>Sonraki</span>
+                                    <Icon name="chevronRight" size={16} />
                                 </button>
                             </div>
+                            <button
+                                type="button"
+                                className="timelineCloseButton iconButton appButton appButton-icon"
+                                onClick={this.toggleOpen}
+                                aria-label="Zaman çizelgesini kapat">
+                                <Icon name="close" />
+                            </button>
                         </div>
 
                         <div className="timelineYears" role="group" aria-label="Yıllar">
@@ -356,18 +378,17 @@ class Timeline extends React.Component {
                     </section>
                 )}
 
-                <button
-                    type="button"
-                    className={`timelineToggle${open ? ' isOpen' : ''}`}
-                    aria-expanded={open}
-                    aria-controls="timelinePanel"
-                    onClick={this.toggleOpen}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M12 7v5l3 2" />
-                    </svg>
-                    {open ? 'Çizelgeyi kapat' : 'Zaman çizelgesi'}
-                </button>
+                {!open && (
+                    <button
+                        type="button"
+                        className="timelineToggle"
+                        aria-expanded={open}
+                        aria-controls="timelinePanel"
+                        onClick={this.toggleOpen}>
+                        <Icon name="timeline" />
+                        <span>Yıllar</span>
+                    </button>
+                )}
             </div>
         );
     }

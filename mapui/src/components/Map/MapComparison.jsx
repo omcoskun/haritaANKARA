@@ -1,6 +1,7 @@
 import React from 'react';
 import * as maplibregl from 'maplibre-gl';
 import './MapComparison.css';
+import Icon from './Icon';
 import { layers } from '../../data/layers';
 import { mapboxTileUrl } from './mapbox';
 import { getSourceOverrides } from '../../services/mapSourceService';
@@ -427,12 +428,7 @@ class MapComparison extends React.Component {
                                         onClick={this.handleOverlayRetry}
                                         title="Tekrar dene"
                                         aria-label="Tekrar dene">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                            <path d="M20 11a8 8 0 0 0-14.5-4.5L4 8" />
-                                            <path d="M4 4v4h4" />
-                                            <path d="M4 13a8 8 0 0 0 14.5 4.5L20 16" />
-                                            <path d="M20 20v-4h-4" />
-                                        </svg>
+                                        <Icon name="retry" size={16} />
                                     </button>
                                 )}
                             </span>
@@ -463,10 +459,8 @@ class MapComparison extends React.Component {
                             onPointerUp={this.handlePointerUp}
                             onPointerCancel={this.handlePointerUp}
                             onKeyDown={this.handleKeyDown}>
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <path d="m9 7-4 5 4 5" />
-                                <path d="m15 7 4 5-4 5" />
-                            </svg>
+                            <Icon name="chevronLeft" size={24} />
+                            <Icon name="chevronRight" size={24} />
                         </div>
                         <p id="compareKeyboardHint" className="compareSrOnly">
                             Karşılaştırma çizgisini sürükleyebilir veya ok tuşlarıyla taşıyabilirsiniz.
@@ -477,9 +471,7 @@ class MapComparison extends React.Component {
                             className="compareExit"
                             onClick={onExit}
                             aria-label="Karşılaştırmayı kapat">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                                <path d="M6 6l12 12M18 6 6 18" />
-                            </svg>
+                            <Icon name="close" size={18} />
                             <span>Karşılaştırmayı kapat</span>
                         </button>
                     </React.Fragment>
