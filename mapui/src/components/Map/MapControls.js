@@ -334,11 +334,16 @@ export function addMapControls(map, {
             if (app && typeof window.getComputedStyle === 'function') {
                 const style = window.getComputedStyle(app);
                 const topVar = parseFloat(style.getPropertyValue('--layout-top-row-top'));
+                const rowHeight = parseFloat(style.getPropertyValue('--layout-top-row-height')) || 44;
                 const occupied = parseFloat(style.getPropertyValue('--layout-bottom-occupied'));
                 if (Number.isFinite(topVar) && topVar > 0) topLimit = topVar;
                 if (Number.isFinite(occupied) && occupied >= 0) {
                     bottomLimit = (window.innerHeight || 0) - occupied - 8;
                 }
+                // The popover opens to the left of the control rail, where a top-row position
+                // would cover the search field and/or share button (spec 4.8). Start it below
+                // the top row with an 8 px gap and clamp it to the remaining usable map.
+                topLimit = Math.max(topLimit, topLimit + rowHeight + 8);
             }
         } catch (error) {
             // Fall back to the viewport bounds above.
