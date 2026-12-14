@@ -7,9 +7,9 @@ import { MAP_CONSTANTS } from '../Constants';
 import layerBounds from './layerBounds.json';
 
 export const LAYER_CATEGORIES = [
-    MAP_CONSTANTS.MAP_TXT,
-    MAP_CONSTANTS.PLAN_TXT,
-    MAP_CONSTANTS.AERIAL_TXT
+    { id: MAP_CONSTANTS.MAP_TXT, label: "Haritalar" },
+    { id: MAP_CONSTANTS.PLAN_TXT, label: "Planlar" },
+    { id: MAP_CONSTANTS.AERIAL_TXT, label: "Hava fotoğrafları" }
 ];
 
 export function parseLayerYear(displayName) {
@@ -141,7 +141,7 @@ const layerDefinitions = [
         minzoom: 0,
         maxzoom: 22,
         displayName: "1934 Kızılay",
-        shortName: "Kızılay",
+        shortName: "Kızılay 1934",
         category: MAP_CONSTANTS.AERIAL_TXT
     },
     {
@@ -150,7 +150,7 @@ const layerDefinitions = [
         minzoom: 0,
         maxzoom: 22,
         displayName: "1939 Ulus",
-        shortName: "Ulus",
+        shortName: "Ulus 1939",
         category: MAP_CONSTANTS.AERIAL_TXT
     },
     {
@@ -159,7 +159,7 @@ const layerDefinitions = [
         minzoom: 0,
         maxzoom: 22,
         displayName: "1939 Yenişehir",
-        shortName: "Yenişehir",
+        shortName: "Yenişehir 1939",
         category: MAP_CONSTANTS.AERIAL_TXT
     },
     {
@@ -168,7 +168,7 @@ const layerDefinitions = [
         minzoom: 0,
         maxzoom: 22,
         displayName: "1939 Kızılay",
-        shortName: "Kızılay",
+        shortName: "Kızılay 1939",
         category: MAP_CONSTANTS.AERIAL_TXT
     },
     {
