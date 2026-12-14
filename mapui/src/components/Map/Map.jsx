@@ -18,6 +18,7 @@ import { addMapControls, showFlatView as flatMapView, showHomeView as homeMapVie
 import SearchBox from './SearchBox';
 import Timeline from './Timeline';
 import LabelsControl from './LabelsControl';
+import ShareButton from './ShareButton';
 import StoriesPanel from '../Stories/StoriesPanel';
 import { stories } from '../../data/stories';
 import { zoomForPlaceKind } from '../../services/searchService';
@@ -78,6 +79,13 @@ import {
     readWelcomeSeen,
     shouldShowWelcome
 } from '../../utils/welcome';
+import {
+    buildShareUrl,
+    DEFAULT_CAMERA,
+    parseMapUrlState,
+    serializeMapUrlState
+} from '../../utils/mapUrlState';
+import { createUrlSync } from '../../utils/urlSync';
 
 // In a bundled app MapLibre cannot find its worker file by itself.
 maplibregl.setWorkerUrl(workerUrl);
@@ -158,6 +166,10 @@ class Map extends React.Component {
         this.toastCounter = 0;
         // Room the mobile sheet takes at the bottom of the map, in pixels (see setMapPadding).
         this.sheetPaddingPx = 0;
+        // A parsed shared link (#v=1&...) is applied after the map loads; bad hashes open normally.
+        const initialHash = typeof window !== 'undefined' && window.location ? window.location.hash : '';
+        this.initialUrlState = parseMapUrlState(initialHash);
+        this.urlSync = null;
         this.state = {
             mapLoaded: false,
             panelOpen: window.innerWidth >= NARROW_SCREEN,
@@ -175,8 +187,10 @@ class Map extends React.Component {
             labelsVisible: false,
             sheetState: 'collapsed',
             storiesOpen: false,
-            // A first visit sees the intro card; a shared link opens straight into the map.
-            welcomeOpen: shouldShowWelcome({ seen: readWelcomeSeen(), hash: window.location.hash }),
+            // A first visit sees the intro card; a valid shared link opens straight into the map.
+            welcomeOpen: this.initialUrlState
+                ? false
+                : shouldShowWelcome({ seen: readWelcomeSeen(), hash: '' }),
             viewport,
             toast: null,
             boundsUnavailable: {},
@@ -235,12 +249,18 @@ class Map extends React.Component {
         map.on('load', this.handleMapLoad);
         map.on('sourcedata', this.handleSourceEvent);
         map.on('error', this.handleMapError);
+        map.on('moveend', this.handleMapMoveEnd);
+        this.urlSync = createUrlSync({ readHash: this.serializeCurrentUrl });
     }
 
     componentWillUnmount() {
         this.unmounted = true;
         this.pendingZoom = cancelAllPendingZooms(this.pendingZoom);
         this.layerCheckboxes = {};
+        if (this.urlSync) {
+            this.urlSync.dispose();
+            this.urlSync = null;
+        }
         document.removeEventListener('keydown', this.handleKeyDown);
         if (this.stopViewportWatch) {
             this.stopViewportWatch();
@@ -263,6 +283,7 @@ class Map extends React.Component {
         this.map.off('load', this.handleMapLoad);
         this.map.off('sourcedata', this.handleSourceEvent);
         this.map.off('error', this.handleMapError);
+        this.map.off('moveend', this.handleMapMoveEnd);
         this.map.remove();
         this.map = null;
     }
@@ -275,11 +296,110 @@ class Map extends React.Component {
         if (prevState.viewport.isMobile !== this.state.viewport.isMobile) {
             this.setPanelOpen(!this.state.viewport.isMobile);
         }
+        const urlStateChanged = prevState.openLayers !== this.state.openLayers
+            || prevState.opacity !== this.state.opacity
+            || prevState.activeYear !== this.state.activeYear
+            || prevState.viewMode !== this.state.viewMode
+            || prevState.compare !== this.state.compare
+            || prevState.labelsVisible !== this.state.labelsVisible;
+        if (urlStateChanged && this.urlSync) this.urlSync.schedule();
     }
 
     handleMapLoad = () => {
         if (this.unmounted) return;
-        this.setState({ mapLoaded: true });
+        this.setState({ mapLoaded: true }, () => {
+            if (this.unmounted || !this.initialUrlState) return;
+            const pending = this.initialUrlState;
+            this.initialUrlState = null;
+            this.restoreUrlState(pending);
+        });
+    }
+
+    handleMapMoveEnd = () => {
+        if (this.unmounted || !this.urlSync) return;
+        this.urlSync.schedule();
+    }
+
+    // ---- shareable URL state -----------------------------------------------------------
+
+    getUrlStateSnapshot = () => {
+        let camera = { ...DEFAULT_CAMERA };
+        if (this.map) {
+            const center = typeof this.map.getCenter === 'function' ? this.map.getCenter() : null;
+            if (center) {
+                camera = {
+                    zoom: this.map.getZoom(),
+                    lat: center.lat,
+                    lng: center.lng,
+                    bearing: this.map.getBearing(),
+                    pitch: this.map.getPitch()
+                };
+            }
+        }
+        const { openLayers, opacity, activeYear, viewMode, compare, labelsVisible } = this.state;
+        const compareState = compare || {};
+        return {
+            ...camera,
+            openLayers,
+            opacity,
+            activeYear,
+            viewMode,
+            comparePosition: compareState.position,
+            compareLeftLayerId: compareState.leftLayerId,
+            labelsVisible
+        };
+    }
+
+    serializeCurrentUrl = () => serializeMapUrlState(this.getUrlStateSnapshot())
+
+    flushUrlSync = () => (this.urlSync ? this.urlSync.flush() : false)
+
+    getShareUrl = () => {
+        // Make the address bar match the link being shared (replaceState, never a history entry).
+        this.flushUrlSync();
+        const hash = this.serializeCurrentUrl();
+        if (typeof window !== 'undefined' && window.location) {
+            return buildShareUrl(hash, window.location);
+        }
+        return hash;
+    }
+
+    // Applies a parsed #v=1... state once the map has loaded: camera with an instant jumpTo,
+    // then open layers bottom -> top without zooming, opacity, year, compare mode and labels.
+    restoreUrlState = (urlState) => {
+        if (!this.map || !urlState) return;
+        this.pendingZoom = cancelAllPendingZooms(this.pendingZoom);
+        this.map.jumpTo({
+            center: [urlState.lng, urlState.lat],
+            zoom: urlState.zoom,
+            bearing: urlState.bearing,
+            pitch: urlState.pitch
+        });
+        urlState.openLayers.forEach(layerId => {
+            const explicitOpacity = Object.prototype.hasOwnProperty.call(urlState.opacity, layerId)
+                ? urlState.opacity[layerId]
+                : 100;
+            this.enableLayer(layerId, { zoom: false, opacity: explicitOpacity });
+        });
+        this.setState({
+            labelsVisible: Boolean(urlState.labelsVisible),
+            activeYear: urlState.activeYear === undefined ? null : urlState.activeYear
+        }, () => {
+            if (this.unmounted || !this.map) return;
+            if (urlState.viewMode === 'swipe') {
+                const preferred = urlState.compareLeftLayerId;
+                const left = preferred && this.state.openLayers.includes(preferred)
+                    ? preferred
+                    : this.getTopVisibleLayerId();
+                this.viewModeBeforeComparison = 'normal';
+                this.applyViewState({ type: 'startComparison', leftLayerId: left, rightLayerId: null });
+                this.applyViewState({ type: 'setComparePosition', position: urlState.comparePosition });
+                this.syncHistoricalVisibility('swipe');
+            } else {
+                this.applyViewState({ type: 'setViewMode', mode: urlState.viewMode });
+                this.syncHistoricalVisibility(urlState.viewMode);
+            }
+        });
     }
 
     registerLayerToggle = (layerId, element) => {
@@ -536,8 +656,9 @@ class Map extends React.Component {
         if (this.state.labelsVisible) raiseLabels(this.map);
     }
 
-    // Shared method API: enableLayer(id, { zoom }).
-    enableLayer = (layerId, { zoom = true } = {}) => {
+    // Shared method API: enableLayer(id, { zoom, opacity }). An explicit opacity is used when a
+    // shared link restores a layer (including 0); normal opening keeps the 0 -> 100 rule.
+    enableLayer = (layerId, { zoom = true, opacity } = {}) => {
         const layer = this.layerById[layerId];
         if (!layer) return;
         if (this.state.openLayers.includes(layerId)) {
@@ -549,7 +670,10 @@ class Map extends React.Component {
         }
 
         const previousOpacity = this.state.opacity[layer.id];
-        const nextOpacity = opacityOnEnable(previousOpacity);
+        const hasExplicitOpacity = opacity !== undefined && opacity !== null && Number.isFinite(Number(opacity));
+        const nextOpacity = hasExplicitOpacity
+            ? Math.round(Math.min(100, Math.max(0, Number(opacity))))
+            : opacityOnEnable(previousOpacity);
         if (nextOpacity !== previousOpacity) {
             this.setState(state => ({ opacity: { ...state.opacity, [layer.id]: nextOpacity } }));
         }
@@ -1240,7 +1364,13 @@ class Map extends React.Component {
                     onSetViewMode={this.setViewMode}
                     onSetCompareLayers={this.setCompareLayers} />
                 <LabelsControl map={this.map} visible={labelsVisible} panelOpen={panelVisible} />
-                {/* MOUNT POINT: <ShareButton /> — shareable URL action (Phase 5). */}
+                {/* Share action mount (Phase 5); layout/CSS work finalizes its placement. */}
+                <div className="shareButtonMount" data-share-mount>
+                    <ShareButton
+                        compact={isMobile}
+                        getShareUrl={this.getShareUrl}
+                        showToast={this.showToast} />
+                </div>
 
                 <MapToast toast={toast} onDismiss={this.hideToast} />
 
