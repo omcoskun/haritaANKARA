@@ -74,6 +74,10 @@ function buildOne(p, sha) {
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
+if (!process.env.VITE_MAPBOX_TOKEN_OMCOSKUN) {
+  console.log('::warning::VITE_MAPBOX_TOKEN_OMCOSKUN yok: omcoskun.* tilesetleri yedek token ile 404 verir');
+}
+
 fs.mkdirSync(siteDir, { recursive: true });
 fs.mkdirSync(work, { recursive: true });
 // A preview that was dropped from previews.json disappears from the site too.

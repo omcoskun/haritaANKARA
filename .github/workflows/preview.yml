@@ -49,6 +49,8 @@ jobs:
         env:
           FORCE: ${{ inputs.force && '--force' || '' }}
           ONLY: ${{ inputs.only }}
+          # omcoskun.* Mapbox tileset'leri bu genel (pk.) token ile okunur (upstream deploy ile aynı)
+          VITE_MAPBOX_TOKEN_OMCOSKUN: ${{ vars.VITE_MAPBOX_TOKEN_OMCOSKUN }}
         run: node preview/build.mjs --site site --work "$RUNNER_TEMP/previews" $FORCE ${ONLY:+--only "$ONLY"}
 
       - name: gh-pages dalına yayımla
