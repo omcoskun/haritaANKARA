@@ -494,7 +494,6 @@ class Map extends React.Component {
         const currentStatus = getLayerStatus(this.state.layerStatuses, layer.id);
         try {
             const built = createSourceSpec(layer, {
-                token: this.mapboxToken,
                 overrides: this.sourceOverrides
             });
             const recreate = forceRecreate || currentStatus === LAYER_STATUS.ERROR;

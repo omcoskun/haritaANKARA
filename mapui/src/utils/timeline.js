@@ -19,7 +19,11 @@ export function buildTimeline(layers = []) {
     });
     return Array.from(byYear.entries())
         .sort((a, b) => a[0] - b[0])
-        .map(([year, yearLayers]) => ({ year, layers: yearLayers }));
+        .map(([year, yearLayers]) => ({
+            year,
+            yearApproximate: yearLayers.some(layer => Boolean(layer.yearApproximate)),
+            layers: yearLayers
+        }));
 }
 
 // Layers available for one year in the selected category (null = all categories).
@@ -33,7 +37,11 @@ export function candidatesFor(group, category = null) {
 export function timelineForCategory(timeline, category = null) {
     if (!category) return timeline;
     return timeline
-        .map(group => ({ year: group.year, layers: candidatesFor(group, category) }))
+        .map(group => ({
+            year: group.year,
+            yearApproximate: Boolean(group.yearApproximate),
+            layers: candidatesFor(group, category)
+        }))
         .filter(group => group.layers.length > 0);
 }
 

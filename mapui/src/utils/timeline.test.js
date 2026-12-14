@@ -24,10 +24,27 @@ const groupFor = year => timeline.find(group => group.year === year);
 describe('buildTimeline', () => {
     test('groups the catalog years in order without duplicates', () => {
         expect(timelineYearKeys(timeline)).toEqual([
-            1924, 1934, 1937, 1939, 1940, 1950, 1957, 1960, 1967, 1972, 1982, 1998, 2000, 2011, 2018
+            1924, 1928, 1929, 1930, 1932, 1934, 1936, 1937, 1938, 1939, 1940,
+            1950, 1957, 1960, 1967, 1972, 1982, 1998, 2000, 2011, 2018
         ]);
         expect(TODAY_KEY).toBe('today');
         expect(TODAY_LABEL).toBe('Bugün');
+    });
+
+    test('keeps null-year catalog layers out of the timeline but marks approximate groups', () => {
+        const nullYears = layers.filter(layer => layer.year === null).map(layer => layer.id).sort();
+        expect(nullYears).toEqual([
+            'ankara-hacettepe',
+            'ankara-hava-gar-okan',
+            'ankara-hava-kale-okan',
+            'ankara-resimli-eglenceli'
+        ]);
+        const timelineLayerIds = new Set(timeline.flatMap(group => group.layers.map(layer => layer.id)));
+        nullYears.forEach(id => expect(timelineLayerIds.has(id)).toBe(false));
+        expect(groupFor(1928).yearApproximate).toBe(true);
+        expect(groupFor(1930).yearApproximate).toBe(true);
+        expect(groupFor(1960).yearApproximate).toBe(true);
+        expect(groupFor(1934).yearApproximate).toBe(false);
     });
 
     test('keeps several layers of the same year together', () => {
@@ -55,7 +72,7 @@ describe('buildTimeline', () => {
 describe('category filters', () => {
     test('filters the years that have a layer in the category', () => {
         const plans = timelineForCategory(timeline, 'plan');
-        expect(plans.map(group => group.year)).toEqual([1937, 1950, 1957]);
+        expect(plans.map(group => group.year)).toEqual([1928, 1930, 1936, 1937, 1938, 1950, 1957]);
         plans.forEach(group => {
             group.layers.forEach(layer => expect(layer.category).toBe('plan'));
         });
@@ -104,9 +121,10 @@ describe('timeline details', () => {
     test('finds the previous and next year in the filtered timeline', () => {
         expect(adjacentYearKey(timeline, null, 1940, -1)).toBe(1939);
         expect(adjacentYearKey(timeline, null, 1940, 1)).toBe(1950);
-        expect(adjacentYearKey(timeline, 'plan', 1950, -1)).toBe(1937);
+        expect(adjacentYearKey(timeline, 'plan', 1950, -1)).toBe(1938);
         expect(adjacentYearKey(timeline, 'plan', 1950, 1)).toBe(1957);
-        expect(adjacentYearKey(timeline, 'plan', 1937, -1)).toBeNull();
+        expect(adjacentYearKey(timeline, 'plan', 1928, -1)).toBeNull();
+        expect(adjacentYearKey(timeline, 'plan', 1937, -1)).toBe(1936);
         expect(adjacentYearKey(timeline, 'plan', 1957, 1)).toBeNull();
         expect(adjacentYearKey(timeline, null, null, 1)).toBe(1924);
         expect(adjacentYearKey(timeline, null, null, -1)).toBe(2018);
