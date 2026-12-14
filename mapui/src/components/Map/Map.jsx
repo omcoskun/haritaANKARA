@@ -196,6 +196,7 @@ class Map extends React.Component {
         this.toastTimer = null;
         this.toastCounter = 0;
         this.searchListboxOpen = false;
+        this.pendingCompareHandleFocus = false;
         // Room the mobile sheet takes at the bottom of the map, in pixels (see setMapPadding).
         this.sheetPaddingPx = 0;
         this.safeAreaProbe = null;
@@ -221,6 +222,7 @@ class Map extends React.Component {
             previewTopInset: 0,
             labelsSettingsOpen: false,
             searchOverlayOpen: false,
+            welcomeHeight: 0,
             // Shared app state used by parallel feature work.
             // openLayers is ordered from the bottom layer to the top layer.
             openLayers: [],
@@ -443,6 +445,7 @@ class Map extends React.Component {
             hasActiveLayer: state.openLayers.length > 0,
             timelineOpen: state.timelineOpen,
             welcomeOpen: welcomeVisible,
+            welcomeHeight: state.welcomeHeight || 0,
             compareActive: state.viewMode === 'swipe',
             comparePosition: state.compare.position,
             labelsVisible: state.labelsVisible,
@@ -998,11 +1001,35 @@ class Map extends React.Component {
             updates.welcomeOpen = false;
         }
         if (this.state.layerInfoLayerId) updates.layerInfoLayerId = null;
+        const focusHandle = this.pendingCompareHandleFocus;
+        this.pendingCompareHandleFocus = false;
         this.setState(updates, () => {
             if (this.unmounted) return;
-            this.applyViewState({ type: 'startComparison', leftLayerId: layerId, rightLayerId: null });
+            this.applyViewState(
+                { type: 'startComparison', leftLayerId: layerId, rightLayerId: null },
+                () => {
+                    if (!focusHandle) return;
+                    const focus = () => this.focusCompareHandle();
+                    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+                        window.requestAnimationFrame(focus);
+                    } else {
+                        focus();
+                    }
+                }
+            );
             this.syncHistoricalVisibility('swipe');
         });
+    }
+
+    focusCompareHandle = () => {
+        if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+        const handle = document.querySelector('.mapApp .compareHandle');
+        if (!handle || typeof handle.focus !== 'function') return;
+        try {
+            handle.focus({ preventScroll: true });
+        } catch (error) {
+            handle.focus();
+        }
     }
 
     // Shared method API: exitComparison().
@@ -1346,13 +1373,20 @@ class Map extends React.Component {
         this.setWelcomeOpen(false);
     }
 
-    handleWelcomeExample = () => {
+    handleWelcomeExample = (options) => {
         const example = KIZILAY_1934_EXAMPLE;
+        this.pendingCompareHandleFocus = Boolean(options && options.keyboard);
         markWelcomeSeen();
         this.setWelcomeOpen(false);
         this.setComparePosition(50);
         this.flyToView({ center: example.center, zoom: example.zoom, bearing: 0, pitch: 0 });
         this.startComparison(example.layerId);
+    }
+
+    handleWelcomeHeight = (height) => {
+        const next = Math.max(0, Math.round(Number(height) || 0));
+        if (next <= 0) return;
+        this.setState(state => (state.welcomeHeight === next ? null : { welcomeHeight: next }));
     }
 
     zoomToLayerById = (layerId) => {
@@ -1684,7 +1718,8 @@ class Map extends React.Component {
                 <WelcomePanel
                     open={bottomSurface === 'welcome'}
                     onClose={this.closeWelcome}
-                    onExploreExample={this.handleWelcomeExample} />
+                    onExploreExample={this.handleWelcomeExample}
+                    onHeightChange={this.handleWelcomeHeight} />
                 <Timeline
                     map={this.map}
                     layers={layers}
