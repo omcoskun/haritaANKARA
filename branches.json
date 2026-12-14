@@ -1,7 +1,7 @@
 {
   "base": "/haritaANKARA",
   "default": "codex-feature-historical-explorer",
-  "generatedAt": "2026-12-14T22:18:30.878Z",
+  "generatedAt": "2026-12-14T23:13:42.081Z",
   "previews": [
     {
       "slug": "upstream-master",
@@ -19,8 +19,8 @@
       "note": "Geliştirilen yeni sürüm",
       "repo": "omcoskun/haritaANKARA",
       "ref": "codex/feature-historical-explorer",
-      "sha": "8169eee78f8b98e55ea76ed54c80e9383388adc6",
-      "builtAt": "2026-12-14T22:18:30.715Z",
+      "sha": "9f60e3e950bd2cbfcde0d69271a8068673377b53",
+      "builtAt": "2026-12-14T23:13:41.796Z",
       "status": "ok"
     },
     {
