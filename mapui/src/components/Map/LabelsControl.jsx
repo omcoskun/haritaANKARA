@@ -1,6 +1,6 @@
 import React from 'react';
 import './LabelsControl.css';
-import placesData from '../../data/places.json';
+import { loadCorePlaces } from '../../services/gazetteerService';
 import {
     DEFAULT_LABEL_TOGGLES,
     ensureLabels,
@@ -11,16 +11,17 @@ import {
     STREET_ATTRIBUTION
 } from '../../services/labelsService';
 
-const PLACES = placesData.places;
-
 // Adds/removes present-day labels on the shared MapLibre map and shows the small "Güncel yer
-// isimleri" notice with the sub-toggles. The map itself only owns labelsVisible.
+// isimleri" notice with the sub-toggles. The map itself only owns labelsVisible. Place labels
+// come from the lazily loaded OpenStreetMap core gazetteer (no longer bundled in the main JS).
 class LabelsControl extends React.Component {
     constructor(props) {
         super(props);
         this.state = {
             toggles: { ...DEFAULT_LABEL_TOGGLES },
-            expanded: false
+            expanded: false,
+            places: null,
+            placesStatus: 'idle'
         };
         this.pendingLoadMap = null;
         this.unmounted = false;
@@ -49,17 +50,38 @@ class LabelsControl extends React.Component {
         if (!this.unmounted) this.sync();
     }
 
+    ensurePlaces = () => {
+        if (this.state.placesStatus === 'loading' || this.state.placesStatus === 'ready') return;
+        this.setState({ placesStatus: 'loading' });
+        loadCorePlaces()
+            .then(core => {
+                if (this.unmounted) return;
+                this.setState({ places: core.places, placesStatus: 'ready' }, () => this.sync());
+                if (this.props.onGazetteerLoaded) this.props.onGazetteerLoaded();
+            })
+            .catch(() => {
+                if (!this.unmounted) this.setState({ placesStatus: 'error' }, () => this.sync());
+            });
+    }
+
     sync() {
         const map = this.props.map;
         if (!map) return;
         if (this.props.visible) {
+            if (!this.state.places) {
+                this.ensurePlaces();
+                if (this.state.placesStatus !== 'error') {
+                    removeLabels(map);
+                    return;
+                }
+            }
             // If labels are switched on before the style is ready, retry once it has loaded.
             if (typeof map.isStyleLoaded === 'function' && !map.isStyleLoaded()
                 && typeof map.once === 'function' && this.pendingLoadMap !== map) {
                 this.pendingLoadMap = map;
                 map.once('load', this.handleMapLoad);
             }
-            ensureLabels(map, { places: PLACES, toggles: this.state.toggles });
+            ensureLabels(map, { places: this.state.places || [], toggles: this.state.toggles });
         } else {
             removeLabels(map);
         }
@@ -109,6 +131,8 @@ class LabelsControl extends React.Component {
                             </label>
                         ))}
                         <p className="labelsAttribution">
+                            Yer adları: © OpenStreetMap katkıcıları, ODbL
+                            <br />
                             Cadde isimleri: {STREET_ATTRIBUTION}
                         </p>
                     </div>

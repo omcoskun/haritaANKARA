@@ -1,11 +1,21 @@
 import React from 'react';
 import './SearchBox.css';
-import { PLACES, placeKindLabel, searchPlaces } from '../../services/searchService';
+import { preparePlaces, searchPrepared } from '../../services/searchService';
+import {
+    loadCorePlaces,
+    loadStreetPlaces,
+    placeContext
+} from '../../services/gazetteerService';
 import { COVERAGE, COVERAGE_UNKNOWN_HINT, coverage } from '../../utils/layerCoverage';
 import { formatYearLabel } from '../../data/layers';
 
 const LISTBOX_ID = 'place-search-listbox';
 const optionId = index => `place-search-option-${index}`;
+const SEARCH_DEBOUNCE_MS = 80;
+const STREETS_QUERY_LENGTH = 3;
+const MAX_RESULTS = 12;
+const LOADING_TEXT = 'Yer adları yükleniyor…';
+const LOAD_ERROR_TEXT = 'Yer adları yüklenemedi.';
 
 export function chipLabelFor(layer, yearCounts = {}) {
     if (!layer) return '';
@@ -42,10 +52,17 @@ class SearchBox extends React.Component {
             results: [],
             open: false,
             activeIndex: -1,
-            selectedPlace: null
+            selectedPlace: null,
+            dataStatus: 'idle',
+            streetsStatus: 'idle'
         };
         this.container = null;
         this.input = null;
+        this.corePlaces = [];
+        this.searchIndex = [];
+        this.debounceTimer = null;
+        this.unmounted = false;
+        this.attributionReported = false;
     }
 
     componentDidMount() {
@@ -53,7 +70,12 @@ class SearchBox extends React.Component {
     }
 
     componentWillUnmount() {
+        this.unmounted = true;
         document.removeEventListener('mousedown', this.handleOutsideClick);
+        if (this.debounceTimer) {
+            clearTimeout(this.debounceTimer);
+            this.debounceTimer = null;
+        }
     }
 
     handleOutsideClick = (event) => {
@@ -63,19 +85,101 @@ class SearchBox extends React.Component {
         }
     }
 
+    startLoading = () => {
+        const { dataStatus } = this.state;
+        if (dataStatus === 'loading' || dataStatus === 'ready') return;
+        this.setState({ dataStatus: 'loading' });
+        loadCorePlaces()
+            .then(core => {
+                if (this.unmounted) return;
+                this.corePlaces = core.places;
+                this.searchIndex = preparePlaces(core.places);
+                this.setState({ dataStatus: 'ready' }, () => {
+                    if (!this.attributionReported) {
+                        this.attributionReported = true;
+                        if (this.props.onGazetteerLoaded) this.props.onGazetteerLoaded();
+                    }
+                    if (this.state.query.trim()) this.runSearch();
+                });
+                this.loadStreets();
+            })
+            .catch(() => {
+                if (!this.unmounted) this.setState({ dataStatus: 'error' });
+            });
+    }
+
+    loadStreets = () => {
+        const { streetsStatus } = this.state;
+        if (streetsStatus === 'loading' || streetsStatus === 'ready') return;
+        this.setState({ streetsStatus: 'loading' });
+        loadStreetPlaces()
+            .then(streets => {
+                if (this.unmounted) return;
+                this.searchIndex = preparePlaces([...this.corePlaces, ...streets.places]);
+                this.setState({ streetsStatus: 'ready' }, () => {
+                    if (this.state.query.trim()) this.runSearch();
+                });
+            })
+            .catch(() => {
+                if (!this.unmounted) this.setState({ streetsStatus: 'error' });
+            });
+    }
+
+    handleFocus = () => {
+        this.startLoading();
+    }
+
+    scheduleSearch = (delay = SEARCH_DEBOUNCE_MS) => {
+        if (this.debounceTimer) clearTimeout(this.debounceTimer);
+        this.debounceTimer = setTimeout(() => {
+            this.debounceTimer = null;
+            this.runSearch();
+        }, delay);
+    }
+
+    runSearch = () => {
+        if (this.unmounted) return;
+        const { query } = this.state;
+        const trimmed = query.trim();
+        if (!trimmed) {
+            this.setState({ results: [], activeIndex: -1 });
+            return;
+        }
+        const results = searchPrepared(this.searchIndex, trimmed, { maxResults: MAX_RESULTS });
+        this.setState(state => {
+            if (state.query !== query) return null;
+            return {
+                results,
+                activeIndex: results.length > 0 ? 0 : -1
+            };
+        });
+    }
+
     handleChange = (event) => {
         const query = event.target.value;
-        const results = searchPlaces(PLACES, query);
-        this.setState({
-            query,
-            results,
-            open: query.trim().length > 0,
-            activeIndex: results.length > 0 ? 0 : -1
-        });
+        const trimmed = query.trim();
+        if (this.state.dataStatus === 'idle') this.startLoading();
+        if (trimmed.length >= STREETS_QUERY_LENGTH && this.state.dataStatus === 'ready') {
+            this.loadStreets();
+        }
+        if (!trimmed) {
+            if (this.debounceTimer) {
+                clearTimeout(this.debounceTimer);
+                this.debounceTimer = null;
+            }
+            this.setState({ query, results: [], open: false, activeIndex: -1 });
+            return;
+        }
+        this.setState({ query, open: true, activeIndex: -1 });
+        this.scheduleSearch(SEARCH_DEBOUNCE_MS);
     }
 
     choosePlace = (place) => {
         if (!place) return;
+        if (this.debounceTimer) {
+            clearTimeout(this.debounceTimer);
+            this.debounceTimer = null;
+        }
         this.setState({
             query: place.name,
             results: [],
@@ -87,6 +191,10 @@ class SearchBox extends React.Component {
     }
 
     clearPlace = () => {
+        if (this.debounceTimer) {
+            clearTimeout(this.debounceTimer);
+            this.debounceTimer = null;
+        }
         this.setState({
             query: '',
             results: [],
@@ -149,16 +257,22 @@ class SearchBox extends React.Component {
             });
     }
 
+    isLoading() {
+        const { dataStatus, streetsStatus } = this.state;
+        return dataStatus === 'loading' || (dataStatus === 'ready' && streetsStatus === 'loading');
+    }
+
     renderResults() {
-        const { open, results, activeIndex, query } = this.state;
+        const { open, results, activeIndex, query, dataStatus, streetsStatus } = this.state;
         if (!open) return null;
+        const loading = dataStatus === 'loading' || (streetsStatus === 'loading' && results.length === 0);
         return (
             <div className="searchDropdown">
                 {results.length > 0 ? (
                     <ul id={LISTBOX_ID} role="listbox" className="searchList" aria-label="Yer arama sonuçları">
                         {results.map((place, index) => (
                             <li
-                                key={place.name}
+                                key={`${place.osm || place.name}-${index}`}
                                 id={optionId(index)}
                                 role="option"
                                 aria-selected={index === activeIndex}
@@ -167,14 +281,18 @@ class SearchBox extends React.Component {
                                 onClick={() => this.choosePlace(place)}
                                 onMouseEnter={() => this.setState({ activeIndex: index })}>
                                 <span className="searchOptionName">{place.name}</span>
-                                <span className="searchOptionKind">{placeKindLabel(place.kind)}</span>
+                                <span className="searchOptionContext">{placeContext(place)}</span>
                             </li>
                         ))}
                     </ul>
                 ) : (
                     <div id={LISTBOX_ID} role="listbox" className="searchEmpty" aria-label="Yer arama sonuçları">
                         <div role="status">
-                            {query.trim() ? `“${query.trim()}” için yer bulunamadı.` : ''}
+                            {loading
+                                ? LOADING_TEXT
+                                : dataStatus === 'error' && streetsStatus !== 'ready'
+                                    ? LOAD_ERROR_TEXT
+                                    : query.trim() ? `“${query.trim()}” için yer bulunamadı.` : ''}
                         </div>
                     </div>
                 )}
@@ -195,7 +313,7 @@ class SearchBox extends React.Component {
                 <div className="searchResultHeader">
                     <div>
                         <strong className="searchResultName">{place.name}</strong>
-                        <span className="searchResultKind">{placeKindLabel(place.kind)}</span>
+                        <span className="searchResultKind">{placeContext(place)}</span>
                     </div>
                     <button
                         type="button"
@@ -249,10 +367,12 @@ class SearchBox extends React.Component {
     }
 
     render() {
-        const { query, open, results, activeIndex } = this.state;
+        const { query, open, results, activeIndex, dataStatus, streetsStatus } = this.state;
         const activeDescendant = open && activeIndex >= 0 && results[activeIndex]
             ? optionId(activeIndex)
             : undefined;
+        const loading = this.isLoading();
+        const failed = dataStatus === 'error' && streetsStatus !== 'ready';
 
         const panelClass = this.props.panelOpen ? ' hasSidePanel' : ' noSidePanel';
         return (
@@ -276,6 +396,7 @@ class SearchBox extends React.Component {
                         autoComplete="off"
                         spellCheck="false"
                         value={query}
+                        onFocus={this.handleFocus}
                         onChange={this.handleChange}
                         onKeyDown={this.handleKeyDown} />
                     {query && (
@@ -288,6 +409,12 @@ class SearchBox extends React.Component {
                         </button>
                     )}
                 </div>
+                {!open && loading && (
+                    <div className="searchLoading" role="status">{LOADING_TEXT}</div>
+                )}
+                {!open && failed && (
+                    <div className="searchLoading searchLoadingError" role="status">{LOAD_ERROR_TEXT}</div>
+                )}
                 {this.renderResults()}
                 {this.renderSelectedPlace()}
             </div>

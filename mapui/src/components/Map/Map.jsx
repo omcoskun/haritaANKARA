@@ -20,7 +20,8 @@ import Timeline from './Timeline';
 import LabelsControl from './LabelsControl';
 import StoriesPanel from '../Stories/StoriesPanel';
 import { stories } from '../../data/stories';
-import { zoomForPlaceKind } from '../../services/searchService';
+import { zoomForPlaceType } from '../../services/searchService';
+import { OSM_ATTRIBUTION_LINK } from '../../services/gazetteerService';
 import { raiseLabels } from '../../services/labelsService';
 import {
     createSourceSpec,
@@ -130,6 +131,10 @@ const mapboxLogo = {
 // Below this width the side panel would cover most of the map, so it starts closed.
 const NARROW_SCREEN = 768;
 const SHEET_STATES = ['collapsed', 'half', 'full'];
+const BASE_ATTRIBUTION_LINKS = [
+    '<a href="https://www.linkedin.com/in/ibrahimsaricicek/" target="_blank" rel="noopener noreferrer">Harita Ankara: İbrahim Sarıçiçek</a>',
+    '<a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre</a>'
+];
 
 class Map extends React.Component {
     constructor(props) {
@@ -142,6 +147,8 @@ class Map extends React.Component {
         // Saving the mode the swipe was opened from lets "Karşılaştırmayı kapat" return to it.
         this.viewModeBeforeComparison = null;
         this.searchMarker = null;
+        this.attributionControl = null;
+        this.gazetteerAttributionAdded = false;
         this.storyCompareFrame = null;
         this.mapboxToken = getMapboxToken();
         this.sourceOverrides = getSourceOverrides();
@@ -189,17 +196,14 @@ class Map extends React.Component {
             maxBounds: MAP_CONSTANTS.MAX_BOUNDS,
             // MapLibre's own buttons get Turkish tooltips and aria labels.
             locale: TURKISH_MAP_LOCALE,
-            // The credits sit with the other map credits in the bottom-right corner.
-            attributionControl: {
-                customAttribution: [
-                    '<a href="https://www.linkedin.com/in/ibrahimsaricicek/" target="_blank" rel="noopener noreferrer">Harita Ankara: İbrahim Sarıçiçek</a>',
-                    '<a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre</a>'
-                ]
-            },
+            // The credits sit with the other map credits in the bottom-right corner. The control
+            // is managed here so the OpenStreetMap credit can be added once search data loads.
+            attributionControl: false,
             transformRequest: (url, resourceType) =>
                 resourceType === 'Tile' ? { url: mapboxTileUrl(url, window.devicePixelRatio >= 2) } : undefined
         });
         this.map = map;
+        this.addAttributionControl();
 
         // Zoom, compass, locate, full screen and this app's own view and label buttons.
         this.mapControls = addMapControls(map, {
@@ -277,6 +281,28 @@ class Map extends React.Component {
     handleMapLoad = () => {
         if (this.unmounted) return;
         this.setState({ mapLoaded: true });
+    }
+
+    addAttributionControl() {
+        if (!this.map) return;
+        if (this.attributionControl) this.map.removeControl(this.attributionControl);
+        const links = this.gazetteerAttributionAdded
+            ? [...BASE_ATTRIBUTION_LINKS, OSM_ATTRIBUTION_LINK]
+            : BASE_ATTRIBUTION_LINKS.slice();
+        this.attributionControl = new maplibregl.AttributionControl({
+            customAttribution: links
+        });
+        this.map.addControl(this.attributionControl, 'bottom-right');
+        // Keep the credits folded behind the (i) button on narrow screens, as set up on start.
+        const compact = this.map.getContainer().querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show');
+        if (compact) compact.classList.remove('maplibregl-compact-show');
+    }
+
+    // Search or labels loaded the OpenStreetMap gazetteer: credit it in the map attribution.
+    handleGazetteerLoaded = () => {
+        if (this.gazetteerAttributionAdded || this.unmounted) return;
+        this.gazetteerAttributionAdded = true;
+        this.addAttributionControl();
     }
 
     registerLayerToggle = (layerId, element) => {
@@ -705,7 +731,7 @@ class Map extends React.Component {
         this.showSearchMarker(place);
         this.flyToView({
             center: place.center,
-            zoom: zoomForPlaceKind(place.kind),
+            zoom: zoomForPlaceType(place.type),
             bearing: 0,
             pitch: 0
         });
@@ -1132,6 +1158,7 @@ class Map extends React.Component {
                     onEnableLayer={this.enableLayer}
                     onSetActiveYear={this.setActiveYear}
                     onShowToday={this.handleShowToday}
+                    onGazetteerLoaded={this.handleGazetteerLoaded}
                     getKnownBounds={this.getKnownBounds} />
                 {/* MOUNT POINT: <Timeline /> — bottom timeline using activeYear (Phase 4). */}
                 <Timeline
@@ -1162,7 +1189,7 @@ class Map extends React.Component {
                     onExploreStory={this.openStory}
                     onCloseStory={this.closeStory}
                     onRetryLayer={this.handleRetryById} />
-                <LabelsControl map={this.map} visible={labelsVisible} panelOpen={panelOpen} />
+                <LabelsControl map={this.map} visible={labelsVisible} panelOpen={panelOpen} onGazetteerLoaded={this.handleGazetteerLoaded} />
                 {/* MOUNT POINT: <ShareButton /> — shareable URL action (Phase 5). */}
 
                 <MapToast toast={toast} onDismiss={this.hideToast} />

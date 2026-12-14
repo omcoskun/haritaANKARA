@@ -1,17 +1,28 @@
 import { describe, expect, test } from 'vitest';
 import {
-    PLACES,
-    PLACES_ABOUT,
-    PLACE_KIND_LABELS,
     foldTurkish,
     isInsideBounds,
     matchRank,
     placeKindLabel,
     placesWithinBounds,
+    preparePlaces,
     searchPlaces,
-    zoomForPlaceKind
+    searchPrepared,
+    zoomForPlace,
+    zoomForPlaceType
 } from './searchService';
 import { MAP_CONSTANTS } from '../Constants';
+
+const point = name => ({
+    name,
+    type: 'Semt',
+    aliases: [],
+    ilce: 'Çankaya',
+    mahalle: '',
+    rank: 2,
+    center: [32.85, 39.92],
+    osm: `node/${name}`
+});
 
 describe('foldTurkish', () => {
     test('folds Turkish letters and case differences', () => {
@@ -30,94 +41,8 @@ describe('foldTurkish', () => {
     });
 });
 
-describe('places data', () => {
-    test('keeps the source note and a verifiable source for every place', () => {
-        expect(typeof PLACES_ABOUT).toBe('string');
-        expect(PLACES_ABOUT.length).toBeGreaterThan(20);
-        expect(PLACES.length).toBeGreaterThan(30);
-        const names = PLACES.map(place => place.name);
-        expect(new Set(names).size).toBe(names.length);
-        PLACES.forEach(place => {
-            expect(place.name.length).toBeGreaterThan(0);
-            expect(Object.keys(PLACE_KIND_LABELS)).toContain(place.kind);
-            expect(typeof place.source).toBe('string');
-            expect(place.source.length).toBeGreaterThan(5);
-            expect(Array.isArray(place.center)).toBe(true);
-            expect(place.center).toHaveLength(2);
-            place.center.forEach(value => {
-                expect(typeof value).toBe('number');
-                expect(Number.isFinite(value)).toBe(true);
-            });
-            expect(isInsideBounds(place.center, MAP_CONSTANTS.MAX_BOUNDS)).toBe(true);
-        });
-    });
-
-    test('filters places outside the Ankara bounds', () => {
-        const places = [
-            { name: 'Kızılay', kind: 'semt', center: [32.85172, 39.92155], aliases: [] },
-            { name: 'Kızılay dışı', kind: 'semt', center: [28.9784, 41.0082], aliases: [] }
-        ];
-        expect(placesWithinBounds(places, MAP_CONSTANTS.MAX_BOUNDS).map(place => place.name)).toEqual(['Kızılay']);
-        expect(searchPlaces(places, 'kizilay')).toHaveLength(1);
-        expect(searchPlaces(places, 'kizilay disi')).toEqual([]);
-    });
-});
-
-describe('searchPlaces', () => {
-    test('finds Turkish places without Turkish characters on the keyboard', () => {
-        expect(searchPlaces(PLACES, 'Kizilay')[0].name).toBe('Kızılay');
-        expect(searchPlaces(PLACES, 'Kecioren')[0].name).toBe('Keçiören');
-        expect(searchPlaces(PLACES, 'asti')[0].name).toBe('AŞTİ');
-        expect(searchPlaces(PLACES, 'cankaya')[0].name).toBe('Çankaya');
-        expect(searchPlaces(PLACES, 'kizilay')[0].name).toBe('Kızılay');
-        expect(searchPlaces(PLACES, 'KIZILAY')[0].name).toBe('Kızılay');
-        expect(searchPlaces(PLACES, 'İncesu Deresi')[0].name).toBe('İncesu Deresi');
-        expect(searchPlaces(PLACES, 'incesu')[0].name).toBe('İncesu Deresi');
-    });
-
-    test('matches the example searches from the brief', () => {
-        const queries = {
-            'Kızılay': 'Kızılay',
-            'Bahçelievler': 'Bahçelievler',
-            'Ulus': 'Ulus',
-            'Keçiören': 'Keçiören',
-            'Anıtkabir': 'Anıtkabir',
-            'Ankara Garı': 'Ankara Garı',
-            'AŞTİ': 'AŞTİ',
-            'Bağlıca': 'Bağlıca',
-            'Sıhhiye': 'Sıhhiye',
-            'Atatürk Orman Çiftliği': 'Atatürk Orman Çiftliği',
-            'Hamamönü': 'Hamamönü',
-            'Ankara Kalesi': 'Ankara Kalesi'
-        };
-        Object.entries(queries).forEach(([query, expected]) => {
-            const results = searchPlaces(PLACES, query);
-            expect(results.length).toBeGreaterThan(0);
-            expect(results[0].name).toBe(expected);
-        });
-    });
-
-    test('matches aliases', () => {
-        expect(searchPlaces(PLACES, 'otogar')[0].name).toBe('AŞTİ');
-        expect(searchPlaces(PLACES, 'meclis')[0].name).toBe('TBMM');
-        expect(searchPlaces(PLACES, 'aoc')[0].name).toBe('Atatürk Orman Çiftliği');
-        expect(searchPlaces(PLACES, 'rasattepe')[0].name).toBe('Anıtkabir');
-        expect(searchPlaces(PLACES, 'dtcf')[0].name).toBe('Dil ve Tarih-Coğrafya Fakültesi');
-    });
-
+describe('matchRank', () => {
     test('ranks exact, prefix, word prefix and substring in that order', () => {
-        const places = [
-            { name: 'BuyukKizilay', kind: 'semt', center: [32.85, 39.92], aliases: [] },
-            { name: 'Yeni Kizilay', kind: 'semt', center: [32.85, 39.92], aliases: [] },
-            { name: 'Kizilaylar', kind: 'semt', center: [32.85, 39.92], aliases: [] },
-            { name: 'Kizilay', kind: 'semt', center: [32.85, 39.92], aliases: [] }
-        ];
-        expect(searchPlaces(places, 'kizilay').map(place => place.name)).toEqual([
-            'Kizilay',
-            'Kizilaylar',
-            'Yeni Kizilay',
-            'BuyukKizilay'
-        ]);
         expect(matchRank('kizilay', 'kizilay')).toBe(0);
         expect(matchRank('kizilaylar', 'kizilay')).toBe(1);
         expect(matchRank('yeni kizilay', 'kizilay')).toBe(2);
@@ -125,26 +50,188 @@ describe('searchPlaces', () => {
         expect(matchRank('ankara', 'kizilay')).toBe(Infinity);
     });
 
-    test('returns nothing for empty queries and respects maxResults', () => {
-        expect(searchPlaces(PLACES, '')).toEqual([]);
-        expect(searchPlaces(PLACES, '   ')).toEqual([]);
-        expect(searchPlaces(PLACES, 'a', { maxResults: 2 })).toHaveLength(2);
+    test('hot-path ranking agrees with matchRank on word separators', () => {
+        const places = [
+            { ...point('Kızılay'), aliases: ['Kızılay Meydanı'] },
+            { ...point('Yeni-Kızılay'), aliases: [] },
+            { ...point('Güvenpark'), aliases: ['Kızılay/Park'] }
+        ];
+        const prepared = preparePlaces(places);
+        expect(prepared[0].keys).toEqual(['kizilay', 'kizilay meydani']);
+        expect(prepared[1].keys).toEqual(['yeni-kizilay']);
+        expect(prepared[2].keys).toEqual(['guvenpark', 'kizilay/park']);
+        expect(searchPrepared(prepared, 'kizilay').map(place => place.name)).toEqual([
+            'Kızılay',
+            'Güvenpark',
+            'Yeni-Kızılay'
+        ]);
     });
 });
 
-describe('place presentation helpers', () => {
-    test('zoom depends on the kind of place', () => {
-        expect(zoomForPlaceKind('ilçe')).toBe(12.5);
-        expect(zoomForPlaceKind('semt')).toBe(15);
-        expect(zoomForPlaceKind('yapı')).toBe(15);
-        expect(zoomForPlaceKind('mahalle')).toBe(15);
-        expect(zoomForPlaceKind('bilinmeyen')).toBe(15);
+describe('searchPlaces ranking', () => {
+    test('ranks exact, prefix, word prefix, substring, then rank, then shorter name', () => {
+        const places = [
+            { ...point('BuyukKizilay'), rank: 2 },
+            { ...point('Yeni Kizilay'), rank: 2 },
+            { ...point('Kizilaylar'), rank: 2 },
+            { ...point('Kizilay'), rank: 2 },
+            { ...point('Kizilay Meydanı Sokak'), type: 'Cadde', rank: 5 },
+            { ...point('Kizilay Caddesi'), type: 'Cadde', rank: 4 }
+        ];
+        expect(searchPlaces(places, 'kizilay').map(place => place.name)).toEqual([
+            'Kizilay',
+            'Kizilaylar',
+            'Kizilay Caddesi',
+            'Kizilay Meydanı Sokak',
+            'Yeni Kizilay',
+            'BuyukKizilay'
+        ]);
     });
 
-    test('has Turkish labels for all kinds', () => {
-        expect(placeKindLabel('ilçe')).toBe('İlçe');
-        expect(placeKindLabel('semt')).toBe('Semt');
-        expect(placeKindLabel('yapı')).toBe('Yapı');
-        expect(placeKindLabel('dere')).toBe('Dere');
+    test('prefers bigger places when the match and name length tie', () => {
+        const places = [
+            { ...point('Fatih A'), type: 'Cadde', rank: 4 },
+            { ...point('Fatih B'), type: 'Mahalle', rank: 2 }
+        ];
+        expect(searchPlaces(places, 'fatih').map(place => place.type)).toEqual(['Mahalle', 'Cadde']);
+    });
+
+    test('searches aliases and folds Turkish characters', () => {
+        const places = [
+            { ...point('AŞTİ'), type: 'Yer', aliases: ['Ankara Şehirlerarası Terminal', 'Otogar'], rank: 2 },
+            { ...point('Atatürk Orman Çiftliği'), type: 'Yer', aliases: ['AOÇ'], rank: 2 },
+            { ...point('Keçiören'), type: 'İlçe', aliases: [], rank: 1, center: [32.86698, 39.97771] },
+            { ...point('Anıtkabir'), type: 'Yer', aliases: ['Rasattepe'], rank: 2 }
+        ];
+        expect(searchPlaces(places, 'asti')[0].name).toBe('AŞTİ');
+        expect(searchPlaces(places, 'otogar')[0].name).toBe('AŞTİ');
+        expect(searchPlaces(places, 'aoc')[0].name).toBe('Atatürk Orman Çiftliği');
+        expect(searchPlaces(places, 'rasattepe')[0].name).toBe('Anıtkabir');
+        expect(searchPlaces(places, 'kecioren')[0].name).toBe('Keçiören');
+        expect(searchPlaces(places, 'KECİÖREN')[0].name).toBe('Keçiören');
+    });
+
+    test('keeps only results inside the Ankara bounds and supports custom bounds', () => {
+        const places = [
+            { ...point('Kızılay'), center: [32.85172, 39.92155] },
+            { ...point('Kızılay dışı'), center: [28.9784, 41.0082] }
+        ];
+        expect(placesWithinBounds(places, MAP_CONSTANTS.MAX_BOUNDS).map(place => place.name)).toEqual(['Kızılay']);
+        expect(searchPlaces(places, 'kizilay')).toHaveLength(1);
+        expect(searchPlaces(places, 'kizilay disi')).toEqual([]);
+        expect(searchPlaces(places, 'kizilay', { bounds: [28, 40, 30, 42] }).map(place => place.name)).toEqual(['Kızılay dışı']);
+        expect(isInsideBounds([32.85, 39.92])).toBe(true);
+        expect(isInsideBounds([10, 10])).toBe(false);
+    });
+
+    test('returns nothing for empty queries and respects maxResults', () => {
+        const places = [
+            { ...point('Ankara Kalesi'), type: 'Yer', rank: 2 },
+            { ...point('Ankara Garı'), type: 'Yer', rank: 2 },
+            { ...point('Ankara Caddesi'), type: 'Cadde', rank: 4 }
+        ];
+        expect(searchPlaces(places, '')).toEqual([]);
+        expect(searchPlaces(places, '   ')).toEqual([]);
+        expect(searchPlaces(places, 'a', { maxResults: 2 })).toHaveLength(2);
+    });
+});
+
+describe('result mix rule', () => {
+    const street = (name, index) => ({
+        ...point(name),
+        type: 'Cadde',
+        rank: 4,
+        osm: `way/${index}`,
+        ilce: 'Çankaya',
+        mahalle: 'Kızılay'
+    });
+
+    test('streets cannot hide a mahalle that matches more weakly', () => {
+        const places = [
+            ...Array.from({ length: 30 }, (_, index) => street(`Kizilay ${index + 1}`, index + 1)),
+            { ...point('BuyukKizilay'), type: 'Mahalle', rank: 2 }
+        ];
+        const results = searchPlaces(places, 'kizilay', { maxResults: 12 });
+        expect(results).toHaveLength(12);
+        expect(results.some(place => place.type === 'Mahalle' && place.name === 'BuyukKizilay')).toBe(true);
+        // Sorted order is preserved: the stronger street matches still lead.
+        expect(results[0].type).toBe('Cadde');
+        expect(results[results.length - 1].name).toBe('BuyukKizilay');
+    });
+
+    test('still fills the list with streets when there are no place matches', () => {
+        const places = Array.from({ length: 20 }, (_, index) => street(`Kizilay ${index + 1}`, index + 1));
+        const results = searchPlaces(places, 'kizilay', { maxResults: 12 });
+        expect(results).toHaveLength(12);
+        expect(results.every(place => place.type === 'Cadde')).toBe(true);
+    });
+
+    test('a mix with several places shows all of them ahead of weaker streets', () => {
+        const places = [
+            ...Array.from({ length: 20 }, (_, index) => street(`Kizilay ${index + 1}`, index + 1)),
+            { ...point('Kizilay'), type: 'Mahalle', rank: 2 },
+            { ...point('Kizilay Semti'), type: 'Semt', rank: 2 }
+        ];
+        const results = searchPlaces(places, 'kizilay', { maxResults: 12 });
+        expect(results).toHaveLength(12);
+        expect(results.map(place => place.name).slice(0, 2)).toEqual(['Kizilay', 'Kizilay Semti']);
+        expect(results.some(place => place.type === 'Mahalle')).toBe(true);
+        expect(results.some(place => place.type === 'Semt')).toBe(true);
+    });
+});
+
+describe('presentation helpers', () => {
+    test('zoom depends on the type (districts 12, areas 14.5, landmarks 15.5, streets 16)', () => {
+        expect(zoomForPlaceType('İlçe')).toBe(12);
+        expect(zoomForPlaceType('Şehir')).toBe(12);
+        expect(zoomForPlaceType('Mahalle')).toBe(14.5);
+        expect(zoomForPlaceType('Semt')).toBe(14.5);
+        expect(zoomForPlaceType('Köy')).toBe(14.5);
+        expect(zoomForPlaceType('Yer')).toBe(15.5);
+        expect(zoomForPlaceType('Bulvar')).toBe(16);
+        expect(zoomForPlaceType('Cadde')).toBe(16);
+        expect(zoomForPlaceType('Sokak')).toBe(16);
+        expect(zoomForPlaceType('Yol')).toBe(16);
+        expect(zoomForPlaceType('bilinmeyen')).toBe(15);
+        expect(zoomForPlace({ type: 'Cadde' })).toBe(16);
+        expect(placeKindLabel('Cadde')).toBe('Cadde');
+    });
+});
+
+describe('search performance', () => {
+    test('stays under 10 ms per query on 50k prepared entries', () => {
+        const places = [];
+        const types = ['Cadde', 'Sokak', 'Bulvar', 'Mahalle', 'Semt', 'Yer', 'Köy'];
+        const words = ['Atatürk', 'Kızılay', 'Çankaya', 'Keçiören', 'Bağlıca', 'Ulus', 'Bahçelievler', 'Sıhhiye', 'Dikmen', 'Kale'];
+        for (let i = 0; i < 50000; i++) {
+            const word = words[i % words.length];
+            const type = types[i % types.length];
+            const isStreet = type === 'Cadde' || type === 'Sokak' || type === 'Bulvar';
+            const name = isStreet ? `${word} ${type === 'Sokak' ? 'Sokak' : 'Caddesi'} ${i}` : `${word} ${i}`;
+            places.push({
+                name,
+                type,
+                aliases: i % 7 === 0 ? [`${word} eski ad ${i}`] : [],
+                ilce: 'Çankaya',
+                mahalle: isStreet ? 'Kızılay' : '',
+                rank: isStreet ? 4 : 2,
+                center: [32.8 + (i % 100) * 0.001, 39.9 + (i % 100) * 0.001],
+                osm: isStreet ? `way/${i}` : `relation/${i}`
+            });
+        }
+        const prepared = preparePlaces(places);
+        const queries = ['kizilay', 'ataturk', 'cadde', 'a', 'cankaya 12', 'sokak 999', 'bulvar', 'kecioren', 'zzzz'];
+        // warm-up
+        searchPrepared(prepared, 'kizilay');
+        const start = performance.now();
+        let checksum = 0;
+        queries.forEach(query => {
+            const results = searchPrepared(prepared, query);
+            checksum += results.length;
+        });
+        const elapsed = performance.now() - start;
+        const average = elapsed / queries.length;
+        expect(checksum).toBeGreaterThan(0);
+        expect(average).toBeLessThan(10);
     });
 });
