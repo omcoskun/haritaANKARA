@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { layers } from '../data/layers';
 import {
     COVERAGE,
     COVERAGE_UNKNOWN_HINT,
@@ -118,5 +119,27 @@ describe('coverage', () => {
         expect(mayCover(COVERAGE.INSIDE)).toBe(true);
         expect(mayCover(COVERAGE.OUTSIDE)).toBe(false);
         expect(COVERAGE_UNKNOWN_HINT).toBe('Kapsamı bilinmiyor');
+    });
+
+    test('every catalog layer answers coverage locally without opening the layer', () => {
+        layers.forEach(layer => {
+            expect(layer.bounds).not.toBeNull();
+            const result = coverage(layer, { point: KIZILAY });
+            expect(result).not.toBe(COVERAGE.UNKNOWN);
+            expect([COVERAGE.INSIDE, COVERAGE.OUTSIDE]).toContain(result);
+        });
+        // A point far outside Ankara is outside every layer, not "unknown".
+        layers.forEach(layer => {
+            expect(coverage(layer, { point: OUTSIDE_POINT })).toBe(COVERAGE.OUTSIDE);
+        });
+        // Search chips: the 1934 Kızılay aerial photo covers Kızılay, the small 1924 sheet does not.
+        const byId = Object.fromEntries(layers.map(layer => [layer.id, layer]));
+        expect(coverage(byId['clbshfshp005214o7ad5sw4pi'], { point: KIZILAY })).toBe(COVERAGE.INSIDE);
+        expect(coverage(byId['ibrahimsaricicek-1924'], { point: KIZILAY })).toBe(COVERAGE.OUTSIDE);
+        // No chip shows a "?" for the catalog because bounds are known immediately.
+        const available = layers.filter(layer => coverage(layer, { point: KIZILAY }) === COVERAGE.INSIDE);
+        expect(available.length).toBeGreaterThan(0);
+        expect(available.some(layer => layer.id === 'ibrahimsaricicek-1940')).toBe(true);
+        expect(available.some(layer => layer.id === 'ibrahimsaricicek-1924')).toBe(false);
     });
 });

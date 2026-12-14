@@ -398,6 +398,16 @@ const layerDefinitions = [
     }
 ];
 
+function localBoundsFor(layerId) {
+    if (!Object.prototype.hasOwnProperty.call(layerBounds, layerId)) return null;
+    const bounds = layerBounds[layerId];
+    if (!Array.isArray(bounds) || bounds.length !== 4) return null;
+    if (!bounds.every(value => typeof value === 'number' && Number.isFinite(value))) return null;
+    const [west, south, east, north] = bounds;
+    if (!(west < east && south < north)) return null;
+    return bounds.slice();
+}
+
 export const layers = layerDefinitions.map(layer => {
     const year = parseLayerYear(layer.displayName);
     return {
@@ -406,6 +416,7 @@ export const layers = layerDefinitions.map(layer => {
         type: layer.category,
         year,
         yearApproximate: year !== null && isApproximateYear(layer.displayName),
-        bounds: Object.prototype.hasOwnProperty.call(layerBounds, layer.id) ? layerBounds[layer.id] : null
+        // Local TileJSON bounds from src/data/layerBounds.json (script: scripts/build-layer-bounds.mjs).
+        bounds: localBoundsFor(layer.id)
     };
 });
