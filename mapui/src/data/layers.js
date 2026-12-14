@@ -34,6 +34,7 @@ const layerDefinitions = [
         maxzoom: 22,
         displayName: "1934",
         shortName: "1934",
+        originalImage: "https://github.com/saricicekibrahim/haritaANKARA/blob/master/rawImages/1934.jpg",
         category: MAP_CONSTANTS.MAP_TXT
     },
     {
@@ -43,6 +44,7 @@ const layerDefinitions = [
         maxzoom: 22,
         displayName: "1940",
         shortName: "1940",
+        originalImage: "https://github.com/saricicekibrahim/haritaANKARA/blob/master/rawImages/1940_inonu.jpg",
         category: MAP_CONSTANTS.MAP_TXT
     },
     {
@@ -61,6 +63,7 @@ const layerDefinitions = [
         maxzoom: 22,
         displayName: "1967",
         shortName: "1967",
+        originalImage: "https://github.com/saricicekibrahim/haritaANKARA/blob/master/rawImages/1967.jpg",
         category: MAP_CONSTANTS.MAP_TXT
     },
     {
@@ -79,6 +82,7 @@ const layerDefinitions = [
         maxzoom: 22,
         displayName: "1982",
         shortName: "1982",
+        originalImage: "https://github.com/saricicekibrahim/haritaANKARA/blob/master/rawImages/1982_CIA.jpg",
         category: MAP_CONSTANTS.MAP_TXT
     },
     {
@@ -97,6 +101,7 @@ const layerDefinitions = [
         maxzoom: 22,
         displayName: "2000",
         shortName: "2000",
+        originalImage: "https://github.com/saricicekibrahim/haritaANKARA/blob/master/rawImages/2000.jpg",
         category: MAP_CONSTANTS.MAP_TXT
     },
     {
@@ -106,6 +111,7 @@ const layerDefinitions = [
         maxzoom: 22,
         displayName: "1937 Jansen 1/2k",
         shortName: "Jansen 1/2k",
+        originalImage: "https://github.com/saricicekibrahim/haritaANKARA/blob/master/rawImages/jansen2000.jpg",
         category: MAP_CONSTANTS.PLAN_TXT
     },
     {
@@ -115,6 +121,7 @@ const layerDefinitions = [
         maxzoom: 22,
         displayName: "1937 Jansen 1/10k",
         shortName: "Jansen 1/10k",
+        originalImage: "https://github.com/saricicekibrahim/haritaANKARA/blob/master/rawImages/jansen10000.jpg",
         category: MAP_CONSTANTS.PLAN_TXT
     },
     {
@@ -133,6 +140,7 @@ const layerDefinitions = [
         maxzoom: 22,
         displayName: "1957 Uybadin - Yücel",
         shortName: "Uybadin - Yücel",
+        originalImage: "https://github.com/saricicekibrahim/haritaANKARA/blob/master/rawImages/uybadin.jpg",
         category: MAP_CONSTANTS.PLAN_TXT
     },
     {
@@ -151,6 +159,7 @@ const layerDefinitions = [
         maxzoom: 22,
         displayName: "1939 Ulus",
         shortName: "Ulus 1939",
+        originalImage: "https://github.com/saricicekibrahim/haritaANKARA/blob/master/rawImages/havaUlus.jpeg",
         category: MAP_CONSTANTS.AERIAL_TXT
     },
     {
@@ -160,6 +169,7 @@ const layerDefinitions = [
         maxzoom: 22,
         displayName: "1939 Yenişehir",
         shortName: "Yenişehir 1939",
+        originalImage: "https://github.com/saricicekibrahim/haritaANKARA/blob/master/rawImages/havaYenisehir.jpg",
         category: MAP_CONSTANTS.AERIAL_TXT
     },
     {
@@ -169,6 +179,7 @@ const layerDefinitions = [
         maxzoom: 22,
         displayName: "1939 Kızılay",
         shortName: "Kızılay 1939",
+        originalImage: "https://github.com/saricicekibrahim/haritaANKARA/blob/master/rawImages/havaKizilay.jpg",
         category: MAP_CONSTANTS.AERIAL_TXT
     },
     {
