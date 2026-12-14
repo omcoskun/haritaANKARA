@@ -30,11 +30,15 @@ describe('layer presentation titles', () => {
         expect(getLayerTitle(byId['ibrahimsaricicek-1924'])).toBe('1924 · Harita');
         expect(getLayerTitle(byId['ankara-1960s'])).toBe("1960'lar");
         expect(getLayerTitle(byId['ankara-1957-hava'])).toBe('1957 · Hava fotoğrafı');
+        expect(getLayerPresentation(byId['ibrahimsaricicek-1940']).rowTitle).toBe('Harita');
+        expect(getLayerPresentation(byId['clbshfshp005214o7ad5sw4pi']).rowTitle).toBe('Kızılay');
+        expect(getLayerPresentation(byId['ankara-jansen-22581']).rowTitle).toBe('Jansen genel plan');
     });
 
     test('keeps unknown years on the original short name with explicit metadata', () => {
         const presentation = getLayerPresentation(byId['ankara-hava-gar-okan']);
         expect(presentation.title).toBe('Gar hava fotoğrafı');
+        expect(presentation.rowTitle).toBe('Gar hava fotoğrafı');
         expect(presentation.yearBadge).toBe('—');
         expect(presentation.metadata).toBe('Tarihi bilinmiyor');
         expect(presentation.unknownYear).toBe(true);
