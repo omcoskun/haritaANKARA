@@ -20,7 +20,13 @@
     if (list.length < 2) return;
     var host = document.createElement('div');
     host.setAttribute('data-surum-secici', '');
-    host.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:2147483000;max-width:94vw;';
+    // Masaüstünde sağ üstte (harita düğmelerinin solunda), dar ekranda üst kenarda ortada küçük bir hap.
+    function place() {
+      var narrow = window.innerWidth < 900;
+      host.style.cssText = 'position:fixed;z-index:2147483000;max-width:94vw;' +
+        (narrow ? 'top:0;left:50%;transform:translateX(-50%);' : 'top:8px;right:64px;');
+    }
+    place(); window.addEventListener('resize', place);
     var root = host.attachShadow({ mode: 'open' });
     root.innerHTML =
       '<style>' +
@@ -31,7 +37,7 @@
       '.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}' +
       'a,button{font:inherit;color:inherit;text-decoration:none;border:0;background:transparent;cursor:pointer;border-radius:999px;padding:6px 10px;white-space:nowrap}' +
       'a:hover,button:hover{background:rgba(255,255,255,.1)}a[aria-current="page"]{background:#2563eb;color:#fff;cursor:default}' +
-      '.min{padding:6px 8px;color:#94a3b8}.pill{padding:6px 11px}' +
+      '.min{padding:6px 8px;color:#94a3b8}.pill{padding:4px 10px;font-size:11px}' +
       '.hide{display:none}' +
       '</style><div class="bar"></div>';
     var bar = root.querySelector('.bar');
@@ -69,7 +75,7 @@
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     render();
     // Dar ekranda varsayılan olarak küçük başla
-    try { if (localStorage.getItem(KEY) === null && window.innerWidth < 640) set(true); } catch (e) {}
+    try { if (localStorage.getItem(KEY) === null && window.innerWidth < 900) set(true); } catch (e) {}
     document.body.appendChild(host);
   }
 })();

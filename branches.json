@@ -1,7 +1,7 @@
 {
   "base": "/haritaANKARA",
   "default": "codex-feature-historical-explorer",
-  "generatedAt": "2026-12-14T18:27:38.026Z",
+  "generatedAt": "2026-12-14T18:30:34.402Z",
   "previews": [
     {
       "slug": "upstream-master",
@@ -9,8 +9,8 @@
       "note": "saricicekibrahim/haritaankara master (karşılaştırma tabanı)",
       "repo": "saricicekibrahim/haritaankara",
       "ref": "master",
-      "sha": "9d08f8ec3d5773cfe26b74dd259730a405d50fff",
-      "builtAt": "2026-12-14T18:26:49.236Z",
+      "sha": "65e1f7684e51ee4b0df10c9adaf44612d75220ed",
+      "builtAt": "2026-12-14T18:30:33.925Z",
       "status": "ok"
     },
     {
@@ -31,16 +31,6 @@
       "ref": "feat/maplibre",
       "sha": "167d01193f08fb17b065e30841febed8592b937c",
       "builtAt": "2026-12-14T18:27:06.543Z",
-      "status": "ok"
-    },
-    {
-      "slug": "site",
-      "label": "Eski (Mapbox GL)",
-      "note": "Önceki canlı site: Mapbox GL JS + react-scripts",
-      "repo": "omcoskun/haritaANKARA",
-      "ref": "site",
-      "sha": "4e854daac2ea9e7c58d1691553dfadc47efc8834",
-      "builtAt": "2026-12-14T18:27:38.025Z",
       "status": "ok"
     }
   ]
