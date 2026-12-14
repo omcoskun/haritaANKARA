@@ -1,0 +1,325 @@
+.timelineRoot {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: min(760px, calc(100% - 24px));
+    color: #f4f4f5;
+    font-size: 13px;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.timelineRoot > * {
+    pointer-events: auto;
+}
+
+.timelineToggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 14px;
+    color: #f4f4f5;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    background: rgba(24, 24, 27, 0.86);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+}
+
+.timelineToggle:hover {
+    background: rgba(24, 24, 27, 0.95);
+}
+
+.timelineToggle.isOpen {
+    border-color: rgba(96, 165, 250, 0.55);
+}
+
+.timelinePanel {
+    width: 100%;
+    max-height: min(46vh, 360px);
+    padding: 10px 12px 12px;
+    overflow-y: auto;
+    background: rgba(24, 24, 27, 0.9);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.timelineHeader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.timelineCategories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.timelineCategory {
+    min-height: 32px;
+    padding: 0 10px;
+    color: #d4d4d8;
+    font: inherit;
+    font-size: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.timelineCategory:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.timelineCategory.isActive {
+    color: #fff;
+    background: rgba(37, 99, 235, 0.6);
+    border-color: #60a5fa;
+}
+
+.timelineNav {
+    display: flex;
+    gap: 6px;
+}
+
+.timelineNavButton {
+    min-height: 32px;
+    padding: 0 9px;
+    color: #e4e4e7;
+    font: inherit;
+    font-size: 12px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.timelineNavButton:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.timelineNavButton:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.timelineYears {
+    display: flex;
+    gap: 6px;
+    padding: 2px 2px 8px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+}
+
+.timelineYear {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 62px;
+    min-height: 44px;
+    padding: 0 12px;
+    color: #e4e4e7;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    scroll-snap-align: center;
+    cursor: pointer;
+}
+
+.timelineYear:hover {
+    background: rgba(255, 255, 255, 0.13);
+}
+
+.timelineYear.isActive {
+    color: #fff;
+    background: rgba(37, 99, 235, 0.7);
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 1px rgba(147, 197, 253, 0.4);
+}
+
+.timelineYearCount {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    color: #dbeafe;
+    font-size: 10px;
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+}
+
+.timelineToday {
+    color: #bbf7d0;
+    border-color: rgba(134, 239, 172, 0.35);
+}
+
+.timelineToday.isActive {
+    color: #052e16;
+    background: #86efac;
+    border-color: #86efac;
+}
+
+.timelineDetail {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.timelineChooser {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.timelineChooserLabel {
+    color: #a1a1aa;
+    font-size: 11px;
+}
+
+.timelineChooserButton {
+    min-height: 32px;
+    padding: 0 10px;
+    color: #e4e4e7;
+    font: inherit;
+    font-size: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.timelineChooserButton.isActive {
+    color: #fff;
+    background: rgba(37, 99, 235, 0.55);
+    border-color: #60a5fa;
+}
+
+.timelineHint {
+    margin: 0;
+    color: #a1a1aa;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.timelineNotice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    background: rgba(120, 53, 15, 0.35);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    border-radius: 8px;
+}
+
+.timelineNotice p {
+    margin: 0;
+    color: #fde68a;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.timelineActionButton {
+    min-height: 36px;
+    padding: 0 12px;
+    color: #1c1917;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    background: #fde68a;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.timelineActionButton:hover {
+    background: #fef3c7;
+}
+
+.timelinePlanNote {
+    margin: 0;
+    padding: 7px 10px;
+    color: #fcd34d;
+    font-size: 11px;
+    line-height: 1.45;
+    background: rgba(113, 63, 18, 0.3);
+    border-left: 3px solid #f59e0b;
+    border-radius: 4px;
+}
+
+.timelineError {
+    margin: 0;
+    color: #fecaca;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.timelinePanel button:focus-visible,
+.timelineToggle:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+    .timelineRoot {
+        bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+        width: calc(100% - 16px);
+    }
+
+    .timelinePanel {
+        max-height: 50vh;
+        padding: 8px 8px 10px;
+    }
+
+    .timelineYear {
+        min-width: 64px;
+        min-height: 44px;
+    }
+
+    .timelineCategory,
+    .timelineNavButton,
+    .timelineChooserButton {
+        min-height: 44px;
+    }
+
+    .timelineActionButton {
+        min-height: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .timelineYears {
+        scroll-behavior: auto;
+    }
+}
