@@ -14,6 +14,26 @@
       "fromRawScan": true
     },
     {
+      "id": "ankara-1924-orijinal",
+      "displayName": "1924 (orijinal)",
+      "type": "map",
+      "source": "mapbox://ibrahimsaricicek.ankara-1924-orijinal",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1924-orijinal",
+      "fromRawScan": true
+    },
+    {
+      "id": "ankara-gazi-ciftlikleri",
+      "displayName": "1929 Gazi Merkez \u00c7iftlikleri haritas\u0131",
+      "type": "map",
+      "source": "mapbox://ibrahimsaricicek.ankara-1929-gazi-ciftlikleri",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1929-gazi-ciftlikleri",
+      "fromRawScan": true
+    },
+    {
       "id": "ibrahimsaricicek-1934",
       "displayName": "1934",
       "type": "map",
@@ -44,6 +64,16 @@
       "maxzoom": 22,
       "tileset": "ankara-1960",
       "file": "1960_modified.tif",
+      "fromRawScan": true
+    },
+    {
+      "id": "ankara-1960s",
+      "displayName": "1960'lar",
+      "type": "map",
+      "source": "mapbox://ibrahimsaricicek.ankara-1960s",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1960s",
       "fromRawScan": true
     },
     {
@@ -103,7 +133,7 @@
     },
     {
       "id": "ankara-resimli-eglenceli",
-      "displayName": "Resimli Ankara haritası (eğlenceli)",
+      "displayName": "Resimli Ankara haritas\u0131 (e\u011flenceli)",
       "type": "map",
       "source": "mapbox://omcoskun.ankara-resimli-eglenceli",
       "minzoom": 0,
@@ -112,33 +142,94 @@
       "fromRawScan": true
     },
     {
-      "id": "ankara-gazi-ciftlikleri",
-      "displayName": "1929 Gazi Merkez Çiftlikleri haritası",
-      "type": "map",
-      "source": "mapbox://ibrahimsaricicek.ankara-1929-gazi-ciftlikleri",
+      "id": "ankara-jansen-angora",
+      "displayName": "1928 Jansen \u2014 'Angora' b\u00f6lgeleme plan\u0131 (ba\u015fka bask\u0131)",
+      "type": "plan",
+      "source": "mapbox://omcoskun.ankara-1928-jansen-angora",
       "minzoom": 0,
       "maxzoom": 22,
-      "tileset": "ankara-1929-gazi-ciftlikleri",
+      "tileset": "ankara-1928-jansen-angora",
       "fromRawScan": true
     },
     {
-      "id": "ankara-1924-orijinal",
-      "displayName": "1924 (orijinal)",
-      "type": "map",
-      "source": "mapbox://ibrahimsaricicek.ankara-1924-orijinal",
+      "id": "ankara-jansen-22584",
+      "displayName": "1928 Jansen \u2014 Yeni\u015fehir ve eski \u015fehir 1/2000",
+      "type": "plan",
+      "source": "mapbox://omcoskun.ankara-1928-jansen-22584",
       "minzoom": 0,
       "maxzoom": 22,
-      "tileset": "ankara-1924-orijinal",
+      "tileset": "ankara-1928-jansen-22584",
       "fromRawScan": true
     },
     {
-      "id": "ankara-1960s",
-      "displayName": "1960'lar",
-      "type": "map",
-      "source": "mapbox://ibrahimsaricicek.ankara-1960s",
+      "id": "ankara-jansen-22598",
+      "displayName": "1928 Jansen \u2014 b\u00f6lgeleme \u015femas\u0131",
+      "type": "plan",
+      "source": "mapbox://ibrahimsaricicek.ankara-1928-jansen-22598",
       "minzoom": 0,
       "maxzoom": 22,
-      "tileset": "ankara-1960s",
+      "tileset": "ankara-1928-jansen-22598",
+      "fromRawScan": true
+    },
+    {
+      "id": "ankara-jansen-4000",
+      "displayName": "~1928 Jansen \u2014 genel imar plan\u0131 1/4000",
+      "type": "plan",
+      "source": "mapbox://omcoskun.ankara-1928-jansen-4000",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1928-jansen-4000",
+      "fromRawScan": true
+    },
+    {
+      "id": "ankara-jansen-22581",
+      "displayName": "~1928 Jansen \u2014 genel plan",
+      "type": "plan",
+      "source": "mapbox://ibrahimsaricicek.ankara-1928-jansen-22581",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1928-jansen-22581",
+      "fromRawScan": true
+    },
+    {
+      "id": "ankara-1930-umumi-insaat",
+      "displayName": "~1930 Ankara Umumi \u0130n\u015faat Plan\u0131 (\u015fematik)",
+      "type": "plan",
+      "source": "mapbox://ibrahimsaricicek.ankara-1930-umumi-insaat",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1930-umumi-insaat",
+      "fromRawScan": true
+    },
+    {
+      "id": "ankara-jansen-500-kale",
+      "displayName": "1936 Jansen 1/500 \u2014 Kale, Eski Pazar, Ahi Elvan",
+      "type": "plan",
+      "source": "mapbox://ibrahimsaricicek.ankara-1936-jansen-500-kale",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1936-jansen-500-kale",
+      "fromRawScan": true
+    },
+    {
+      "id": "ankara-jansen-aoc",
+      "displayName": "1936 Jansen \u2014 Orman \u00c7iftli\u011fi plan\u0131 1/2500",
+      "type": "plan",
+      "source": "mapbox://omcoskun.ankara-1936-jansen-aoc-2500",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1936-jansen-aoc-2500",
+      "fromRawScan": true
+    },
+    {
+      "id": "ibrahimsaricicek-jansen10k",
+      "displayName": "1937 jansen 1/10k",
+      "type": "plan",
+      "source": "mapbox://omcoskun.ankara-1937-jansen-10000",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1937-jansen-10000",
+      "file": "jansen10000_modified.tif",
       "fromRawScan": true
     },
     {
@@ -153,14 +244,13 @@
       "fromRawScan": true
     },
     {
-      "id": "ibrahimsaricicek-jansen10k",
-      "displayName": "1937 jansen 1/10k",
+      "id": "ankara-jansen-500-pazar",
+      "displayName": "1938 Jansen 1/500 \u2014 Eski Pazar",
       "type": "plan",
-      "source": "mapbox://omcoskun.ankara-1937-jansen-10000",
+      "source": "mapbox://ibrahimsaricicek.ankara-1938-jansen-500-pazar",
       "minzoom": 0,
       "maxzoom": 22,
-      "tileset": "ankara-1937-jansen-10000",
-      "file": "jansen10000_modified.tif",
+      "tileset": "ankara-1938-jansen-500-pazar",
       "fromRawScan": true
     },
     {
@@ -176,7 +266,7 @@
     },
     {
       "id": "ibrahimsaricicek-uybadin",
-      "displayName": "1957 uybadin - yücel",
+      "displayName": "1957 uybadin - y\u00fccel",
       "type": "plan",
       "source": "mapbox://omcoskun.ankara-1957-uybadin-yucel",
       "minzoom": 0,
@@ -186,98 +276,18 @@
       "fromRawScan": true
     },
     {
-      "id": "ankara-jansen-22584",
-      "displayName": "1928 Jansen — Yenişehir ve eski şehir 1/2000",
-      "type": "plan",
-      "source": "mapbox://omcoskun.ankara-1928-jansen-22584",
+      "id": "ankara-1932-hava",
+      "displayName": "1932 (hava foto\u011fraf\u0131)",
+      "type": "aerialPhoto",
+      "source": "mapbox://ibrahimsaricicek.ankara-1932-hava",
       "minzoom": 0,
       "maxzoom": 22,
-      "tileset": "ankara-1928-jansen-22584",
-      "fromRawScan": true
-    },
-    {
-      "id": "ankara-jansen-4000",
-      "displayName": "~1928 Jansen — genel imar planı 1/4000",
-      "type": "plan",
-      "source": "mapbox://omcoskun.ankara-1928-jansen-4000",
-      "minzoom": 0,
-      "maxzoom": 22,
-      "tileset": "ankara-1928-jansen-4000",
-      "fromRawScan": true
-    },
-    {
-      "id": "ankara-jansen-aoc",
-      "displayName": "1936 Jansen — Orman Çiftliği planı 1/2500",
-      "type": "plan",
-      "source": "mapbox://omcoskun.ankara-1936-jansen-aoc-2500",
-      "minzoom": 0,
-      "maxzoom": 22,
-      "tileset": "ankara-1936-jansen-aoc-2500",
-      "fromRawScan": true
-    },
-    {
-      "id": "ankara-jansen-angora",
-      "displayName": "1928 Jansen — 'Angora' bölgeleme planı (başka baskı)",
-      "type": "plan",
-      "source": "mapbox://omcoskun.ankara-1928-jansen-angora",
-      "minzoom": 0,
-      "maxzoom": 22,
-      "tileset": "ankara-1928-jansen-angora",
-      "fromRawScan": true
-    },
-    {
-      "id": "ankara-jansen-22598",
-      "displayName": "1928 Jansen — bölgeleme şeması",
-      "type": "plan",
-      "source": "mapbox://ibrahimsaricicek.ankara-1928-jansen-22598",
-      "minzoom": 0,
-      "maxzoom": 22,
-      "tileset": "ankara-1928-jansen-22598",
-      "fromRawScan": true
-    },
-    {
-      "id": "ankara-jansen-22581",
-      "displayName": "~1928 Jansen — genel plan",
-      "type": "plan",
-      "source": "mapbox://ibrahimsaricicek.ankara-1928-jansen-22581",
-      "minzoom": 0,
-      "maxzoom": 22,
-      "tileset": "ankara-1928-jansen-22581",
-      "fromRawScan": true
-    },
-    {
-      "id": "ankara-1930-umumi-insaat",
-      "displayName": "~1930 Ankara Umumi İnşaat Planı (şematik)",
-      "type": "plan",
-      "source": "mapbox://ibrahimsaricicek.ankara-1930-umumi-insaat",
-      "minzoom": 0,
-      "maxzoom": 22,
-      "tileset": "ankara-1930-umumi-insaat",
-      "fromRawScan": true
-    },
-    {
-      "id": "ankara-jansen-500-kale",
-      "displayName": "1936 Jansen 1/500 — Kale, Eski Pazar, Ahi Elvan",
-      "type": "plan",
-      "source": "mapbox://ibrahimsaricicek.ankara-1936-jansen-500-kale",
-      "minzoom": 0,
-      "maxzoom": 22,
-      "tileset": "ankara-1936-jansen-500-kale",
-      "fromRawScan": true
-    },
-    {
-      "id": "ankara-jansen-500-pazar",
-      "displayName": "1938 Jansen 1/500 — Eski Pazar",
-      "type": "plan",
-      "source": "mapbox://ibrahimsaricicek.ankara-1938-jansen-500-pazar",
-      "minzoom": 0,
-      "maxzoom": 22,
-      "tileset": "ankara-1938-jansen-500-pazar",
+      "tileset": "ankara-1932-hava",
       "fromRawScan": true
     },
     {
       "id": "clbshfshp005214o7ad5sw4pi",
-      "displayName": "1934 Kızılay",
+      "displayName": "1934 K\u0131z\u0131lay",
       "type": "aerialPhoto",
       "source": "mapbox://omcoskun.ankara-1934-hava-kizilay",
       "minzoom": 0,
@@ -285,6 +295,17 @@
       "tileset": "ankara-1934-hava-kizilay",
       "file": "1934_kizilay_modified.tif",
       "fromRawScan": false
+    },
+    {
+      "id": "ibrahimsaricicek-havaKizilay",
+      "displayName": "1939 K\u0131z\u0131lay",
+      "type": "aerialPhoto",
+      "source": "mapbox://omcoskun.ankara-1939-hava-kizilay",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-1939-hava-kizilay",
+      "file": "havaKizilay_modified.tif",
+      "fromRawScan": true
     },
     {
       "id": "ibrahimsaricicek-havaUlus",
@@ -309,14 +330,13 @@
       "fromRawScan": true
     },
     {
-      "id": "ibrahimsaricicek-havaKizilay",
-      "displayName": "1939 Kızılay",
+      "id": "ankara-1957-hava",
+      "displayName": "1957 (hava foto\u011fraf\u0131)",
       "type": "aerialPhoto",
-      "source": "mapbox://omcoskun.ankara-1939-hava-kizilay",
+      "source": "mapbox://ibrahimsaricicek.ankara-1957-hava",
       "minzoom": 0,
       "maxzoom": 22,
-      "tileset": "ankara-1939-hava-kizilay",
-      "file": "havaKizilay_modified.tif",
+      "tileset": "ankara-1957-hava",
       "fromRawScan": true
     },
     {
@@ -342,18 +362,8 @@
       "fromRawScan": false
     },
     {
-      "id": "ankara-hacettepe",
-      "displayName": "Hacettepe (hava fotoğrafı, tarihi belirsiz)",
-      "type": "aerialPhoto",
-      "source": "mapbox://omcoskun.ankara-hava-hacettepe",
-      "minzoom": 0,
-      "maxzoom": 22,
-      "tileset": "ankara-hava-hacettepe",
-      "fromRawScan": true
-    },
-    {
       "id": "ankara-hava-gar",
-      "displayName": "Gar (hava fotoğrafı)",
+      "displayName": "Gar (hava foto\u011fraf\u0131)",
       "type": "aerialPhoto",
       "source": "mapbox://ibrahimsaricicek.ankara-hava-gar",
       "minzoom": 0,
@@ -363,7 +373,7 @@
     },
     {
       "id": "ankara-hava-gar-okan",
-      "displayName": "Gar (hava fotoğrafı, Okan)",
+      "displayName": "Gar (hava foto\u011fraf\u0131, Okan)",
       "type": "aerialPhoto",
       "source": "mapbox://ibrahimsaricicek.ankara-hava-gar-okan",
       "minzoom": 0,
@@ -372,8 +382,18 @@
       "fromRawScan": true
     },
     {
+      "id": "ankara-hacettepe",
+      "displayName": "Hacettepe (hava foto\u011fraf\u0131, tarihi belirsiz)",
+      "type": "aerialPhoto",
+      "source": "mapbox://omcoskun.ankara-hava-hacettepe",
+      "minzoom": 0,
+      "maxzoom": 22,
+      "tileset": "ankara-hava-hacettepe",
+      "fromRawScan": true
+    },
+    {
       "id": "ankara-hava-kale",
-      "displayName": "Kale (hava fotoğrafı)",
+      "displayName": "Kale (hava foto\u011fraf\u0131)",
       "type": "aerialPhoto",
       "source": "mapbox://ibrahimsaricicek.ankara-hava-kale",
       "minzoom": 0,
@@ -383,32 +403,12 @@
     },
     {
       "id": "ankara-hava-kale-okan",
-      "displayName": "Kale (hava fotoğrafı, Okan)",
+      "displayName": "Kale (hava foto\u011fraf\u0131, Okan)",
       "type": "aerialPhoto",
       "source": "mapbox://ibrahimsaricicek.ankara-hava-kale-okan",
       "minzoom": 0,
       "maxzoom": 22,
       "tileset": "ankara-hava-kale-okan",
-      "fromRawScan": true
-    },
-    {
-      "id": "ankara-1957-hava",
-      "displayName": "1957 (hava fotoğrafı)",
-      "type": "aerialPhoto",
-      "source": "mapbox://ibrahimsaricicek.ankara-1957-hava",
-      "minzoom": 0,
-      "maxzoom": 22,
-      "tileset": "ankara-1957-hava",
-      "fromRawScan": true
-    },
-    {
-      "id": "ankara-1932-hava",
-      "displayName": "1932 (hava fotoğrafı)",
-      "type": "aerialPhoto",
-      "source": "mapbox://ibrahimsaricicek.ankara-1932-hava",
-      "minzoom": 0,
-      "maxzoom": 22,
-      "tileset": "ankara-1932-hava",
       "fromRawScan": true
     }
   ]
