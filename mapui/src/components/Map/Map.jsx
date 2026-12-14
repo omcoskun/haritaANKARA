@@ -49,6 +49,17 @@ let layersAccordion = [
 // Below this width the side panel would cover most of the map, so it starts closed.
 const NARROW_SCREEN = 768;
 
+
+// Layers live in two Mapbox accounts. A public token only reads tilesets of its own
+// account, so a tileset of the omcoskun account is requested with that account's public
+// token, supplied at build time as VITE_MAPBOX_TOKEN_OMCOSKUN; everything else keeps the
+// default token (ibrahimsaricicek). If the build-time token is missing, the default token
+// is used. The TileJSON that Mapbox returns already carries the same token into the tile addresses.
+const OMCOSKUN_PUBLIC_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN_OMCOSKUN || MAP_CONSTANTS.MAPBOX_TOKEN;
+function tokenForSource(source) {
+    return source.startsWith('mapbox://omcoskun.') ? OMCOSKUN_PUBLIC_TOKEN : MAP_CONSTANTS.MAPBOX_TOKEN;
+}
+
 class Map extends React.Component {
     constructor(props) {
         super(props);
@@ -104,7 +115,7 @@ class Map extends React.Component {
         map.on('load', () => {
             layers.forEach(layer => {
                 map.addSource(layer.source, {
-                    "url": tileJsonUrl(layer.source, MAP_CONSTANTS.MAPBOX_TOKEN),
+                    "url": tileJsonUrl(layer.source, tokenForSource(layer.source)),
                     "type": "raster",
                     "tileSize": 256
                 });
