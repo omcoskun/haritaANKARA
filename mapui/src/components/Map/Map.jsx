@@ -956,8 +956,53 @@ class Map extends React.Component {
             return;
         }
         this.viewModeBeforeComparison = null;
+        if (normalizedMode === 'opacity') {
+            const topId = this.getTopVisibleLayerId();
+            if (topId) {
+                const currentOpacity = this.state.opacity[topId] === undefined ? 100 : this.state.opacity[topId];
+                // An explicit "Saydamlığı ayarla" at 100% starts from a visible comparison value.
+                if (currentOpacity === 100) {
+                    if (this.map) setMapLayerOpacity(this.map, topId, 0.6);
+                    this.setState(state => ({ opacity: { ...state.opacity, [topId]: 60 } }));
+                }
+            }
+            if (isSheetViewport(this.state.viewport.width, this.state.viewport.height)
+                && this.state.sheetState !== 'full') {
+                this.setSheetState('full');
+            }
+        }
         this.applyViewState({ type: 'setViewMode', mode: normalizedMode });
         this.syncHistoricalVisibility(normalizedMode);
+        if (normalizedMode === 'opacity') {
+            const focus = () => this.focusVisibleOpacityControl();
+            if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+                window.requestAnimationFrame(focus);
+            } else {
+                focus();
+            }
+        }
+    }
+
+    focusVisibleOpacityControl = () => {
+        if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+        const sliders = document.querySelectorAll('.mapApp .slider');
+        if (!sliders) return;
+        for (let i = 0; i < sliders.length; i += 1) {
+            const element = sliders[i];
+            if (!element || element.disabled) continue;
+            if (typeof element.getBoundingClientRect === 'function') {
+                const rect = element.getBoundingClientRect();
+                if (!rect || rect.width <= 0 || rect.height <= 0) continue;
+            }
+            if (typeof element.focus === 'function') {
+                try {
+                    element.focus({ preventScroll: true });
+                } catch (error) {
+                    element.focus();
+                }
+                return;
+            }
+        }
     }
 
     // Shared method API: startComparison(id) — opens the swipe view with the given layer (or the
