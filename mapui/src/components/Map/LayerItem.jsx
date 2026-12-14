@@ -1,6 +1,8 @@
 import React from 'react';
 import LayerStatus from './LayerStatus';
-import LayerInfo from './LayerInfo';
+import { LayerInfoTrigger } from './LayerInfo';
+import Icon from './Icon';
+import OpacitySlider from './OpacitySlider';
 import {
     COMPARE_ERROR_REASON,
     LAYER_STATUS,
@@ -23,6 +25,7 @@ function LayerItem({
     onOpacityChange,
     onRetry,
     onCompare,
+    onInfo,
     registerToggleRef
 }) {
     const zoomTitle = boundsUnknown ? UNKNOWN_BOUNDS_TOOLTIP : 'Katmana yakınlaştır';
@@ -45,20 +48,16 @@ function LayerItem({
                         disabled={!mapLoaded} />
                     <span>{layer.displayName}</span>
                 </label>
-                <LayerInfo layer={layer} />
+                <LayerInfoTrigger layer={layer} onOpen={onInfo} />
                 {showActions && (
                     <button
                         type="button"
-                        className="iconButton zoomButton"
+                        className="iconButton appButton appButton-icon zoomButton"
                         onClick={() => onZoom(layer.id)}
                         disabled={boundsUnknown}
                         title={zoomTitle}
                         aria-label={zoomLabel}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
-                            <circle cx="11.5" cy="11.5" r="3.5" />
-                            <path d="m17 17-3-3" />
-                        </svg>
+                        <Icon name="layerExtent" size={18} />
                     </button>
                 )}
             </div>
@@ -70,22 +69,12 @@ function LayerItem({
                     onRetry={(layerToRetry) => onRetry(layerToRetry.id)} />
             )}
             {showActions && (
-                <div className="opacityRow">
-                    <input
-                        className="slider"
-                        type="range"
-                        min="0" max="100" step="1"
-                        value={opacityValue}
-                        onChange={(event) => onOpacityChange(layer.id, Number(event.target.value))}
-                        aria-label={`${layer.displayName} opaklığı`} />
-                    <span className="opacityValue">%{opacityValue}</span>
-                    {opacityValue === 0 && (
-                        <span className="opacityInvisible">görünmez (%0)</span>
-                    )}
+                <div className="layerCatalogControls">
+                    <OpacitySlider layer={layer} value={opacityValue} onChange={onOpacityChange} />
                     {onCompare && (
                         <button
                             type="button"
-                            className="linkButton layerCompareButton"
+                            className="linkButton layerCompareButton appButton appButton-secondary"
                             onClick={() => onCompare(layer.id)}
                             title="Günümüzle karşılaştır"
                             aria-label={`${layer.displayName} katmanını karşılaştır`}>

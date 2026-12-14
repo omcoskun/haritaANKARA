@@ -1,5 +1,6 @@
 import React from 'react';
 import './WelcomePanel.css';
+import Icon from './Icon';
 
 // The first-visit card. It is not a modal: the map stays usable behind it, and on a phone it
 // sits above the collapsed layer sheet. Closing it in any way counts as seen (see
@@ -31,7 +32,12 @@ class WelcomePanel extends React.Component {
         const active = typeof document !== 'undefined' ? document.activeElement : null;
         if (active && active !== document.body) this.previousFocus = active;
         const focus = () => {
-            if (this.card) this.card.focus();
+            if (!this.card) return;
+            try {
+                this.card.focus({ preventScroll: true });
+            } catch (error) {
+                this.card.focus();
+            }
         };
         if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
             window.requestAnimationFrame(focus);
@@ -74,10 +80,10 @@ class WelcomePanel extends React.Component {
                     <h2 className="welcomePanelTitle" id="welcomePanelTitle">Ankara'nın geçmişini keşfet</h2>
                     <button
                         type="button"
-                        className="welcomePanelClose"
+                        className="welcomePanelClose appButton appButton-icon"
                         onClick={this.handleClose}
                         aria-label="Tanıtımı kapat">
-                        ×
+                        <Icon name="close" />
                     </button>
                 </div>
                 <p className="welcomePanelText" id="welcomePanelText">

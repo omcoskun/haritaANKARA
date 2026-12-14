@@ -1,5 +1,6 @@
 import React from 'react';
 import "./About.css";
+import Icon from '../Map/Icon';
 
 // The project story from the README. A native <dialog> opened with showModal() traps focus,
 // closes on Esc and blocks the page behind it, so none of that needs code here.
@@ -38,7 +39,9 @@ class About extends React.Component {
                 <div className="aboutDialog-content">
                     <header className="aboutDialog-header">
                         <h2 id="aboutTitle">Harita Ankara nedir?</h2>
-                        <button type="button" className="iconButton" onClick={() => this.dialog.close()} aria-label="Kapat">×</button>
+                        <button type="button" className="iconButton appButton appButton-icon" onClick={() => this.dialog.close()} aria-label="Kapat">
+                            <Icon name="close" />
+                        </button>
                     </header>
 
                     <p>

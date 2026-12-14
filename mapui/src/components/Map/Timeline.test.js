@@ -73,6 +73,7 @@ afterEach(() => {
 
 describe('Timeline rapid year switching', () => {
     const layer1934 = groupFor(1934).layers.find(layer => layer.id === 'ibrahimsaricicek-1934');
+    const layer1934Aerial = groupFor(1934).layers.find(layer => layer.id === 'clbshfshp005214o7ad5sw4pi');
     const layer1940 = groupFor(1940).layers[0];
     const layer1960 = groupFor(1960).layers[0];
 
@@ -138,6 +139,67 @@ describe('Timeline rapid year switching', () => {
         expect(compared).toEqual([]);
         frames.captured[frames.captured.length - 1].fn();
         expect(compared).toEqual([[layer1960.id, null]]);
+        timeline.componentWillUnmount();
+    });
+
+    test('keeps the already selected candidate when the same year is chosen again', () => {
+        const enabled = [];
+        const disabled = [];
+        const timeline = mountTimeline({
+            map: fakeMap(),
+            layers,
+            openLayers: [],
+            viewMode: 'normal',
+            onEnableLayer: (id, options) => enabled.push([id, options]),
+            onDisableLayer: id => disabled.push(id),
+            onSetActiveYear: () => {},
+            onSetViewMode: () => {}
+        });
+        timeline.selectYear(groupFor(1934), layer1934Aerial);
+        timeline.setState({ selectedYear: 1934, selectedLayerId: layer1934Aerial.id });
+        timeline.props = { ...timeline.props, openLayers: [layer1934Aerial.id] };
+        timeline.selectYear(groupFor(1934));
+        expect(enabled[enabled.length - 1]).toEqual([layer1934Aerial.id, { zoom: false }]);
+        expect(disabled).toEqual([]);
+        timeline.componentWillUnmount();
+    });
+
+    test('only removes layers opened exclusively by timeline navigation', () => {
+        const enabled = [];
+        const disabled = [];
+        let openLayers = [layer1940.id];
+        const baseProps = {
+            map: fakeMap(),
+            layers,
+            viewMode: 'normal',
+            onEnableLayer: (id, options) => {
+                enabled.push([id, options]);
+                if (!openLayers.includes(id)) openLayers = [...openLayers, id];
+                timeline.props = { ...timeline.props, openLayers };
+            },
+            onDisableLayer: id => {
+                disabled.push(id);
+                openLayers = openLayers.filter(item => item !== id);
+                timeline.props = { ...timeline.props, openLayers };
+            },
+            onSetActiveYear: () => {},
+            onSetViewMode: () => {}
+        };
+        const timeline = mountTimeline({ ...baseProps, openLayers });
+        timeline.selectYear(groupFor(1934), layer1934);
+        expect(disabled).toEqual([]);
+        // Layer 1940 was open independently before timeline selection, so it must not be removed.
+        timeline.selectYear(groupFor(1940), layer1940);
+        expect(disabled).toEqual([layer1934.id]);
+        // 1940 is still an independent layer when a new year is selected.
+        timeline.selectYear(groupFor(1960), layer1960);
+        expect(disabled).toEqual([layer1934.id]);
+        // 1960 was opened by the timeline and is removed on the next selection.
+        timeline.selectYear(groupFor(1934), layer1934);
+        expect(disabled).toEqual([layer1934.id, layer1960.id]);
+        expect(enabled.map(item => item[0])).toEqual([
+            layer1934.id, layer1940.id, layer1960.id, layer1934.id
+        ]);
         timeline.componentWillUnmount();
     });
 

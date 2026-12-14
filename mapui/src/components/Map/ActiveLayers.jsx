@@ -1,5 +1,8 @@
 import React from 'react';
 import LayerStatus from './LayerStatus';
+import Icon from './Icon';
+import OpacitySlider from './OpacitySlider';
+import { LayerInfoTrigger } from './LayerInfo';
 import {
     COMPARE_ERROR_REASON,
     getLayerErrorReason,
@@ -7,44 +10,6 @@ import {
     LAYER_STATUS,
     UNKNOWN_BOUNDS_TOOLTIP
 } from '../../services/layerService';
-
-function IconBringToFront() {
-    return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 19V5" />
-            <path d="m5 12 7-7 7 7" />
-        </svg>
-    );
-}
-
-function IconCompare() {
-    return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 8h14" />
-            <path d="m14 4 4 4-4 4" />
-            <path d="M20 16H6" />
-            <path d="m10 12-4 4 4 4" />
-        </svg>
-    );
-}
-
-function IconZoom() {
-    return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="6" />
-            <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
-            <circle cx="12" cy="12" r="1.5" />
-        </svg>
-    );
-}
-
-function IconClose() {
-    return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-            <path d="M6 6l12 12M18 6 6 18" />
-        </svg>
-    );
-}
 
 function ActiveLayers({
     openLayers,
@@ -59,7 +24,8 @@ function ActiveLayers({
     onOpacityChange,
     onZoomLayer,
     onRetryLayer,
-    onCompareLayer
+    onCompareLayer,
+    onInfoLayer
 }) {
     const layersById = {};
     layers.forEach(layer => { layersById[layer.id] = layer; });
@@ -113,17 +79,17 @@ function ActiveLayers({
                                 <div className="activeLayerActions">
                                     <button
                                         type="button"
-                                        className="activeLayerButton activeLayerButton-front"
+                                        className="activeLayerButton appButton appButton-icon activeLayerButton-front"
                                         onClick={() => onBringToFront(layerId)}
                                         disabled={isTop || !canControl}
                                         title={isTop ? 'Zaten en üstte' : 'Öne getir'}
                                         aria-label={`${layer.displayName} katmanını öne getir`}>
-                                        <IconBringToFront />
+                                        <Icon name="bringForward" size={18} />
                                     </button>
                                     {onCompareLayer && (
                                         <button
                                             type="button"
-                                            className="activeLayerButton activeLayerButton-compare"
+                                            className="activeLayerButton appButton appButton-icon activeLayerButton-compare"
                                             onClick={() => onCompareLayer(layerId)}
                                             disabled={!canControl}
                                             title={canControl ? 'Günümüzle karşılaştır' : COMPARE_ERROR_REASON}
@@ -133,41 +99,39 @@ function ActiveLayers({
                                                 else el.setAttribute('aria-description', COMPARE_ERROR_REASON);
                                             }}
                                             aria-label={`${layer.displayName} katmanını günümüzle karşılaştır`}>
-                                            <IconCompare />
+                                            <Icon name="compare" size={18} />
                                         </button>
                                     )}
                                     <button
                                         type="button"
-                                        className="activeLayerButton activeLayerButton-zoom"
+                                        className="activeLayerButton appButton appButton-icon activeLayerButton-zoom"
                                         onClick={() => onZoomLayer(layerId)}
                                         disabled={zoomDisabled}
                                         title={zoomTitle}
                                         aria-label={zoomLabel}>
-                                        <IconZoom />
+                                        <Icon name="layerExtent" size={18} />
                                     </button>
+                                    {onInfoLayer && (
+                                        <LayerInfoTrigger
+                                            layer={layer}
+                                            onOpen={onInfoLayer}
+                                            className="activeLayerButton activeLayerButton-info" />
+                                    )}
                                     <button
                                         type="button"
-                                        className="activeLayerButton activeLayerButton-close"
+                                        className="activeLayerButton appButton appButton-icon activeLayerButton-close"
                                         onClick={() => onDisableLayer(layerId)}
                                         title="Katmanı kapat"
                                         aria-label={`${layer.displayName} katmanını kapat`}>
-                                        <IconClose />
+                                        <Icon name="close" size={18} />
                                     </button>
                                 </div>
                                 {canControl && (
-                                    <div className="opacityRow activeLayerOpacity">
-                                        <input
-                                            className="slider"
-                                            type="range"
-                                            min="0" max="100" step="1"
-                                            value={value}
-                                            onChange={(event) => onOpacityChange(layerId, Number(event.target.value))}
-                                            aria-label={`${layer.displayName} opaklığı`} />
-                                        <span className="opacityValue">%{value}</span>
-                                        {value === 0 && (
-                                            <span className="opacityInvisible">görünmez (%0)</span>
-                                        )}
-                                    </div>
+                                    <OpacitySlider
+                                        className="activeLayerOpacity"
+                                        layer={layer}
+                                        value={value}
+                                        onChange={onOpacityChange} />
                                 )}
                             </li>
                         );
