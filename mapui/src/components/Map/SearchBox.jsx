@@ -2,20 +2,33 @@ import React from 'react';
 import './SearchBox.css';
 import { PLACES, placeKindLabel, searchPlaces } from '../../services/searchService';
 import { COVERAGE, COVERAGE_UNKNOWN_HINT, coverage } from '../../utils/layerCoverage';
+import { formatYearLabel } from '../../data/layers';
 
 const LISTBOX_ID = 'place-search-listbox';
 const optionId = index => `place-search-option-${index}`;
 
-function chipLabelFor(layer, yearCounts) {
+export function chipLabelFor(layer, yearCounts = {}) {
+    if (!layer) return '';
+    const shortName = layer.shortName || layer.displayName || '';
+    const hasYear = typeof layer.year === 'number' && Number.isFinite(layer.year);
+    if (!hasYear) return shortName;
     const count = yearCounts[layer.year] || 1;
-    if (count <= 1) return String(layer.year);
-    const shortName = layer.shortName || layer.displayName;
-    return shortName.includes(String(layer.year)) ? shortName : `${layer.year} ${shortName}`;
+    const yearLabel = formatYearLabel(layer.year, Boolean(layer.yearApproximate));
+    if (count <= 1) return yearLabel;
+    const yearDigits = String(layer.year);
+    if (shortName.includes(yearLabel)) return shortName;
+    if (shortName.includes(yearDigits)) {
+        return layer.yearApproximate && !shortName.includes('~')
+            ? shortName.replace(yearDigits, `~${yearDigits}`)
+            : shortName;
+    }
+    return `${yearLabel} ${shortName}`;
 }
 
-function countYears(layers) {
+export function countYears(layers = []) {
     const counts = {};
     layers.forEach(layer => {
+        if (!layer || typeof layer.year !== 'number' || !Number.isFinite(layer.year)) return;
         counts[layer.year] = (counts[layer.year] || 0) + 1;
     });
     return counts;
@@ -137,7 +150,9 @@ class SearchBox extends React.Component {
             })
             .filter(item => item.coverage !== COVERAGE.OUTSIDE)
             .sort((a, b) => {
-                if (a.layer.year !== b.layer.year) return (a.layer.year || 0) - (b.layer.year || 0);
+                const aYear = typeof a.layer.year === 'number' && Number.isFinite(a.layer.year) ? a.layer.year : Infinity;
+                const bYear = typeof b.layer.year === 'number' && Number.isFinite(b.layer.year) ? b.layer.year : Infinity;
+                if (aYear !== bYear) return aYear - bYear;
                 return String(a.layer.displayName).localeCompare(String(b.layer.displayName), 'tr');
             });
     }

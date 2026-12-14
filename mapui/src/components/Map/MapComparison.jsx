@@ -3,7 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import './MapComparison.css';
 import { layers } from '../../data/layers';
 import { mapboxTileUrl } from './mapbox';
-import { getMapboxToken, getSourceOverrides } from '../../services/mapSourceService';
+import { getSourceOverrides } from '../../services/mapSourceService';
 import { classifyMapError, getLayerStatus, LAYER_STATUS } from '../../services/layerService';
 import { setLayerVisible } from '../../services/mapController';
 import {
@@ -47,7 +47,6 @@ class MapComparison extends React.Component {
         this.previousViewMode = null;
         this.unmounted = false;
         this.requestGuard = createRequestGuard();
-        this.mapboxToken = getMapboxToken();
         this.sourceOverrides = getSourceOverrides();
         this.layerById = {};
         layers.forEach(layer => { this.layerById[layer.id] = layer; });
@@ -261,7 +260,6 @@ class MapComparison extends React.Component {
         try {
             const opacity = this.currentOpacity(layerId);
             const spec = createOverlayLayerSpec(layer, {
-                token: this.mapboxToken,
                 overrides: this.sourceOverrides,
                 opacity: opacity / 100
             });
