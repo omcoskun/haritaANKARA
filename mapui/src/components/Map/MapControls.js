@@ -1,11 +1,11 @@
-// The map's own controls. Everything here is a MapLibre IControl, added to the top-right corner
-// from Map.jsx; keeping them out of the React tree means they survive re-renders and keep
-// MapLibre's keyboard and touch behaviour.
-//
-// Controls: zoom in/out and the compass (NavigationControl), locate (GeolocateControl), full
-// screen, "Düz görünüm", "Başlangıç görünümüne dön" and the "Güncel yer isimleri" switch.
-// The switch only reports its state; the labels layer itself is built elsewhere.
+// The map's own controls. Everything here is built on MapLibre's IControls, added to the
+// top-right corner from Map.jsx, but grouped into three compact blocks:
+//   [+, −, pusula] · [konum, tam ekran] · [düz görünüm, başlangıç, yer isimleri]
+// On short screens (see utils/layoutRects.js) the third group collapses into a single "Diğer"
+// toggle that opens a labelled popover. Keeping MapLibre's native controls means keyboard,
+// touch and geolocation behaviour stay intact.
 import * as maplibregl from 'maplibre-gl';
+import './MapControls.css';
 import { MAP_CONSTANTS } from '../../Constants';
 import { flyToView } from '../../services/mapController';
 import { closeInOnFirstPosition } from './geolocate';
@@ -20,7 +20,9 @@ export const MAP_CONTROL_LABELS = Object.freeze({
     homeView: 'Başlangıç görünümüne dön',
     homeViewHint: 'Haritayı ilk açıldığı konuma döndür',
     labels: 'Güncel yer isimleri',
-    labelsHint: 'Günümüz yer isimlerini harita üzerinde göster'
+    labelsHint: 'Günümüz yer isimlerini harita üzerinde göster',
+    more: 'Diğer harita araçları',
+    moreShort: 'Diğer'
 });
 
 const ICONS = {
@@ -29,6 +31,8 @@ const ICONS = {
     homeView: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-7 9 7"/><path d="M6 9.5V20h12V9.5"/></svg>',
     labels: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h8l9 9-8 8-9-9V4z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>'
 };
+
+let controlColumnCounter = 0;
 
 function prefersReducedMotion() {
     try {
@@ -61,7 +65,8 @@ function createButton({ className, label, title, icon }) {
     return button;
 }
 
-// A single button in its own control group, so it lines up with MapLibre's own groups.
+// A single button; MapLibre renders it as its own control group, which is then moved into
+// one of the three grouped blocks in the control column.
 class MapButtonControl {
     constructor({ className, label, title, icon, onClick, pressed = false }) {
         this.className = className;
@@ -114,18 +119,43 @@ class MapButtonControl {
     }
 }
 
+function createGroup(key) {
+    const group = document.createElement('div');
+    group.className = `mapControlGroup mapControlGroup-${key}`;
+    return group;
+}
+
+function createPopoverButton({ key, label, icon, onClick }) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'mapControlPopoverButton';
+    button.setAttribute('data-control', key);
+    button.setAttribute('aria-label', label);
+    if (icon) button.innerHTML = `${icon}<span>${label}</span>`;
+    else button.textContent = label;
+    button.addEventListener('click', onClick);
+    return button;
+}
+
 // Adds all map controls to the top-right corner. Returns a handle used to sync and remove them.
 export function addMapControls(map, {
     container,
     labelsVisible = false,
     onLabelsToggle,
-    onGeolocationMessage
+    onGeolocationMessage,
+    onMenuOpenChange
 } = {}) {
     if (!map) return null;
     const controls = {};
+    const corner = map.getContainer().querySelector('.maplibregl-ctrl-top-right');
+    const appendAndCapture = (control, position = 'top-right') => {
+        map.addControl(control, position);
+        if (!corner) return null;
+        return corner.lastElementChild;
+    };
 
     controls.navigation = new maplibregl.NavigationControl({ visualizePitch: true });
-    map.addControl(controls.navigation, 'top-right');
+    const navElement = appendAndCapture(controls.navigation);
 
     // The button is a switch: while it is on, the dot and the map follow the user.
     const locateButton = new maplibregl.GeolocateControl({
@@ -140,11 +170,23 @@ export function addMapControls(map, {
     locateButton.on('error', event => announce(geolocationErrorMessage(event)));
     locateButton.on('outofmaxbounds', () => announce(GEOLOCATION_MESSAGES.outOfBounds));
     controls.locate = locateButton;
-    map.addControl(locateButton, 'top-right');
+    const locateElement = appendAndCapture(locateButton);
 
     // Full screen takes the side panel along with the map.
     controls.fullscreen = new maplibregl.FullscreenControl({ container });
-    map.addControl(controls.fullscreen, 'top-right');
+    const fullscreenElement = appendAndCapture(controls.fullscreen);
+
+    let labelsPopoverButton = null;
+    const applyLabelsState = (visible) => {
+        const next = Boolean(visible);
+        if (controls.labels) controls.labels.setPressed(next);
+        if (labelsPopoverButton) labelsPopoverButton.setAttribute('aria-pressed', next ? 'true' : 'false');
+    };
+    const toggleLabels = () => {
+        const next = !(controls.labels && controls.labels.pressed);
+        applyLabelsState(next);
+        if (onLabelsToggle) onLabelsToggle(next);
+    };
 
     controls.flatView = new MapButtonControl({
         className: 'appControlButton-flatView',
@@ -153,7 +195,7 @@ export function addMapControls(map, {
         icon: ICONS.flatView,
         onClick: showFlatView
     });
-    map.addControl(controls.flatView, 'top-right');
+    const flatElement = appendAndCapture(controls.flatView);
 
     controls.homeView = new MapButtonControl({
         className: 'appControlButton-homeView',
@@ -162,7 +204,7 @@ export function addMapControls(map, {
         icon: ICONS.homeView,
         onClick: showHomeView
     });
-    map.addControl(controls.homeView, 'top-right');
+    const homeElement = appendAndCapture(controls.homeView);
 
     controls.labels = new MapButtonControl({
         className: 'appControlButton-labels',
@@ -170,16 +212,134 @@ export function addMapControls(map, {
         title: MAP_CONTROL_LABELS.labelsHint,
         icon: ICONS.labels,
         pressed: labelsVisible,
+        onClick: toggleLabels
+    });
+    const labelsElement = appendAndCapture(controls.labels);
+
+    // Build the grouped column inside MapLibre's top-right corner.
+    const root = document.createElement('div');
+    root.className = 'mapControlColumn';
+    const groupNavigation = createGroup('navigation');
+    const groupView = createGroup('view');
+    const groupExtra = createGroup('extra');
+    if (navElement) groupNavigation.appendChild(navElement);
+    if (locateElement) groupView.appendChild(locateElement);
+    if (fullscreenElement) groupView.appendChild(fullscreenElement);
+    if (flatElement) groupExtra.appendChild(flatElement);
+    if (homeElement) groupExtra.appendChild(homeElement);
+    if (labelsElement) groupExtra.appendChild(labelsElement);
+    root.appendChild(groupNavigation);
+    root.appendChild(groupView);
+    root.appendChild(groupExtra);
+
+    controlColumnCounter += 1;
+    const popoverId = `mapControlMore-${controlColumnCounter}`;
+    const more = document.createElement('div');
+    more.className = 'mapControlMore';
+    const moreButton = document.createElement('button');
+    moreButton.type = 'button';
+    moreButton.className = 'mapControlMoreButton';
+    moreButton.title = MAP_CONTROL_LABELS.moreShort;
+    moreButton.setAttribute('aria-label', MAP_CONTROL_LABELS.more);
+    moreButton.setAttribute('aria-expanded', 'false');
+    moreButton.setAttribute('aria-controls', popoverId);
+    moreButton.innerHTML = '<span class="mapControlMoreIcon" aria-hidden="true">⋯</span>'
+        + `<span class="mapControlMoreLabel" aria-hidden="true">${MAP_CONTROL_LABELS.moreShort}</span>`;
+    const popover = document.createElement('div');
+    popover.id = popoverId;
+    popover.className = 'mapControlPopover';
+    popover.setAttribute('role', 'group');
+    popover.setAttribute('aria-label', MAP_CONTROL_LABELS.more);
+    popover.hidden = true;
+
+    let menuOpen = false;
+    let removed = false;
+    const closeMenu = () => {
+        if (!menuOpen) return;
+        menuOpen = false;
+        popover.hidden = true;
+        moreButton.setAttribute('aria-expanded', 'false');
+        if (!removed && onMenuOpenChange) onMenuOpenChange(false);
+    };
+    const openMenu = () => {
+        if (menuOpen || removed) return;
+        menuOpen = true;
+        popover.hidden = false;
+        moreButton.setAttribute('aria-expanded', 'true');
+        if (onMenuOpenChange) onMenuOpenChange(true);
+    };
+
+    const popoverButtons = [];
+    popoverButtons.push(createPopoverButton({
+        key: 'flatView',
+        label: MAP_CONTROL_LABELS.flatView,
+        icon: ICONS.flatView,
         onClick: () => {
-            const next = !controls.labels.pressed;
-            controls.labels.setPressed(next);
-            if (onLabelsToggle) onLabelsToggle(next);
+            showFlatView(map);
+            closeMenu();
+        }
+    }));
+    popoverButtons.push(createPopoverButton({
+        key: 'homeView',
+        label: MAP_CONTROL_LABELS.homeView,
+        icon: ICONS.homeView,
+        onClick: () => {
+            showHomeView(map);
+            closeMenu();
+        }
+    }));
+    labelsPopoverButton = createPopoverButton({
+        key: 'labels',
+        label: MAP_CONTROL_LABELS.labels,
+        icon: ICONS.labels,
+        onClick: () => {
+            toggleLabels();
+            closeMenu();
         }
     });
-    map.addControl(controls.labels, 'top-right');
+    labelsPopoverButton.setAttribute('aria-pressed', controls.labels.pressed ? 'true' : 'false');
+    popoverButtons.push(labelsPopoverButton);
+    popoverButtons.forEach(button => popover.appendChild(button));
 
-    controls.setLabelsVisible = (visible) => controls.labels.setPressed(visible);
+    moreButton.addEventListener('click', (event) => {
+        if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+        if (menuOpen) closeMenu();
+        else openMenu();
+    });
+    more.appendChild(moreButton);
+    more.appendChild(popover);
+    root.appendChild(more);
+
+    if (corner) corner.appendChild(root);
+    else if (controls.navigation && controls.navigation.container) {
+        // Should never happen with MapLibre, but keep the controls reachable.
+        controls.navigation.container.appendChild(root);
+    }
+
+    const handleOutsidePointer = (event) => {
+        if (!menuOpen) return;
+        if (more.contains(event.target)) return;
+        closeMenu();
+    };
+    document.addEventListener('pointerdown', handleOutsidePointer);
+
+    controls.setLabelsVisible = applyLabelsState;
+    let lastCollapsed = false;
+    controls.setCollapsed = (collapsed) => {
+        const next = Boolean(collapsed);
+        root.classList.toggle('isCollapsed', next);
+        if (!next && lastCollapsed) closeMenu();
+        lastCollapsed = next;
+    };
+    controls.setHidden = (hidden) => {
+        root.classList.toggle('isHidden', Boolean(hidden));
+        if (hidden) closeMenu();
+    };
+    controls.closeMenu = closeMenu;
     controls.remove = () => {
+        removed = true;
+        closeMenu();
+        document.removeEventListener('pointerdown', handleOutsidePointer);
         [controls.navigation, controls.locate, controls.fullscreen, controls.flatView, controls.homeView, controls.labels]
             .forEach(control => {
                 if (!control) return;
@@ -189,6 +349,7 @@ export function addMapControls(map, {
                     // MapLibre already removed it with the map; nothing left to do.
                 }
             });
+        if (root.parentNode) root.parentNode.removeChild(root);
     };
     return controls;
 }

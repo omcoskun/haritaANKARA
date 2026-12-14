@@ -1,0 +1,200 @@
+/* Grouped top-right control column. Groups have 8px between them and no gap inside; buttons
+   are 44px on touch (and always on the sheet layout) and 32px with a fine pointer. */
+
+.mapControlColumn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-control-group-gap, 8px);
+    margin: 0;
+    padding: 0;
+    pointer-events: auto;
+}
+
+.mapControlColumn.isHidden {
+    display: none;
+}
+
+.mapControlGroup {
+    position: relative;
+    z-index: var(--z-floating);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #fff;
+    border-radius: var(--control-radius);
+    box-shadow: var(--shadow-chip);
+}
+
+.mapApp .mapControlGroup .maplibregl-ctrl,
+.mapApp .mapControlGroup .maplibregl-ctrl-group {
+    margin: 0 !important;
+    float: none !important;
+    clear: none !important;
+    background: transparent;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+.mapApp .mapControlGroup .maplibregl-ctrl-group {
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+}
+
+.mapApp .mapControlGroup button,
+.mapApp .mapControlColumn button.mapControlMoreButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--layout-control-size, var(--control-size-fine));
+    height: var(--layout-control-size, var(--control-size-fine));
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    color: #24292f;
+    background: #fff;
+    border: 0;
+    border-radius: 0;
+    cursor: pointer;
+}
+
+.mapApp .mapControlGroup button:hover:not(:disabled) {
+    background: #f2f2f2;
+}
+
+.mapApp .mapControlGroup button:active:not(:disabled) {
+    background: #e8e8e8;
+}
+
+.mapApp .mapControlGroup button + button,
+.mapApp .mapControlGroup .maplibregl-ctrl + .maplibregl-ctrl button {
+    border-top: 1px solid var(--border-inverse);
+}
+
+.mapApp .mapControlGroup button .maplibregl-ctrl-icon {
+    background-size: 20px 20px;
+    background-position: center;
+}
+
+.mapApp .mapControlGroup button.appControlButton svg {
+    width: 20px;
+    height: 20px;
+}
+
+.mapApp .mapControlGroup button.appControlButton.isActive {
+    color: var(--text-strong);
+    background: var(--accent);
+}
+
+.mapApp .mapControlGroup button.appControlButton.isActive:hover {
+    background: var(--accent-strong);
+}
+
+.mapApp .mapControlGroup button:focus-visible,
+.mapApp .mapControlMoreButton:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline: var(--focus-ring);
+    outline-offset: -2px;
+    box-shadow: none;
+}
+
+/* Collapsed state on short screens: the third group becomes a single "Diğer" toggle. */
+.mapControlMore {
+    position: relative;
+    display: none;
+}
+
+.mapControlColumn.isCollapsed .mapControlGroup-extra {
+    display: none;
+}
+
+.mapControlColumn.isCollapsed .mapControlMore {
+    display: block;
+}
+
+.mapApp .mapControlColumn button.mapControlMoreButton {
+    position: relative;
+    z-index: var(--z-floating);
+    flex-direction: column;
+    gap: 0;
+    border-radius: var(--control-radius);
+    box-shadow: var(--shadow-chip);
+}
+
+.mapApp .mapControlColumn button.mapControlMoreButton:hover {
+    background: #f2f2f2;
+}
+
+.mapControlMoreIcon {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.mapControlMoreLabel {
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.mapControlPopover {
+    position: absolute;
+    right: calc(100% + var(--space-3));
+    bottom: 0;
+    z-index: var(--z-popover);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 210px;
+    padding: var(--space-2);
+    color: var(--text-primary);
+    color-scheme: dark;
+    font-size: var(--font-base);
+    background: var(--surface-2);
+    -webkit-backdrop-filter: var(--blur-md);
+    backdrop-filter: var(--blur-md);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-panel);
+}
+
+.mapControlPopover[hidden] {
+    display: none;
+}
+
+.mapApp .mapControlPopoverButton {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: var(--touch-target);
+    padding: 0 var(--space-4);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--font-base);
+    text-align: left;
+    white-space: nowrap;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+
+.mapApp .mapControlPopoverButton:hover {
+    background: var(--surface-raised);
+}
+
+.mapApp .mapControlPopoverButton[aria-pressed='true'] {
+    color: var(--text-strong);
+    background: var(--accent-tint);
+}
+
+.mapControlPopoverButton svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+}
