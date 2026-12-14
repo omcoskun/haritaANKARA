@@ -18,6 +18,7 @@ function LayerItem({
     onZoom,
     onOpacityChange,
     onRetry,
+    onCompare,
     registerToggleRef
 }) {
     const zoomTitle = boundsUnknown ? UNKNOWN_BOUNDS_TOOLTIP : 'Katmana yakınlaştır';
@@ -76,6 +77,14 @@ function LayerItem({
                     <span className="opacityValue">%{opacityValue}</span>
                     {opacityValue === 0 && (
                         <span className="opacityInvisible">görünmez (%0)</span>
+                    )}
+                    {onCompare && (
+                        <button
+                            type="button"
+                            className="linkButton layerCompareButton"
+                            onClick={() => onCompare(layer.id)}>
+                            Karşılaştır
+                        </button>
                     )}
                 </div>
             )}
