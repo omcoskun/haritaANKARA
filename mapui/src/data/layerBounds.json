@@ -1,21 +1,226 @@
 {
-  "ibrahimsaricicek-1924": null,
-  "ibrahimsaricicek-1934": null,
-  "ibrahimsaricicek-1940": null,
-  "ibrahimsaricicek-1960": null,
-  "ibrahimsaricicek-1967": null,
-  "ibrahimsaricicek-1972": null,
-  "ibrahimsaricicek-1982": null,
-  "ibrahimsaricicek-1998": null,
-  "ibrahimsaricicek-2000": null,
-  "ibrahimsaricicek-jansen2k": null,
-  "ibrahimsaricicek-jansen10k": null,
-  "ibrahimsaricicek-1950": null,
-  "ibrahimsaricicek-uybadin": null,
-  "clbshfshp005214o7ad5sw4pi": null,
-  "ibrahimsaricicek-havaUlus": null,
-  "ibrahimsaricicek-havaYenisehir": null,
-  "ibrahimsaricicek-havaKizilay": null,
-  "clbmjmh92000e14rx6s6rq7gz": null,
-  "clbmhv89d000d14pg66gc1vz9": null
+  "ibrahimsaricicek-1924": [
+    32.836724,
+    39.926091,
+    32.879623,
+    39.952546
+  ],
+  "ibrahimsaricicek-1934": [
+    32.779942,
+    39.801085,
+    32.935681,
+    40.076233
+  ],
+  "ibrahimsaricicek-1940": [
+    32.832545,
+    39.87443,
+    32.892112,
+    39.957673
+  ],
+  "ibrahimsaricicek-1960": [
+    32.763462,
+    39.878226,
+    32.920403,
+    39.994515
+  ],
+  "ibrahimsaricicek-1967": [
+    32.772077,
+    39.882614,
+    32.915286,
+    39.97527
+  ],
+  "ibrahimsaricicek-1972": [
+    32.773139,
+    39.88361,
+    32.912228,
+    39.974292
+  ],
+  "ibrahimsaricicek-1982": [
+    32.77389,
+    39.845894,
+    32.95038,
+    39.998131
+  ],
+  "ibrahimsaricicek-1998": [
+    32.759299,
+    39.848299,
+    32.920511,
+    40.024098
+  ],
+  "ibrahimsaricicek-2000": [
+    32.565837,
+    39.837113,
+    32.965765,
+    40.05472
+  ],
+  "ibrahimsaricicek-jansen2k": [
+    32.821376,
+    39.900107,
+    32.891693,
+    39.961761
+  ],
+  "ibrahimsaricicek-jansen10k": [
+    32.702007,
+    39.85306,
+    32.961473,
+    40.0216
+  ],
+  "ibrahimsaricicek-1950": [
+    32.81481,
+    39.88641,
+    32.896628,
+    39.971365
+  ],
+  "ibrahimsaricicek-uybadin": [
+    32.733765,
+    39.866138,
+    32.92712,
+    40.010458
+  ],
+  "clbshfshp005214o7ad5sw4pi": [
+    32.844003,
+    39.906798,
+    32.863541,
+    39.929814
+  ],
+  "ibrahimsaricicek-havaUlus": [
+    32.851988,
+    39.939371,
+    32.861577,
+    39.94691
+  ],
+  "ibrahimsaricicek-havaYenisehir": [
+    32.851677,
+    39.91843,
+    32.862428,
+    39.926451
+  ],
+  "ibrahimsaricicek-havaKizilay": [
+    32.850757,
+    39.914744,
+    32.861888,
+    39.923484
+  ],
+  "clbmjmh92000e14rx6s6rq7gz": [
+    32.825282,
+    39.902609,
+    32.872982,
+    39.939406
+  ],
+  "clbmhv89d000d14pg66gc1vz9": [
+    32.82541,
+    39.902807,
+    32.872789,
+    39.939258
+  ],
+  "ankara-resimli-eglenceli": [
+    32.767625,
+    39.879939,
+    32.915339,
+    39.98955
+  ],
+  "ankara-gazi-ciftlikleri": [
+    32.638149,
+    39.875954,
+    32.845259,
+    40.009209
+  ],
+  "ankara-1924-orijinal": [
+    32.836949,
+    39.926189,
+    32.87921,
+    39.952278
+  ],
+  "ankara-1960s": [
+    32.763247,
+    39.878028,
+    32.920361,
+    39.994712
+  ],
+  "ankara-jansen-22584": [
+    32.835206,
+    39.925132,
+    32.880203,
+    39.951168
+  ],
+  "ankara-jansen-4000": [
+    32.819853,
+    39.892402,
+    32.904353,
+    39.966777
+  ],
+  "ankara-jansen-aoc": [
+    32.78639,
+    39.925305,
+    32.815497,
+    39.942145
+  ],
+  "ankara-jansen-angora": [
+    32.819037,
+    39.893901,
+    32.907271,
+    39.968503
+  ],
+  "ankara-jansen-22598": [
+    32.819359,
+    39.894362,
+    32.906563,
+    39.968273
+  ],
+  "ankara-jansen-22581": [
+    32.821355,
+    39.927066,
+    32.902551,
+    39.965938
+  ],
+  "ankara-1930-umumi-insaat": [
+    32.819359,
+    39.891415,
+    32.899804,
+    39.969934
+  ],
+  "ankara-jansen-500-kale": [
+    32.860708,
+    39.935252,
+    32.8642,
+    39.939204
+  ],
+  "ankara-jansen-500-pazar": [
+    32.860842,
+    39.937273,
+    32.863613,
+    39.939073
+  ],
+  "ankara-hacettepe": [
+    32.855513,
+    39.928713,
+    32.866789,
+    39.933602
+  ],
+  "ankara-hava-gar-okan": [
+    32.836807,
+    39.933259,
+    32.849161,
+    39.942236
+  ],
+  "ankara-hava-kale-okan": [
+    32.858471,
+    39.937508,
+    32.868961,
+    39.94525
+  ],
+  "ankara-1957-hava": [
+    32.852415,
+    39.939998,
+    32.855891,
+    39.943506
+  ],
+  "ankara-1932-hava": [
+    32.852404,
+    39.932405,
+    32.863337,
+    39.942326
+  ],
+  "_generated": "2026-12-14T19:01:23.677Z",
+  "_source": "Mapbox TileJSON bounds"
 }
