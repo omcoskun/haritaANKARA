@@ -29,6 +29,22 @@ export function getMapboxToken(env = readEnv()) {
     return MAP_CONSTANTS.MAPBOX_TOKEN;
 }
 
+// Tilesets of the omcoskun account need that account's public token; everything else
+// (ibrahimsaricicek tilesets and the satellite style) keeps the default token. If the
+// build-time omcoskun token is missing, the default token is used as a fallback.
+export function getOmcoskunToken(env = readEnv()) {
+    const configured = env.VITE_MAPBOX_TOKEN_OMCOSKUN;
+    if (typeof configured === 'string' && configured.trim()) return configured.trim();
+    return getMapboxToken(env);
+}
+
+export function tokenForSource(source, env = readEnv()) {
+    if (typeof source === 'string' && source.startsWith('mapbox://omcoskun.')) {
+        return getOmcoskunToken(env);
+    }
+    return getMapboxToken(env);
+}
+
 function isPositiveNumber(value) {
     return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
@@ -141,12 +157,14 @@ function sourceError(message, reason) {
 // Returns { sourceId, kind, description, spec }. The source id stays tied to the layer id so
 // MapLibre events (sourcedata/error) can be mapped back to a layer regardless of an override.
 export function createSourceSpec(layer, {
-    token = getMapboxToken(),
-    overrides = getSourceOverrides()
+    token,
+    env = readEnv(),
+    overrides = getSourceOverrides(env)
 } = {}) {
     const override = getOverride(overrides, layer.id);
     const description = override ? override.url : layer.source;
     const kind = getSourceKind(description);
+    const resolvedToken = token === undefined ? tokenForSource(description, env) : token;
     const sourceId = layer.id;
     const tileSize = isPositiveNumber(override && override.tileSize)
         ? override.tileSize
@@ -163,7 +181,7 @@ export function createSourceSpec(layer, {
         case SOURCE_KINDS.TILEJSON:
             spec = {
                 type: 'raster',
-                url: tileJsonUrl(description, token),
+                url: tileJsonUrl(description, resolvedToken),
                 tileSize
             };
             break;

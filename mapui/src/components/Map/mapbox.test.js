@@ -3,8 +3,8 @@ import { mapboxTileUrl, satelliteStyle, tileJsonUrl } from './mapbox';
 
 describe('tileJsonUrl', () => {
     test('turns a mapbox:// tileset into its TileJSON address', () => {
-        expect(tileJsonUrl('mapbox://ibrahimsaricicek.9ngn7hoy', 'pk.test'))
-            .toBe('https://api.mapbox.com/v4/ibrahimsaricicek.9ngn7hoy.json?secure&access_token=pk.test');
+        expect(tileJsonUrl('mapbox://omcoskun.ankara-1924-v2', 'pk.test'))
+            .toBe('https://api.mapbox.com/v4/omcoskun.ankara-1924-v2.json?secure&access_token=pk.test');
     });
 
     test('leaves a source hosted elsewhere alone', () => {
@@ -36,16 +36,16 @@ describe('satelliteStyle', () => {
 
 describe('mapboxTileUrl', () => {
     // Mapbox's TileJSON lists its tiles like this.
-    const listed = 'https://a.tiles.mapbox.com/v4/ibrahimsaricicek.9ngn7hoy/14/9686/6205.jpg?access_token=pk.test';
+    const listed = 'https://a.tiles.mapbox.com/v4/omcoskun.ankara-1924-v2/14/9686/6205.jpg?access_token=pk.test';
 
     test('asks for WebP, which keeps the transparent surround of a sheet', () => {
         expect(mapboxTileUrl(listed, false))
-            .toBe('https://a.tiles.mapbox.com/v4/ibrahimsaricicek.9ngn7hoy/14/9686/6205.webp?access_token=pk.test');
+            .toBe('https://a.tiles.mapbox.com/v4/omcoskun.ankara-1924-v2/14/9686/6205.webp?access_token=pk.test');
     });
 
     test('asks for double-density tiles on a retina screen', () => {
         expect(mapboxTileUrl(listed, true))
-            .toBe('https://a.tiles.mapbox.com/v4/ibrahimsaricicek.9ngn7hoy/14/9686/6205@2x.webp?access_token=pk.test');
+            .toBe('https://a.tiles.mapbox.com/v4/omcoskun.ankara-1924-v2/14/9686/6205@2x.webp?access_token=pk.test');
     });
 
     test('fits a tile that is already WebP to the screen as well', () => {

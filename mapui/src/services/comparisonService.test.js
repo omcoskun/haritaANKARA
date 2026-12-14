@@ -59,6 +59,23 @@ describe('comparisonService labels', () => {
             .toBe('1937 Jansen 1/2k');
         expect(compareLabel(null)).toBe('');
     });
+
+    test('marks approximate years with a tilde and never prints null', () => {
+        expect(compareLabel({
+            id: 'a', year: 1928, yearApproximate: true,
+            shortName: 'Jansen genel imar planı 1/4000', displayName: '~1928 Jansen — genel imar planı 1/4000'
+        })).toBe('~1928 Jansen genel imar planı 1/4000');
+        expect(compareLabel({
+            id: 'b', year: 1960, yearApproximate: true,
+            shortName: "1960'lar", displayName: "1960'lar"
+        })).toBe("~1960'lar");
+        expect(compareLabel({
+            id: 'c', year: null, shortName: 'Gar hava fotoğrafı', displayName: 'Gar (hava fotoğrafı)'
+        })).toBe('Gar hava fotoğrafı');
+        expect(compareLabel({
+            id: 'd', year: null, shortName: '', displayName: 'Gar (hava fotoğrafı)'
+        })).toBe('Gar (hava fotoğrafı)');
+    });
 });
 
 describe('comparisonService keyboard steps', () => {
