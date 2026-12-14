@@ -95,10 +95,34 @@ describe('layer catalog', () => {
             expect(layer.description).toBeUndefined();
             expect(layer.institution).toBeUndefined();
             expect(layer.scale).toBeUndefined();
-            expect(layer.originalImage).toBeUndefined();
             expect(layer.georefNotes).toBeUndefined();
             expect(layer.accuracyNotes).toBeUndefined();
             expect(layer.bounds).toBeNull();
+        });
+    });
+
+    test('original image links only point to files that exist in rawImages', () => {
+        const expected = {
+            'ibrahimsaricicek-1934': '1934.jpg',
+            'ibrahimsaricicek-1940': '1940_inonu.jpg',
+            'ibrahimsaricicek-1967': '1967.jpg',
+            'ibrahimsaricicek-1982': '1982_CIA.jpg',
+            'ibrahimsaricicek-2000': '2000.jpg',
+            'ibrahimsaricicek-jansen2k': 'jansen2000.jpg',
+            'ibrahimsaricicek-jansen10k': 'jansen10000.jpg',
+            'ibrahimsaricicek-uybadin': 'uybadin.jpg',
+            'ibrahimsaricicek-havaUlus': 'havaUlus.jpeg',
+            'ibrahimsaricicek-havaYenisehir': 'havaYenisehir.jpg',
+            'ibrahimsaricicek-havaKizilay': 'havaKizilay.jpg'
+        };
+        layers.forEach(layer => {
+            if (expected[layer.id]) {
+                expect(layer.originalImage).toBe(
+                    `https://github.com/saricicekibrahim/haritaANKARA/blob/master/rawImages/${expected[layer.id]}`
+                );
+            } else {
+                expect(layer.originalImage).toBeUndefined();
+            }
         });
     });
 });
