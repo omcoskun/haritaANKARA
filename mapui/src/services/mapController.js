@@ -125,3 +125,17 @@ export function resetNorthPitch(map) {
     map.easeTo({ bearing: 0, pitch: 0 });
     return true;
 }
+
+// Screen-space insets that stay out of the way of a panel or a bottom sheet. MapLibre then
+// centres flyTo/zoom-to-layer results in the visible part of the map.
+export function setMapPadding(map, padding = {}) {
+    if (!map || typeof map.setPadding !== 'function') return false;
+    map.setPadding({
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        ...padding
+    });
+    return true;
+}
