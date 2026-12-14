@@ -14,6 +14,17 @@ import {
 } from 'react-accessible-accordion';
 
 mapboxgl.accessToken = MAP_CONSTANTS.MAPBOX_TOKEN;
+
+// Layers come from two Mapbox accounts (omcoskun and ibrahimsaricicek). A public token
+// only reads tilesets of its own account, so requests for ibrahimsaricicek tilesets use
+// that account's public token when REACT_APP_MAPBOX_TOKEN_IBRAHIMSARICICEK is set.
+const IBRAHIM_TOKEN = process.env.REACT_APP_MAPBOX_TOKEN_IBRAHIMSARICICEK;
+function transformRequest(url) {
+    if (IBRAHIM_TOKEN && url.indexOf("ibrahimsaricicek.") !== -1) {
+        return { url: url.replace(/access_token=[^&]*/, "access_token=" + IBRAHIM_TOKEN) };
+    }
+    return { url };
+}
 let map;
 
 let layersAccordion = [
@@ -42,6 +53,7 @@ class Map extends React.Component {
         map = new mapboxgl.Map({
             container: this.mapContainer,
             style: 'mapbox://styles/mapbox/satellite-v9',
+            transformRequest: transformRequest,
             center: [32.854386, 39.930696],
             zoom: 12.4,
             pitch: 40, // pitch in degrees
