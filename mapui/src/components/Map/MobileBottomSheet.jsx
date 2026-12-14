@@ -3,7 +3,9 @@ import LayerPanel from './LayerPanel';
 import ActiveLayers from './ActiveLayers';
 import LayerStatus from './LayerStatus';
 import ViewModeSwitch from './ViewModeSwitch';
-import ShareButton from './ShareButton';
+import Icon from './Icon';
+import OpacitySlider from './OpacitySlider';
+import { LayerInfoTrigger } from './LayerInfo';
 import {
     COMPARE_ERROR_REASON,
     getLayerErrorReason,
@@ -75,7 +77,14 @@ class MobileBottomSheet extends React.Component {
 
     getViewportHeight = () => Math.max(0, Number(this.props.viewportHeight) || 0)
 
-    getHeights = () => sheetHeights(this.getViewportHeight(), this.headerHeight)
+    getHeights = () => sheetHeights({
+        viewportHeight: this.getViewportHeight(),
+        topInset: Math.max(0, Number(this.props.topInset) || 0),
+        safeBottom: Math.max(0, Number(this.props.safeBottom) || 0),
+        hasActiveLayer: this.props.hasActiveLayer !== undefined
+            ? Boolean(this.props.hasActiveLayer)
+            : Boolean(this.props.openLayers && this.props.openLayers.length > 0)
+    })
 
     getVisibleHeight = () => sheetVisibleHeight(this.props.sheetState, this.getHeights())
 
@@ -290,6 +299,10 @@ class MobileBottomSheet extends React.Component {
         this.setSheetState('half');
     }
 
+    handleOpenTimeline = () => {
+        if (this.props.onOpenTimeline) this.props.onOpenTimeline();
+    }
+
     handleCompare = () => {
         if (this.props.viewMode === 'swipe') {
             if (this.props.onExitComparison) this.props.onExitComparison();
@@ -305,6 +318,128 @@ class MobileBottomSheet extends React.Component {
         this.setSheetState('collapsed');
     }
 
+    renderCollapsedHeader(activeLayer, state, status, errorReason, controllable, value) {
+        const {
+            onDisableLayer,
+            onRetryLayer
+        } = this.props;
+        const compareActive = this.props.viewMode === 'swipe';
+        const compareDisabled = !compareActive && (!activeLayer || !controllable);
+        const compareDisabledReason = activeLayer && !controllable
+            ? COMPARE_ERROR_REASON
+            : (!activeLayer ? 'Önce bir katman açın' : null);
+        const compareTitle = compareActive
+            ? 'Karşılaştırmayı kapat'
+            : (compareDisabledReason || 'Tarihî görüntüyü günümüzle karşılaştır');
+        const error = activeLayer && status === LAYER_STATUS.ERROR;
+
+        return (
+            <header
+                className="mobileSheetHeader mobileSheetHeader-compact"
+                ref={el => this.header = el}
+                onPointerDown={this.handleHeaderPointerDown}
+                onPointerMove={this.handlePointerMove}
+                onPointerUp={this.handlePointerUp}
+                onPointerCancel={this.handlePointerCancel}>
+                <button
+                    type="button"
+                    className="mobileSheetGrabber"
+                    onClick={this.handleGrabberClick}
+                    onKeyDown={this.handleGrabberKeyDown}
+                    aria-label="Katman panelini aç"
+                    aria-expanded={state !== 'collapsed'}
+                    aria-controls="mobileSheetBody">
+                    <span className="mobileSheetGrabberBar" aria-hidden="true" />
+                </button>
+
+                {!activeLayer ? (
+                    <div className="mobileSheetActions mobileSheetCollapsedIdleActions">
+                        <button
+                            type="button"
+                            className="mobileSheetAction mobileSheetAction-layers appButton appButton-secondary"
+                            onClick={this.handleOpenPanel}
+                            aria-expanded={state !== 'collapsed'}>
+                            <Icon name="layers" />
+                            <span>Katmanlar</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="mobileSheetAction mobileSheetAction-years appButton appButton-secondary"
+                            onClick={this.handleOpenTimeline}>
+                            <Icon name="timeline" />
+                            <span>Yıllar</span>
+                        </button>
+                    </div>
+                ) : (
+                    <React.Fragment>
+                        <div className="mobileSheetSummary">
+                            <span className="mobileSheetLayerName">{activeLayer.displayName}</span>
+                            <div className="mobileSheetSummaryActions">
+                                {this.props.onInfoLayer && (
+                                    <LayerInfoTrigger
+                                        layer={activeLayer}
+                                        onOpen={this.props.onInfoLayer}
+                                        className="mobileSheetInfo" />
+                                )}
+                                <button
+                                    type="button"
+                                    className="mobileSheetClose appButton appButton-icon"
+                                    onClick={() => onDisableLayer(activeLayer.id)}
+                                    aria-label={`${activeLayer.displayName} katmanını kapat`}>
+                                    <Icon name="close" />
+                                </button>
+                            </div>
+                        </div>
+
+                        {error ? (
+                            <LayerStatus
+                                layer={activeLayer}
+                                status={status}
+                                errorReason={errorReason}
+                                onRetry={layerToRetry => onRetryLayer(layerToRetry.id)} />
+                        ) : controllable && (
+                            <OpacitySlider
+                                className="mobileSheetOpacity"
+                                layer={activeLayer}
+                                value={value}
+                                onChange={this.props.onOpacityChange} />
+                        )}
+
+                        <div className="mobileSheetActions mobileSheetCollapsedActions">
+                            <button
+                                type="button"
+                                className="mobileSheetAction mobileSheetAction-layers appButton appButton-secondary"
+                                onClick={this.handleOpenPanel}
+                                aria-expanded={state !== 'collapsed'}>
+                                Katmanlar
+                            </button>
+                            <button
+                                type="button"
+                                className={`mobileSheetAction mobileSheetAction-compare appButton appButton-secondary${compareActive ? ' isActive' : ''}`}
+                                onClick={this.handleCompare}
+                                disabled={compareDisabled}
+                                aria-label={compareActive ? 'Karşılaştırmayı kapat' : compareTitle}
+                                title={compareTitle}
+                                ref={el => {
+                                    if (!el) return;
+                                    if (activeLayer && !controllable) el.setAttribute('aria-description', COMPARE_ERROR_REASON);
+                                    else el.removeAttribute('aria-description');
+                                }}>
+                                {compareActive ? 'Bitir' : 'Karşılaştır'}
+                            </button>
+                            <button
+                                type="button"
+                                className="mobileSheetAction mobileSheetAction-years appButton appButton-secondary"
+                                onClick={this.handleOpenTimeline}>
+                                Yıllar
+                            </button>
+                        </div>
+                    </React.Fragment>
+                )}
+            </header>
+        );
+    }
+
     renderHeader(activeLayer) {
         const {
             layerStatuses,
@@ -318,6 +453,11 @@ class MobileBottomSheet extends React.Component {
         const errorReason = activeLayer ? getLayerErrorReason(layerStatuses, activeLayer.id) : null;
         const controllable = Boolean(activeLayer) && canControlLayer(status);
         const value = activeLayer && opacity[activeLayer.id] !== undefined ? opacity[activeLayer.id] : 100;
+
+        if (state === 'collapsed') {
+            return this.renderCollapsedHeader(activeLayer, state, status, errorReason, controllable, value);
+        }
+
         const compareActive = this.props.viewMode === 'swipe';
         const compareDisabled = !compareActive && (!activeLayer || !controllable);
         const compareDisabledReason = activeLayer && !controllable
@@ -341,7 +481,7 @@ class MobileBottomSheet extends React.Component {
                     className="mobileSheetGrabber"
                     onClick={this.handleGrabberClick}
                     onKeyDown={this.handleGrabberKeyDown}
-                    aria-label="Katman panelini aç veya kapat"
+                    aria-label="Katman panelini kapat"
                     aria-expanded={state !== 'collapsed'}
                     aria-controls="mobileSheetBody">
                     <span className="mobileSheetGrabberBar" aria-hidden="true" />
@@ -351,26 +491,31 @@ class MobileBottomSheet extends React.Component {
                     {activeLayer ? (
                         <span className="mobileSheetLayerName">{activeLayer.displayName}</span>
                     ) : (
-                        <p className="mobileSheetHint">
-                            Açık katman yok. Bir yıl seçmek için “Katmanlar”a dokunun.
-                        </p>
+                        <span className="mobileSheetLayerName">Katmanlar</span>
                     )}
                     <div className="mobileSheetSummaryActions">
-                        {state !== 'collapsed' && (
-                            <ShareButton
-                                compact
-                                getShareUrl={this.props.getShareUrl}
-                                showToast={this.props.showToast} />
+                        {activeLayer && this.props.onInfoLayer && (
+                            <LayerInfoTrigger
+                                layer={activeLayer}
+                                onOpen={this.props.onInfoLayer}
+                                className="mobileSheetInfo" />
                         )}
                         {activeLayer && (
                             <button
                                 type="button"
-                                className="mobileSheetClose"
+                                className="mobileSheetClose appButton appButton-icon"
                                 onClick={() => onDisableLayer(activeLayer.id)}
                                 aria-label={`${activeLayer.displayName} katmanını kapat`}>
-                                ×
+                                <Icon name="close" />
                             </button>
                         )}
+                        <button
+                            type="button"
+                            className="mobileSheetClose appButton appButton-icon"
+                            onClick={() => this.setSheetState('collapsed')}
+                            aria-label="Katman panelini kapat">
+                            <Icon name="close" />
+                        </button>
                     </div>
                 </div>
 
@@ -383,26 +528,19 @@ class MobileBottomSheet extends React.Component {
                 )}
 
                 {controllable && (
-                    <div className="mobileSheetOpacity">
-                        <input
-                            className="slider"
-                            type="range"
-                            min="0" max="100" step="1"
-                            value={value}
-                            onChange={event => this.props.onOpacityChange(activeLayer.id, Number(event.target.value))}
-                            aria-label={`${activeLayer.displayName} opaklığı`} />
-                        <span className="opacityValue">%{value}</span>
-                    </div>
+                    <OpacitySlider
+                        className="mobileSheetOpacity"
+                        layer={activeLayer}
+                        value={value}
+                        onChange={this.props.onOpacityChange} />
                 )}
 
                 <div className="mobileSheetActions">
                     <button
                         type="button"
-                        className={`mobileSheetAction mobileSheetAction-primary${compareActive ? ' isActive' : ''}`}
+                        className={`mobileSheetAction appButton ${compareActive ? 'appButton-secondary isActive' : 'appButton-primary'}`}
                         onClick={this.handleCompare}
                         disabled={compareDisabled}
-                        aria-disabled={compareDisabled ? 'true' : undefined}
-                        aria-pressed={compareActive}
                         title={compareTitle}
                         ref={el => {
                             if (!el) return;
@@ -413,7 +551,7 @@ class MobileBottomSheet extends React.Component {
                     </button>
                     <button
                         type="button"
-                        className="mobileSheetAction"
+                        className="mobileSheetAction appButton appButton-secondary"
                         onClick={this.handleOpenPanel}
                         aria-expanded={state !== 'collapsed'}>
                         Katmanlar
@@ -458,6 +596,7 @@ class MobileBottomSheet extends React.Component {
             onZoomLayer,
             onRetryLayer,
             onCompare,
+            onInfoLayer,
             onSetViewMode,
             viewMode,
             registerLayerToggle
@@ -505,7 +644,8 @@ class MobileBottomSheet extends React.Component {
                                     onOpacityChange={this.props.onOpacityChange}
                                     onZoomLayer={onZoomLayer}
                                     onRetryLayer={onRetryLayer}
-                                    onCompareLayer={onCompare} />
+                                    onCompareLayer={onCompare}
+                                    onInfoLayer={onInfoLayer} />
                             )}
                             <LayerPanel
                                 categories={categories}
@@ -523,6 +663,7 @@ class MobileBottomSheet extends React.Component {
                                 onOpacityChange={this.props.onOpacityChange}
                                 onRetryLayer={onRetryLayer}
                                 onCompareLayer={onCompare}
+                                onInfoLayer={onInfoLayer}
                                 registerLayerToggle={registerLayerToggle} />
                             {state === 'full' && this.renderAdvanced()}
                         </React.Fragment>

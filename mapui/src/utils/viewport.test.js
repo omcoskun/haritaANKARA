@@ -14,8 +14,6 @@ import {
     subscribeViewport
 } from './viewport';
 
-const HEIGHTS = sheetHeights(800, DEFAULT_HEADER_HEIGHT);
-
 function fakeWindow({ width = 390, height = 844, visual = null } = {}) {
     const listeners = {};
     const win = {
@@ -47,33 +45,36 @@ describe('viewport breakpoints', () => {
         expect(isMobileViewport(undefined)).toBe(true);
     });
 
-    test('portrait tablets below 1024 use the sheet, landscape tablets keep the panel', () => {
-        expect(isSheetViewport(320, 568)).toBe(true);
-        expect(isSheetViewport(768, 1024)).toBe(true);
-        expect(isSheetViewport(820, 1180)).toBe(true);
-        expect(isSheetViewport(1024, 768)).toBe(false);
-        expect(isSheetViewport(1024, 1024)).toBe(false);
-        expect(isSheetViewport(768, 600)).toBe(false);
-        expect(isSheetViewport(1440, 900)).toBe(false);
+    test('matches the complete breakpoint table from the specification', () => {
+        const sheet = [
+            [320, 568], [375, 667], [390, 844], [430, 932],
+            [667, 375], [768, 1024], [820, 1180], [900, 1200]
+        ];
+        const panel = [
+            [768, 600], [844, 390], [1024, 768], [1440, 900], [1920, 1080]
+        ];
+        sheet.forEach(([w, h]) => expect(isSheetViewport(w, h), `${w}x${h}`).toBe(true));
+        panel.forEach(([w, h]) => expect(isSheetViewport(w, h), `${w}x${h}`).toBe(false));
         expect(readViewport(fakeWindow({ width: 768, height: 1024 }))).toEqual({
-            width: 768, height: 1024, isMobile: true
+            width: 768, height: 1024, isMobile: true, offsetTop: 0, offsetLeft: 0
         });
         expect(readViewport(fakeWindow({ width: 1024, height: 768 }))).toEqual({
-            width: 1024, height: 768, isMobile: false
+            width: 1024, height: 768, isMobile: false, offsetTop: 0, offsetLeft: 0
         });
     });
 
-    test('reads the visual viewport when the browser has one', () => {
+    test('reads the visual viewport size and offset when the browser has one', () => {
         expect(readViewport(fakeWindow({ width: 390, height: 844 }))).toEqual({
-            width: 390, height: 844, isMobile: true
+            width: 390, height: 844, isMobile: true, offsetTop: 0, offsetLeft: 0
         });
-        // The address bar is showing: the visible height is smaller than innerHeight.
         expect(readViewport(fakeWindow({
             width: 390,
             height: 844,
-            visual: { width: 390, height: 740 }
-        }))).toEqual({ width: 390, height: 740, isMobile: true });
-        expect(readViewport(null)).toEqual({ width: 0, height: 0, isMobile: false });
+            visual: { width: 390, height: 740, offsetTop: 24, offsetLeft: 0 }
+        }))).toEqual({ width: 390, height: 740, isMobile: true, offsetTop: 24, offsetLeft: 0 });
+        expect(readViewport(null)).toEqual({
+            width: 0, height: 0, isMobile: false, offsetTop: 0, offsetLeft: 0
+        });
     });
 });
 
@@ -88,67 +89,110 @@ describe('subscribeViewport', () => {
 
         win.innerHeight = 900;
         win.emit('resize');
-        expect(seen).toEqual([{ width: 390, height: 900, isMobile: true }]);
+        expect(seen).toEqual([{ width: 390, height: 900, isMobile: true, offsetTop: 0, offsetLeft: 0 }]);
 
         // Rotation: both width and height change.
         win.innerWidth = 844;
         win.innerHeight = 390;
         win.emit('orientationchange');
-        expect(seen[1]).toEqual({ width: 844, height: 390, isMobile: false });
+        expect(seen[1]).toEqual({ width: 844, height: 390, isMobile: false, offsetTop: 0, offsetLeft: 0 });
 
         stop();
         expect(win.listenerCount()).toBe(0);
     });
 
-    test('follows visualViewport resizes when available', () => {
-        const visual = { width: 390, height: 740, listeners: {} };
+    test('follows visualViewport resizes and offsets', () => {
+        const visual = { width: 390, height: 740, offsetTop: 0, offsetLeft: 0, listeners: {} };
         visual.addEventListener = (type, handler) => {
             (visual.listeners[type] = visual.listeners[type] || []).push(handler);
         };
-        visual.removeEventListener = () => {};
+        visual.removeEventListener = (type, handler) => {
+            visual.listeners[type] = (visual.listeners[type] || []).filter(item => item !== handler);
+        };
         const win = fakeWindow({ width: 390, height: 844, visual });
         const seen = [];
-        subscribeViewport(win, viewport => seen.push(viewport));
+        const stop = subscribeViewport(win, viewport => seen.push(viewport));
 
         visual.height = 620;
         win.emit('resize');
-        expect(seen).toEqual([{ width: 390, height: 620, isMobile: true }]);
+        expect(seen).toEqual([{ width: 390, height: 620, isMobile: true, offsetTop: 0, offsetLeft: 0 }]);
+
+        visual.offsetTop = 40;
+        win.emit('scroll');
+        expect(seen[1]).toEqual({ width: 390, height: 620, isMobile: true, offsetTop: 40, offsetLeft: 0 });
+
+        stop();
+        expect((visual.listeners.resize || []).length).toBe(0);
+        expect((visual.listeners.scroll || []).length).toBe(0);
     });
 });
 
 describe('sheet geometry', () => {
-    test('collapses to the header and opens to 45% and 88% of the visible height', () => {
-        expect(HEIGHTS).toEqual({ collapsed: DEFAULT_HEADER_HEIGHT, half: 360, full: 704 });
-        expect(sheetVisibleHeight('collapsed', HEIGHTS)).toBe(DEFAULT_HEADER_HEIGHT);
-        expect(sheetVisibleHeight('half', HEIGHTS)).toBe(360);
-        expect(sheetVisibleHeight('full', HEIGHTS)).toBe(704);
-        // Unknown states fall back to the smallest sheet instead of covering the map.
+    test('matches the expected snap positions in the specification', () => {
+        const cases = [
+            { width: 320, height: 568, idle: 64, active: 152, half: 256, full: 436 },
+            { width: 375, height: 667, idle: 64, active: 152, half: 300, full: 534 },
+            { width: 390, height: 844, idle: 64, active: 152, half: 380, full: 675 },
+            { width: 430, height: 932, idle: 64, active: 152, half: 419, full: 746 },
+            { width: 768, height: 1024, idle: 64, active: 152, half: 460, full: 800 }
+        ];
+        cases.forEach(item => {
+            const idle = sheetHeights({ viewportHeight: item.height, hasActiveLayer: false });
+            expect(idle.collapsed, `${item.width} idle`).toBe(item.idle);
+            expect(idle.half, `${item.width} half`).toBe(item.half);
+            expect(idle.full, `${item.width} full`).toBe(item.full);
+            const active = sheetHeights({ viewportHeight: item.height, hasActiveLayer: true });
+            expect(active.collapsed, `${item.width} active`).toBe(item.active);
+            expect(active.half, `${item.width} active half`).toBe(item.half);
+            expect(active.full, `${item.width} active full`).toBe(item.full);
+        });
+        expect(DEFAULT_HEADER_HEIGHT).toBe(64);
+    });
+
+    test('includes device and preview insets in the sheet heights', () => {
+        const heights = sheetHeights({
+            viewportHeight: 844,
+            topInset: 87,
+            safeBottom: 34,
+            hasActiveLayer: true
+        });
+        expect(heights.usableHeight).toBe(723);
+        expect(heights.collapsed).toBe(186);
+        expect(heights.half).toBe(359);
+        expect(heights.full).toBe(612);
+        expect(heights.collapsed).toBe(152 + 34);
+        expect(sheetVisibleHeight('collapsed', heights)).toBe(186);
+        expect(sheetVisibleHeight('half', heights)).toBe(359);
+        expect(sheetVisibleHeight('full', heights)).toBe(612);
         expect(normalizeSheetState('weird')).toBe('collapsed');
-        expect(sheetVisibleHeight('weird', HEIGHTS)).toBe(DEFAULT_HEADER_HEIGHT);
+        expect(sheetVisibleHeight('weird', heights)).toBe(186);
     });
 
-    test('keeps half and full above the header on a short landscape screen', () => {
-        const heights = sheetHeights(390, 172);
-        expect(heights.collapsed).toBe(172);
-        expect(heights.half).toBe(176);
-        // Short screens keep a top strip for the search bar and credits: 390 - 110 = 280.
-        expect(heights.full).toBe(280);
+    test('uses the compact active header on very short usable heights', () => {
+        const heights = sheetHeights({
+            viewportHeight: 320,
+            topInset: 0,
+            safeBottom: 0,
+            hasActiveLayer: true
+        });
+        expect(heights.usableHeight).toBeLessThan(360);
+        expect(heights.collapsed).toBe(64);
     });
 
-    test('short phones keep room at the top in the full sheet state', () => {
-        const heights = sheetHeights(568, 131);
-        expect(heights.full).toBe(458);
-        expect(568 - heights.full).toBe(110);
-        // Tall screens keep the 88% full sheet.
-        expect(sheetHeights(800, DEFAULT_HEADER_HEIGHT).full).toBe(704);
+    test('drops the intermediate half stop when three stops do not fit', () => {
+        const heights = sheetHeights({ viewportHeight: 200, hasActiveLayer: false });
+        expect(heights.hasHalf).toBe(false);
+        expect(heights.half).toBe(heights.collapsed);
+        expect(heights.full).toBeGreaterThan(heights.collapsed);
+        // Unknown/short states still resolve safely.
+        expect(sheetVisibleHeight('half', heights)).toBe(heights.collapsed);
     });
 
     test('never returns a negative height without a viewport', () => {
-        // Without a measured viewport the sheet only ever shows its header.
-        expect(sheetHeights(0, 0)).toEqual({
-            collapsed: DEFAULT_HEADER_HEIGHT,
-            half: DEFAULT_HEADER_HEIGHT,
-            full: DEFAULT_HEADER_HEIGHT
+        expect(sheetHeights({ viewportHeight: 0 })).toMatchObject({
+            collapsed: 0,
+            half: 0,
+            full: 0
         });
         expect(sheetVisibleHeight('half', null)).toBe(0);
     });
@@ -163,32 +207,35 @@ describe('sheet geometry', () => {
 });
 
 describe('sheet snapping', () => {
+    const HEIGHTS = sheetHeights({ viewportHeight: 844, hasActiveLayer: false });
+    // collapsed 64, half 380, full 675
+
     test('stays put when the finger did not move', () => {
         expect(resolveSheetSnap({ state: 'collapsed', heights: HEIGHTS })).toBe('collapsed');
         expect(resolveSheetSnap({ state: 'full', deltaY: 0, velocityY: 0, heights: HEIGHTS })).toBe('full');
     });
 
-    test('snaps by where the finger let go', () => {
-        // Up 300px from the header lands near half (360).
+    test('snaps by where the finger let go, keeping the current snap on ties', () => {
+        // Up 300px from the header lands near half.
         expect(resolveSheetSnap({ state: 'collapsed', deltaY: -300, heights: HEIGHTS })).toBe('half');
         // Up almost the whole screen lands on full.
-        expect(resolveSheetSnap({ state: 'collapsed', deltaY: -620, heights: HEIGHTS })).toBe('full');
+        expect(resolveSheetSnap({ state: 'collapsed', deltaY: -600, heights: HEIGHTS })).toBe('full');
         // Down 200px from half is closer to collapsed than to half.
         expect(resolveSheetSnap({ state: 'half', deltaY: 200, heights: HEIGHTS })).toBe('collapsed');
-        // A small move from full keeps it open.
-        expect(resolveSheetSnap({ state: 'full', deltaY: 100, heights: HEIGHTS })).toBe('full');
-        expect(resolveSheetSnap({ state: 'half', deltaY: -40, heights: HEIGHTS })).toBe('half');
+        // Exact tie between collapsed (64) and half (380): the current snap is retained.
+        const tieDelta = (64 + 380) / 2 - 64;
+        expect(resolveSheetSnap({ state: 'collapsed', deltaY: -tieDelta, heights: HEIGHTS })).toBe('collapsed');
     });
 
-    test('a flick closes or opens at least one state even after a short move', () => {
-        // Flick downwards (positive velocity): half closes.
+    test('a flick advances at least one snap and fast flings can skip the middle', () => {
         expect(resolveSheetSnap({ state: 'half', deltaY: 10, velocityY: 0.8, heights: HEIGHTS })).toBe('collapsed');
-        expect(resolveSheetSnap({ state: 'full', deltaY: 10, velocityY: 1.2, heights: HEIGHTS })).toBe('half');
-        // Flick upwards (negative velocity): collapsed opens.
+        expect(resolveSheetSnap({ state: 'full', deltaY: 10, velocityY: 0.8, heights: HEIGHTS })).toBe('half');
         expect(resolveSheetSnap({ state: 'collapsed', deltaY: -10, velocityY: -0.8, heights: HEIGHTS })).toBe('half');
         expect(resolveSheetSnap({ state: 'half', deltaY: -10, velocityY: -0.8, heights: HEIGHTS })).toBe('full');
         // Below the threshold the position alone decides.
         expect(resolveSheetSnap({ state: 'collapsed', deltaY: 0, velocityY: 0.1, heights: HEIGHTS })).toBe('collapsed');
+        // A fast fling from collapsed can skip half once its projection passes the midpoint to full.
+        expect(resolveSheetSnap({ state: 'collapsed', deltaY: -10, velocityY: -3, heights: HEIGHTS })).toBe('full');
     });
 
     test('cannot be dragged past the ends', () => {

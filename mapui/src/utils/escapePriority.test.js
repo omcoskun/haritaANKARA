@@ -6,8 +6,11 @@ describe('resolveEscapeAction', () => {
         expect(resolveEscapeAction({
             dialogOpen: true,
             controlsMenuOpen: true,
+            labelsSettingsOpen: true,
             searchListboxOpen: true,
             welcomeVisible: true,
+            timelineChooserOpen: true,
+            timelineOpen: true,
             viewMode: 'swipe',
             compareHandleFocused: true,
             isMobile: true,
@@ -19,8 +22,11 @@ describe('resolveEscapeAction', () => {
     test('follows the agreed priority order', () => {
         const base = {
             controlsMenuOpen: true,
+            labelsSettingsOpen: true,
             searchListboxOpen: true,
             welcomeVisible: true,
+            timelineChooserOpen: true,
+            timelineOpen: true,
             viewMode: 'swipe',
             compareHandleFocused: true,
             isMobile: true,
@@ -28,29 +34,59 @@ describe('resolveEscapeAction', () => {
             panelOpen: true
         };
         expect(resolveEscapeAction(base)).toBe('closeControlsMenu');
-        expect(resolveEscapeAction({ ...base, controlsMenuOpen: false })).toBe('closeSearch');
+        expect(resolveEscapeAction({ ...base, controlsMenuOpen: false })).toBe('closeLabelsSettings');
         expect(resolveEscapeAction({
             ...base,
             controlsMenuOpen: false,
+            labelsSettingsOpen: false
+        })).toBe('closeSearch');
+        expect(resolveEscapeAction({
+            ...base,
+            controlsMenuOpen: false,
+            labelsSettingsOpen: false,
             searchListboxOpen: false
         })).toBe('closeWelcome');
         expect(resolveEscapeAction({
             ...base,
             controlsMenuOpen: false,
+            labelsSettingsOpen: false,
             searchListboxOpen: false,
             welcomeVisible: false
+        })).toBe('closeTimelineChooser');
+        expect(resolveEscapeAction({
+            ...base,
+            controlsMenuOpen: false,
+            labelsSettingsOpen: false,
+            searchListboxOpen: false,
+            welcomeVisible: false,
+            timelineChooserOpen: false
+        })).toBe('closeTimeline');
+        expect(resolveEscapeAction({
+            ...base,
+            controlsMenuOpen: false,
+            labelsSettingsOpen: false,
+            searchListboxOpen: false,
+            welcomeVisible: false,
+            timelineChooserOpen: false,
+            timelineOpen: false
         })).toBe('exitComparison');
         expect(resolveEscapeAction({
             ...base,
             controlsMenuOpen: false,
+            labelsSettingsOpen: false,
             searchListboxOpen: false,
             welcomeVisible: false,
+            timelineChooserOpen: false,
+            timelineOpen: false,
             compareHandleFocused: false
         })).toBe('collapseSheet');
         expect(resolveEscapeAction({
             controlsMenuOpen: false,
+            labelsSettingsOpen: false,
             searchListboxOpen: false,
             welcomeVisible: false,
+            timelineChooserOpen: false,
+            timelineOpen: false,
             viewMode: 'normal',
             isMobile: false,
             panelOpen: true
