@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { GEOREFERENCE_NOTE, getLayerInfoRows } from './LayerInfo';
+import { GEOREFERENCE_NOTE, GEOREFERENCE_SUMMARY, getLayerInfoRows } from './LayerInfo';
 
 describe('layer info metadata rows', () => {
     test('renders only catalog fields that exist and omits empty metadata', () => {
@@ -39,6 +39,9 @@ describe('layer info metadata rows', () => {
     test('always provides the generic georeferencing note', () => {
         expect(GEOREFERENCE_NOTE).toBe(
             'Tarihî haritalar elle koordinatlandırıldığı için günümüz haritasıyla birkaç metre ile onlarca metre arasında kayma olabilir.'
+        );
+        expect(GEOREFERENCE_SUMMARY).toBe(
+            'Eski haritalar elle hizalandığı için günümüzle aralarında birkaç metre veya daha fazla fark olabilir.'
         );
     });
 });
