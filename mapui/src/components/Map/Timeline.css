@@ -339,6 +339,7 @@
 
 /* Year rail and viewport (spec 8.8-8.10). */
 .mapApp .timelineYearViewport {
+    --timeline-edge-fade: clamp(32px, 10vw, 40px);
     position: relative;
     flex: 1 1 auto;
     min-width: 0;
@@ -346,13 +347,15 @@
     overflow: hidden;
 }
 
+/* Edge fades (spec 8.9): wide enough to hide clipped chip fragments, and fully opaque at
+   the edge so partial labels never peek out from under the fade. */
 .mapApp .timelineYearViewport::before,
 .mapApp .timelineYearViewport::after {
     position: absolute;
     top: 0;
     bottom: 0;
     z-index: 1;
-    width: 18px;
+    width: var(--timeline-edge-fade);
     content: "";
     opacity: 0;
     pointer-events: none;
@@ -362,8 +365,12 @@
     left: 0;
     background: linear-gradient(
         to right,
-        #1d1f21,
-        rgba(29, 31, 33, 0)
+        #1d1f21 0%,
+        #1d1f21 26%,
+        rgba(29, 31, 33, 0.92) 37%,
+        rgba(29, 31, 33, 0.45) 48%,
+        rgba(29, 31, 33, 0.18) 58%,
+        rgba(29, 31, 33, 0) 78%
     );
 }
 
@@ -371,8 +378,12 @@
     right: 0;
     background: linear-gradient(
         to left,
-        #1d1f21,
-        rgba(29, 31, 33, 0)
+        #1d1f21 0%,
+        #1d1f21 26%,
+        rgba(29, 31, 33, 0.92) 37%,
+        rgba(29, 31, 33, 0.45) 48%,
+        rgba(29, 31, 33, 0.18) 58%,
+        rgba(29, 31, 33, 0) 78%
     );
 }
 
