@@ -22,7 +22,16 @@ import {
     streetLabelLayerSpec,
     streetSourceSpec
 } from './labelsService';
-import { PLACES } from './searchService';
+
+// Small sample in the shape of the lazily loaded core gazetteer (ilçe / mahalle / semt / yer).
+const SAMPLE_PLACES = [
+    { name: 'Çankaya', kind: 'ilçe', center: [32.8555, 39.88533] },
+    { name: 'Kızılay', kind: 'mahalle', center: [32.8512, 39.923] },
+    { name: 'Ulus', kind: 'semt', center: [32.85436, 39.94193] },
+    { name: 'Bağlıca', kind: 'mahalle', center: [32.64804, 39.89407] },
+    { name: 'Ankara Kalesi', kind: 'yer', center: [32.86543, 39.94149] },
+    { name: 'Ankara', kind: 'şehir', center: [32.85405, 39.92078] }
+];
 
 function createFakeMap() {
     const sources = new Map();
@@ -71,6 +80,8 @@ describe('label data', () => {
         expect(minZoomForKind('ilçe')).toBe(10);
         expect(minZoomForKind('semt')).toBe(12.5);
         expect(minZoomForKind('mahalle')).toBe(12.5);
+        expect(minZoomForKind('köy')).toBe(12.5);
+        expect(minZoomForKind('yer')).toBe(14);
         expect(minZoomForKind('yapı')).toBe(14);
         expect(minZoomForKind('alan')).toBe(14);
         expect(minZoomForKind('dere')).toBe(14);
@@ -80,7 +91,11 @@ describe('label data', () => {
         expect(groupForKind('ilçe')).toBe('ilce');
         expect(groupForKind('semt')).toBe('semt');
         expect(groupForKind('mahalle')).toBe('semt');
+        expect(groupForKind('köy')).toBe('semt');
         expect(groupForKind('yapı')).toBe('yapi');
+        expect(groupForKind('yer')).toBe('yapi');
+        expect(groupForKind('şehir')).toBeNull();
+        expect(groupForKind('cadde')).toBeNull();
         expect(LABEL_GROUPS.map(group => group.id)).toEqual(['ilce', 'semt', 'street', 'yapi']);
         expect(LABEL_GROUPS.map(group => group.label)).toEqual([
             'İlçe isimleri',
@@ -94,24 +109,25 @@ describe('label data', () => {
         expect(LABELS_NOTICE).toBe('Güncel yer isimleri');
     });
 
-    test('builds GeoJSON points from the places file', () => {
-        const collection = createPlacesGeoJSON(PLACES, DEFAULT_LABEL_TOGGLES);
+    test('builds GeoJSON points from the core gazetteer places', () => {
+        const collection = createPlacesGeoJSON(SAMPLE_PLACES, DEFAULT_LABEL_TOGGLES);
         expect(collection.type).toBe('FeatureCollection');
-        expect(collection.features).toHaveLength(PLACES.length);
+        expect(collection.features).toHaveLength(SAMPLE_PLACES.length - 1); // şehir skipped
         const kizilay = collection.features.find(feature => feature.properties.name === 'Kızılay');
-        expect(kizilay.geometry).toEqual({ type: 'Point', coordinates: [32.85172, 39.92155] });
-        expect(kizilay.properties).toMatchObject({ kind: 'semt', group: 'semt', minzoom: 12.5 });
+        expect(kizilay.geometry).toEqual({ type: 'Point', coordinates: [32.8512, 39.923] });
+        expect(kizilay.properties).toMatchObject({ kind: 'mahalle', group: 'semt', minzoom: 12.5 });
         const district = collection.features.find(feature => feature.properties.name === 'Çankaya');
         expect(district.properties).toMatchObject({ kind: 'ilçe', group: 'ilce', minzoom: 10 });
-        const anitkabir = collection.features.find(feature => feature.properties.name === 'Anıtkabir');
-        expect(anitkabir.properties).toMatchObject({ kind: 'yapı', group: 'yapi', minzoom: 14 });
+        const anitkabir = collection.features.find(feature => feature.properties.name === 'Ankara Kalesi');
+        expect(anitkabir.properties).toMatchObject({ kind: 'yer', group: 'yapi', minzoom: 14 });
+        expect(collection.features.some(feature => feature.properties.name === 'Ankara')).toBe(false);
     });
 
     test('respects the sub-toggles', () => {
-        const noDistricts = createPlacesGeoJSON(PLACES, { ...DEFAULT_LABEL_TOGGLES, ilce: false });
+        const noDistricts = createPlacesGeoJSON(SAMPLE_PLACES, { ...DEFAULT_LABEL_TOGGLES, ilce: false });
         expect(noDistricts.features.some(feature => feature.properties.group === 'ilce')).toBe(false);
-        expect(noDistricts.features.length).toBeLessThan(PLACES.length);
-        const noLocal = createPlacesGeoJSON(PLACES, { ilce: false, semt: false, yapi: false, street: true });
+        expect(noDistricts.features.length).toBeLessThan(createPlacesGeoJSON(SAMPLE_PLACES, DEFAULT_LABEL_TOGGLES).features.length);
+        const noLocal = createPlacesGeoJSON(SAMPLE_PLACES, { ilce: false, semt: false, yapi: false, street: true });
         expect(noLocal.features).toEqual([]);
         expect(isGroupEnabled({ street: false }, 'street')).toBe(false);
         expect(isGroupEnabled(undefined, 'street')).toBe(true);
@@ -160,9 +176,9 @@ describe('map wiring helpers', () => {
         const map = createFakeMap();
         map.addLayer({ id: 'historical', type: 'raster' });
 
-        ensureLabels(map, { places: PLACES });
+        ensureLabels(map, { places: SAMPLE_PLACES });
         expect(map.getGlyphs()).toBe(OPENFREEMAP_GLYPHS_URL);
-        expect(map.getSource(PLACES_SOURCE_ID).data.features).toHaveLength(PLACES.length);
+        expect(map.getSource(PLACES_SOURCE_ID).data.features).toHaveLength(SAMPLE_PLACES.length - 1);
         expect(map.getSource(OPENFREEMAP_SOURCE_ID).url).toBe(OPENFREEMAP_TILEJSON_URL);
         expect(labelLayerIds().every(id => map.getLayer(id))).toBe(true);
         expect(map.getLayer(STREET_LAYER_ID)).toBeDefined();
@@ -177,7 +193,7 @@ describe('map wiring helpers', () => {
         ]);
 
         // Turning one group off removes its layer and updates the data.
-        ensureLabels(map, { places: PLACES, toggles: { ...DEFAULT_LABEL_TOGGLES, ilce: false } });
+        ensureLabels(map, { places: SAMPLE_PLACES, toggles: { ...DEFAULT_LABEL_TOGGLES, ilce: false } });
         expect(map.getLayer('haritaankara-labels-ilce')).toBeUndefined();
         const data = map.getSource(PLACES_SOURCE_ID).data;
         expect(data.features.some(feature => feature.properties.group === 'ilce')).toBe(false);
@@ -190,7 +206,7 @@ describe('map wiring helpers', () => {
 
     test('disabling streets adds only local labels and no vector source', () => {
         const map = createFakeMap();
-        ensureLabels(map, { places: PLACES, toggles: { ...DEFAULT_LABEL_TOGGLES, street: false } });
+        ensureLabels(map, { places: SAMPLE_PLACES, toggles: { ...DEFAULT_LABEL_TOGGLES, street: false } });
         expect(map.getLayer(STREET_LAYER_ID)).toBeUndefined();
         expect(map.getSource(OPENFREEMAP_SOURCE_ID)).toBeUndefined();
         expect(map.getLayer('haritaankara-labels-ilce')).toBeDefined();
@@ -201,7 +217,7 @@ describe('map wiring helpers', () => {
     test('a blocked OpenFreeMap request leaves local labels intact', () => {
         const map = createFakeMap();
         map.setFailSource(OPENFREEMAP_SOURCE_ID);
-        expect(() => ensureLabels(map, { places: PLACES })).not.toThrow();
+        expect(() => ensureLabels(map, { places: SAMPLE_PLACES })).not.toThrow();
         expect(map.getSource(OPENFREEMAP_SOURCE_ID)).toBeUndefined();
         expect(map.getLayer(STREET_LAYER_ID)).toBeUndefined();
         expect(map.getLayer('haritaankara-labels-ilce')).toBeDefined();
