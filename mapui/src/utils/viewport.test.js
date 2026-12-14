@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
     DEFAULT_HEADER_HEIGHT,
     isMobileViewport,
+    isSheetViewport,
     MOBILE_BREAKPOINT,
     nextSheetState,
     normalizeSheetState,
@@ -44,6 +45,22 @@ describe('viewport breakpoints', () => {
         expect(isMobileViewport(768)).toBe(false);
         expect(isMobileViewport(1024)).toBe(false);
         expect(isMobileViewport(undefined)).toBe(true);
+    });
+
+    test('portrait tablets below 1024 use the sheet, landscape tablets keep the panel', () => {
+        expect(isSheetViewport(320, 568)).toBe(true);
+        expect(isSheetViewport(768, 1024)).toBe(true);
+        expect(isSheetViewport(820, 1180)).toBe(true);
+        expect(isSheetViewport(1024, 768)).toBe(false);
+        expect(isSheetViewport(1024, 1024)).toBe(false);
+        expect(isSheetViewport(768, 600)).toBe(false);
+        expect(isSheetViewport(1440, 900)).toBe(false);
+        expect(readViewport(fakeWindow({ width: 768, height: 1024 }))).toEqual({
+            width: 768, height: 1024, isMobile: true
+        });
+        expect(readViewport(fakeWindow({ width: 1024, height: 768 }))).toEqual({
+            width: 1024, height: 768, isMobile: false
+        });
     });
 
     test('reads the visual viewport when the browser has one', () => {
@@ -114,7 +131,16 @@ describe('sheet geometry', () => {
         const heights = sheetHeights(390, 172);
         expect(heights.collapsed).toBe(172);
         expect(heights.half).toBe(176);
-        expect(heights.full).toBe(343);
+        // Short screens keep a top strip for the search bar and credits: 390 - 110 = 280.
+        expect(heights.full).toBe(280);
+    });
+
+    test('short phones keep room at the top in the full sheet state', () => {
+        const heights = sheetHeights(568, 131);
+        expect(heights.full).toBe(458);
+        expect(568 - heights.full).toBe(110);
+        // Tall screens keep the 88% full sheet.
+        expect(sheetHeights(800, DEFAULT_HEADER_HEIGHT).full).toBe(704);
     });
 
     test('never returns a negative height without a viewport', () => {

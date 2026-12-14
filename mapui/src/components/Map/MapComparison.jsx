@@ -417,12 +417,7 @@ class MapComparison extends React.Component {
                 {active && (
                     <React.Fragment>
                         {label && visible.left && (
-                            <span
-                                className="compareLabel compareLabelHistory"
-                                style={{
-                                    left: `${position / 2}%`,
-                                    maxWidth: `calc(${position}% - 20px)`
-                                }}>
+                            <span className="compareLabel compareLabelHistory">
                                 <span className="compareLabelText" title={label}>{label}</span>
                                 {failed && <span className="compareLabelNote">Yüklenemedi</span>}
                                 {failed && (
@@ -443,12 +438,7 @@ class MapComparison extends React.Component {
                             </span>
                         )}
                         {visible.right && (
-                            <span
-                                className="compareLabel compareLabelToday"
-                                style={{
-                                    left: `${position + (100 - position) / 2}%`,
-                                    maxWidth: `calc(${100 - position}% - 20px)`
-                                }}>
+                            <span className="compareLabel compareLabelToday">
                                 {/* rightLayerId === null is today's imagery. A second historical
                                     layer on the right would be drawn as another clipped copy of
                                     the overlay map; see the note in comparisonService. */}

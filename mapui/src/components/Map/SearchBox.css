@@ -1,44 +1,29 @@
 .searchBox {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    z-index: var(--z-floating-ui, 25);
-    width: min(320px, calc(100% - 96px));
-    color: #f4f4f5;
-    font-size: 13px;
-}
-
-/* The desktop layer panel lives in the top-left corner as well. */
-@media (min-width: 768px) {
-    .searchBox.hasSidePanel {
-        left: 314px;
-        width: min(320px, calc(100% - 314px - 80px));
-    }
-
-    /* Only the "Katmanlar" button is there when the panel is closed. */
-    .searchBox.noSidePanel {
-        left: 144px;
-        width: min(320px, calc(100% - 144px - 80px));
-    }
+    position: relative;
+    width: 100%;
+    color: var(--text-primary);
+    font-size: var(--font-base);
 }
 
 .searchInputRow {
+    position: relative;
+    z-index: var(--z-floating);
     display: flex;
     align-items: center;
-    gap: 8px;
-    height: 44px;
-    padding: 0 6px 0 12px;
-    background: rgba(24, 24, 27, 0.86);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 10px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    gap: var(--space-3);
+    height: var(--layout-top-row-height, 44px);
+    padding: 0 var(--space-2) 0 var(--space-5);
+    background: var(--surface-1);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-chip);
 }
 
 .searchIcon {
     flex: none;
-    color: #a1a1aa;
+    color: var(--text-muted);
 }
 
 .searchInput {
@@ -46,57 +31,59 @@
     min-width: 0;
     height: 100%;
     padding: 0;
-    color: #f4f4f5;
+    color: var(--text-primary);
     font: inherit;
-    font-size: 14px;
+    font-size: var(--font-lg);
     background: transparent;
     border: 0;
     outline: none;
 }
 
 .searchInput::placeholder {
-    color: #a1a1aa;
+    color: var(--text-muted);
 }
 
 .searchClear {
     flex: none;
-    width: 32px;
-    height: 32px;
+    width: var(--control-size-fine);
+    height: var(--control-size-fine);
     padding: 0;
-    color: #d4d4d8;
+    color: var(--text-secondary);
     font-size: 20px;
     line-height: 1;
     background: transparent;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
 }
 
 .searchClear:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-strong);
+    background: var(--surface-subtle-hover);
 }
 
 .searchInputRow:focus-within {
-    border-color: #60a5fa;
-    box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.35), 0 4px 14px rgba(0, 0, 0, 0.3);
+    border-color: var(--focus-ring-color);
+    box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.35), var(--shadow-chip);
 }
 
 .searchDropdown,
 .searchResultPanel {
-    margin-top: 6px;
-    background: rgba(24, 24, 27, 0.92);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    position: relative;
+    z-index: var(--z-popover);
+    margin-top: var(--space-2);
+    background: var(--surface-2);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-panel);
 }
 
 .searchList {
     max-height: min(300px, 50vh);
     margin: 0;
-    padding: 4px;
+    padding: var(--space-1);
     overflow-y: auto;
     list-style: none;
 }
@@ -105,10 +92,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: var(--space-4);
     min-height: 40px;
-    padding: 6px 10px;
-    border-radius: 7px;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-xs);
     cursor: pointer;
 }
 
@@ -118,47 +105,47 @@
 }
 
 .searchOptionName {
-    color: #f4f4f5;
+    color: var(--text-primary);
     font-weight: 600;
     overflow-wrap: anywhere;
 }
 
 .searchOptionKind {
     flex: none;
-    color: #a1a1aa;
-    font-size: 11px;
+    color: var(--text-muted);
+    font-size: var(--font-sm);
 }
 
 .searchEmpty {
-    padding: 10px 12px;
-    color: #a1a1aa;
-    font-size: 12px;
+    padding: var(--space-4) var(--space-5);
+    color: var(--text-muted);
+    font-size: var(--font-md);
 }
 
 .searchResultPanel {
-    padding: 10px 12px 12px;
+    padding: var(--space-4) var(--space-5) var(--space-5);
 }
 
 .searchResultHeader {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--space-3);
 }
 
 .searchResultName {
-    color: #fff;
-    font-size: 15px;
+    color: var(--text-strong);
+    font-size: var(--font-xl);
     font-weight: 600;
 }
 
 .searchResultKind {
-    margin-left: 8px;
-    padding: 1px 6px;
+    margin-left: var(--space-3);
+    padding: 1px var(--space-2);
     color: #cbd5e1;
-    font-size: 11px;
-    background: rgba(255, 255, 255, 0.08);
-    border-radius: 999px;
+    font-size: var(--font-sm);
+    background: var(--surface-raised);
+    border-radius: var(--radius-pill);
 }
 
 .searchResultClear {
@@ -167,24 +154,24 @@
     height: 30px;
     margin: -4px -4px 0 0;
     padding: 0;
-    color: #d4d4d8;
+    color: var(--text-secondary);
     font-size: 20px;
     line-height: 1;
     background: transparent;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
 }
 
 .searchResultClear:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-strong);
+    background: var(--surface-subtle-hover);
 }
 
 .searchResultTitle {
-    margin: 6px 0 8px;
-    color: #a1a1aa;
-    font-size: 11px;
+    margin: var(--space-2) 0 var(--space-3);
+    color: var(--text-muted);
+    font-size: var(--font-sm);
     font-weight: 600;
     letter-spacing: 0.02em;
 }
@@ -192,34 +179,34 @@
 .searchChips {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--space-2);
 }
 
 .searchChip {
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
     min-height: 36px;
-    padding: 0 10px;
-    color: #e4e4e7;
+    padding: 0 var(--space-4);
+    color: var(--text-secondary);
     font: inherit;
-    font-size: 12px;
+    font-size: var(--font-md);
     font-weight: 600;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 999px;
+    background: var(--surface-raised);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
     cursor: pointer;
 }
 
 .searchChip:hover {
-    background: rgba(255, 255, 255, 0.16);
+    background: var(--surface-raised-hover);
 }
 
 .searchChip.isOpen {
-    color: #fff;
-    background: rgba(37, 99, 235, 0.6);
-    border-color: #60a5fa;
+    color: var(--text-strong);
+    background: var(--accent-soft);
+    border-color: var(--focus-ring-color);
 }
 
 .searchChip.isUnknown {
@@ -227,7 +214,7 @@
 }
 
 .searchChipToday {
-    color: #bbf7d0;
+    color: var(--text-success);
     border-color: rgba(134, 239, 172, 0.4);
 }
 
@@ -238,21 +225,21 @@
     width: 14px;
     height: 14px;
     color: #cbd5e1;
-    font-size: 10px;
-    background: rgba(255, 255, 255, 0.12);
+    font-size: var(--font-xs);
+    background: var(--surface-raised-hover);
     border-radius: 50%;
 }
 
 .searchHint {
-    margin: 8px 0 0;
-    color: #a1a1aa;
-    font-size: 11px;
+    margin: var(--space-3) 0 0;
+    color: var(--text-muted);
+    font-size: var(--font-sm);
     line-height: 1.4;
 }
 
 .searchBox button:focus-visible,
 .searchOption:focus-visible {
-    outline: 2px solid #60a5fa;
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
@@ -269,8 +256,8 @@
     bottom: 4px;
     width: 20px;
     height: 20px;
-    background: #ef4444;
-    border: 3px solid #fff;
+    background: var(--danger);
+    border: 3px solid var(--text-strong);
     border-radius: 50% 50% 50% 0;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
     transform: rotate(-45deg);
@@ -283,24 +270,22 @@
     left: 50%;
     width: 5px;
     height: 5px;
-    background: #fff;
+    background: var(--text-strong);
     border-radius: 50%;
     transform: translate(-50%, -50%);
 }
 
-@media (max-width: 767px) {
-    /* Width and placement come from the shared .topToolbar in Map.css. */
-    .searchBox {
-        max-width: none;
-    }
-}
-
-@media (max-width: 640px) {
+@media (max-width: 640px), (pointer: coarse) {
     .searchOption {
-        min-height: 44px;
+        min-height: var(--touch-target);
     }
 
     .searchChip {
-        min-height: 44px;
+        min-height: var(--touch-target);
     }
+}
+
+.mapApp.is-sheetLayout .searchOption,
+.mapApp.is-sheetLayout .searchChip {
+    min-height: var(--touch-target);
 }

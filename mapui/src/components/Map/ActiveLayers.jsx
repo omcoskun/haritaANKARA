@@ -8,6 +8,44 @@ import {
     UNKNOWN_BOUNDS_TOOLTIP
 } from '../../services/layerService';
 
+function IconBringToFront() {
+    return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 19V5" />
+            <path d="m5 12 7-7 7 7" />
+        </svg>
+    );
+}
+
+function IconCompare() {
+    return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 8h14" />
+            <path d="m14 4 4 4-4 4" />
+            <path d="M20 16H6" />
+            <path d="m10 12-4 4 4 4" />
+        </svg>
+    );
+}
+
+function IconZoom() {
+    return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="6" />
+            <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+            <circle cx="12" cy="12" r="1.5" />
+        </svg>
+    );
+}
+
+function IconClose() {
+    return (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+    );
+}
+
 function ActiveLayers({
     openLayers,
     layers,
@@ -52,10 +90,15 @@ function ActiveLayers({
                         const value = opacity[layerId] === undefined ? 100 : opacity[layerId];
                         const canControl = status !== LAYER_STATUS.ERROR;
                         const boundsUnknown = Boolean(boundsUnavailable[layerId]);
-                        const zoomTitle = boundsUnknown ? UNKNOWN_BOUNDS_TOOLTIP : 'Katmana yakınlaştır';
-                        const zoomLabel = boundsUnknown
-                            ? `${layer.displayName}: ${UNKNOWN_BOUNDS_TOOLTIP}`
-                            : `${layer.displayName} katmanına yakınlaştır`;
+                        const zoomTitle = !canControl
+                            ? 'Katman yüklenemedi'
+                            : (boundsUnknown ? UNKNOWN_BOUNDS_TOOLTIP : 'Katmana yakınlaştır');
+                        const zoomLabel = !canControl
+                            ? `${layer.displayName} katmanına yakınlaştırılamıyor`
+                            : (boundsUnknown
+                                ? `${layer.displayName}: ${UNKNOWN_BOUNDS_TOOLTIP}`
+                                : `${layer.displayName} katmanına yakınlaştır`);
+                        const zoomDisabled = !canControl || boundsUnknown;
                         return (
                             <li key={layerId} className={`activeLayerItem${isTop ? ' isTop' : ''}`}>
                                 <div className="activeLayerHead">
@@ -70,21 +113,17 @@ function ActiveLayers({
                                 <div className="activeLayerActions">
                                     <button
                                         type="button"
-                                        className="activeLayerButton"
+                                        className="activeLayerButton activeLayerButton-front"
                                         onClick={() => onBringToFront(layerId)}
-                                        disabled={isTop || !canControl}>
-                                        Öne getir
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="activeLayerButton"
-                                        onClick={() => onDisableLayer(layerId)}>
-                                        Kapat
+                                        disabled={isTop || !canControl}
+                                        title={isTop ? 'Zaten en üstte' : 'Öne getir'}
+                                        aria-label={`${layer.displayName} katmanını öne getir`}>
+                                        <IconBringToFront />
                                     </button>
                                     {onCompareLayer && (
                                         <button
                                             type="button"
-                                            className="activeLayerButton"
+                                            className="activeLayerButton activeLayerButton-compare"
                                             onClick={() => onCompareLayer(layerId)}
                                             disabled={!canControl}
                                             title={canControl ? 'Günümüzle karşılaştır' : COMPARE_ERROR_REASON}
@@ -93,21 +132,27 @@ function ActiveLayers({
                                                 if (canControl) el.removeAttribute('aria-description');
                                                 else el.setAttribute('aria-description', COMPARE_ERROR_REASON);
                                             }}
-                                            aria-label={`${layer.displayName} katmanını karşılaştır`}>
-                                            Karşılaştır
+                                            aria-label={`${layer.displayName} katmanını günümüzle karşılaştır`}>
+                                            <IconCompare />
                                         </button>
                                     )}
-                                    {canControl && (
-                                        <button
-                                            type="button"
-                                            className="activeLayerButton"
-                                            onClick={() => onZoomLayer(layerId)}
-                                            disabled={boundsUnknown}
-                                            title={zoomTitle}
-                                            aria-label={zoomLabel}>
-                                            Yakınlaştır
-                                        </button>
-                                    )}
+                                    <button
+                                        type="button"
+                                        className="activeLayerButton activeLayerButton-zoom"
+                                        onClick={() => onZoomLayer(layerId)}
+                                        disabled={zoomDisabled}
+                                        title={zoomTitle}
+                                        aria-label={zoomLabel}>
+                                        <IconZoom />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="activeLayerButton activeLayerButton-close"
+                                        onClick={() => onDisableLayer(layerId)}
+                                        title="Katmanı kapat"
+                                        aria-label={`${layer.displayName} katmanını kapat`}>
+                                        <IconClose />
+                                    </button>
                                 </div>
                                 {canControl && (
                                     <div className="opacityRow activeLayerOpacity">

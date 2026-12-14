@@ -1,12 +1,11 @@
+/* Map chrome layout. All stacking uses the scale in styles/tokens.css; all geometry that has
+   to stay clear of another element comes from utils/layoutRects.js through CSS custom
+   properties set on .mapApp. */
+
 .mapApp {
-    /* One stacking scale for the whole app:
-       map (auto) < compare overlay (10) < divider (20) < floating UI (25)
-       < sheet/panel (30) < dialogs/toasts (40). */
-    --z-compare-overlay: 10;
-    --z-compare-divider: 20;
-    --z-floating-ui: 25;
-    --z-sheet-panel: 30;
-    --z-dialog-toast: 40;
+    --panel-top: 12px;
+    --panel-left: 12px;
+    --panel-width: 300px;
     position: absolute;
     top: 0;
     right: 0;
@@ -15,33 +14,54 @@
     overflow: hidden;
 }
 
-/* MapLibre's own control containers live above the compare overlay and divider. */
+/* MapLibre's corner containers are floating chips. The top-right corner deliberately has
+   z-index auto so the "Diğer" popover (z 30) can sit above the timeline/sheet scale; its
+   groups and buttons carry the floating z-index themselves (MapControls.css). */
 .mapApp .maplibregl-ctrl-top-left,
 .mapApp .maplibregl-ctrl-top-right,
 .mapApp .maplibregl-ctrl-bottom-left,
 .mapApp .maplibregl-ctrl-bottom-right {
-    z-index: var(--z-floating-ui);
+    z-index: auto;
 }
 
-/* Shared top toolbar: the search box, clear of the top-right controls. */
+.mapApp .maplibregl-ctrl-top-left,
+.mapApp .maplibregl-ctrl-bottom-left,
+.mapApp .maplibregl-ctrl-bottom-right {
+    z-index: var(--z-floating);
+}
+
+.mapApp .maplibregl-ctrl-top-right {
+    top: calc(var(--app-top-inset, 0px) + env(safe-area-inset-top, 0px) + var(--layout-top-row-offset, 12px));
+    right: var(--layout-controls-right, 12px);
+    margin: 0;
+}
+
+/* Credits and logo stay visible above the mobile sheet (Mapbox terms). */
+.mapApp.is-sheetLayout .maplibregl-ctrl-bottom-left,
+.mapApp.is-sheetLayout .maplibregl-ctrl-bottom-right {
+    bottom: var(--sheet-height, 0px);
+    transition: bottom var(--transition-sheet);
+}
+
+/* The scale bar is hidden on the sheet layout and on short screens; there is no room left
+   between the sheet, credits and controls. */
+.mapApp.is-sheetLayout .maplibregl-ctrl-scale,
+.mapApp.is-shortLayout .maplibregl-ctrl-scale {
+    display: none;
+}
+
+/* Shared top toolbar: the search box, placed by layoutRects so it never touches the panel or
+   the right-hand controls. */
 .topToolbar {
     position: absolute;
-    top: 12px;
-    left: 144px;
-    right: 58px;
-    z-index: var(--z-floating-ui);
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
+    top: calc(var(--app-top-inset, 0px) + env(safe-area-inset-top, 0px) + var(--layout-top-row-offset, 12px));
+    left: var(--layout-search-left, 12px);
+    width: var(--layout-search-width, 320px);
     pointer-events: none;
 }
 
 .topToolbar > * {
     pointer-events: auto;
-}
-
-.topToolbar.hasSidePanel {
-    left: 324px;
 }
 
 .mapApp .topToolbar .searchBox,
@@ -50,35 +70,9 @@
     position: relative;
     top: auto;
     left: auto;
-    flex: 1 1 320px;
-    width: auto;
-    min-width: 0;
-    max-width: 320px;
+    width: 100%;
+    max-width: none;
     z-index: auto;
-}
-
-@media (max-width: 767px) {
-    .topToolbar {
-        top: calc(8px + env(safe-area-inset-top, 0px));
-        right: 64px;
-        left: 8px;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 6px;
-    }
-
-    .topToolbar.hasSidePanel,
-    .topToolbar.noSidePanel {
-        left: 8px;
-    }
-
-    .mapApp .topToolbar .searchBox,
-    .mapApp .topToolbar .searchBox.hasSidePanel,
-    .mapApp .topToolbar .searchBox.noSidePanel {
-        flex: none;
-        width: 100%;
-        max-width: none;
-    }
 }
 
 .sidePanelViewMode,
@@ -86,6 +80,8 @@
     margin: 2px 4px 10px;
 }
 
+/* No z-index here: MapLibre's control corners live inside this container and must keep
+   participating in the app's shared stacking scale (map 0 < compare overlay 1 ...). */
 .mapContainer {
     position: absolute;
     top: 0;
@@ -98,34 +94,34 @@
 
 .sidePanel {
     position: absolute;
-    top: 12px;
-    left: 12px;
+    top: var(--panel-top);
+    left: var(--panel-left);
     z-index: var(--z-sheet-panel);
     display: flex;
     flex-direction: column;
-    width: 300px;
+    width: var(--panel-width);
     max-width: calc(100% - 24px);
-    /* Leaves room for the Mapbox logo in the bottom-left corner. */
-    max-height: calc(100% - 64px);
-    color: #f4f4f5;
+    /* Leaves room for the logo and the bottom-left preview pill. */
+    max-height: calc(100% - var(--panel-top) - var(--layout-panel-bottom-reserve, 44px));
+    color: var(--text-primary);
     color-scheme: dark;
-    font-size: 14px;
-    background: rgba(24, 24, 27, 0.8);
-    -webkit-backdrop-filter: blur(14px) saturate(120%);
-    backdrop-filter: blur(14px) saturate(120%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
-    transition: transform 0.25s ease, visibility 0s;
+    font-size: var(--font-lg);
+    background: var(--surface-panel);
+    -webkit-backdrop-filter: var(--blur-md);
+    backdrop-filter: var(--blur-md);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-panel-strong);
+    transition: transform var(--transition-panel), visibility 0s;
 }
 
 .sidePanel.closed {
     transform: translateX(calc(-100% - 24px));
     visibility: hidden;
-    transition: transform 0.25s ease, visibility 0s 0.25s;
+    transition: transform var(--transition-panel), visibility 0s var(--transition-panel);
 }
 
-/* On phones the layers live in the bottom sheet instead (MobileBottomSheet.jsx). */
+/* On the sheet layout the layers live in the bottom sheet instead. */
 .sidePanel.isMobileHidden {
     display: none;
 }
@@ -134,52 +130,55 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 8px;
-    padding: 13px 8px 11px 15px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    gap: var(--space-3);
+    padding: 13px var(--space-3) 11px 15px;
+    border-bottom: 1px solid var(--border-subtle);
 }
 
 .sidePanel-title {
     margin: 0;
-    font-size: 18px;
+    font-size: var(--font-2xl);
     font-weight: 600;
     letter-spacing: 0.01em;
 }
 
 .sidePanel-subtitle {
-    margin: 4px 0 0;
+    margin: var(--space-1) 0 0;
     color: #b4b4bd;
-    font-size: 12px;
+    font-size: var(--font-md);
     line-height: 1.4;
 }
 
 .iconButton {
+    display: inline-flex;
     flex: none;
-    width: 32px;
-    height: 32px;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-size-fine);
+    height: var(--control-size-fine);
     padding: 0;
-    color: #d4d4d8;
+    color: var(--text-secondary);
     font-size: 24px;
     line-height: 1;
     background: transparent;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
 }
 
 .iconButton:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-strong);
+    background: var(--surface-raised);
 }
 
 .sidePanel-body {
     overflow-y: auto;
-    padding: 4px 6px 8px;
+    padding: var(--space-1) var(--space-2) var(--space-3);
 }
 
 .linkButton {
     padding: 0;
-    color: #93c5fd;
+    color: var(--text-accent);
     font: inherit;
     white-space: nowrap;
     background: none;
@@ -188,7 +187,7 @@
 }
 
 .linkButton:hover {
-    color: #bfdbfe;
+    color: var(--text-accent-strong);
     text-decoration: underline;
 }
 
@@ -197,29 +196,48 @@
 .sidePanel input:focus-visible,
 .sidePanel .accordion__button:focus-visible,
 .menuButton:focus-visible {
-    outline: 2px solid #60a5fa;
+    outline: var(--focus-ring);
     outline-offset: 2px;
+}
+
+@media (pointer: coarse), (max-width: 1024px) {
+    .sidePanel .iconButton {
+        width: var(--touch-target);
+        height: var(--touch-target);
+    }
+
+    .sidePanel .linkButton {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: var(--touch-target);
+        min-height: var(--touch-target);
+    }
+
+    .sidePanel .accordion__button {
+        min-height: var(--touch-target);
+    }
 }
 
 /* Layer groups (react-accessible-accordion) */
 
 .sidePanel .accordion__item + .accordion__item {
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid var(--border-subtle);
 }
 
 .sidePanel .accordion__button {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 8px;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-3);
     font-weight: 600;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
     user-select: none;
 }
 
 .sidePanel .accordion__button:hover {
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--surface-subtle);
 }
 
 .sidePanel .accordion__button::before {
@@ -230,7 +248,7 @@
     border-right: 2px solid currentColor;
     border-bottom: 2px solid currentColor;
     transform: rotate(-45deg);
-    transition: transform 0.2s ease;
+    transition: transform var(--transition-fast);
 }
 
 .sidePanel .accordion__button[aria-expanded='true']::before {
@@ -238,57 +256,57 @@
 }
 
 .sidePanel .accordion__panel {
-    padding: 0 0 8px;
+    padding: 0 0 var(--space-3);
 }
 
 .countBadge {
     min-width: 20px;
     margin-left: auto;
     padding: 1px 7px;
-    color: #fff;
-    font-size: 12px;
+    color: var(--text-strong);
+    font-size: var(--font-md);
     text-align: center;
-    background: #2563eb;
-    border-radius: 999px;
+    background: var(--accent);
+    border-radius: var(--radius-pill);
 }
 
 /* Active layers */
 
 .activeLayers {
-    margin: 2px 4px 8px;
-    padding: 8px 8px 10px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    margin: 2px var(--space-1) var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border-subtle);
 }
 
 .activeLayersHeader {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 6px;
+    gap: var(--space-3);
+    margin-bottom: var(--space-2);
 }
 
 .activeLayersTitle {
     margin: 0;
-    color: #f4f4f5;
-    font-size: 13px;
+    color: var(--text-primary);
+    font-size: var(--font-base);
     font-weight: 600;
 }
 
 .activeLayersCloseAll {
-    min-height: 32px;
-    padding: 0 8px;
-    color: #d4d4d8;
+    min-height: var(--control-size-fine);
+    padding: 0 var(--space-3);
+    color: var(--text-secondary);
     font: inherit;
-    font-size: 11px;
+    font-size: var(--font-sm);
     background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-xs);
     cursor: pointer;
 }
 
 .activeLayersCloseAll:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.1);
+    background: var(--surface-raised);
 }
 
 .activeLayersCloseAll:disabled {
@@ -298,51 +316,51 @@
 
 .activeLayersEmpty {
     margin: 0;
-    color: #a1a1aa;
-    font-size: 12px;
+    color: var(--text-muted);
+    font-size: var(--font-md);
 }
 
 .activeLayersList {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
 .activeLayerItem {
-    padding: 6px 8px;
-    background: rgba(255, 255, 255, 0.04);
-    border-radius: 8px;
+    padding: var(--space-2) var(--space-3);
+    background: var(--surface-subtle);
+    border-radius: var(--radius-sm);
 }
 
 .activeLayerItem.isTop {
-    background: rgba(59, 130, 246, 0.18);
+    background: var(--accent-soft-bg);
 }
 
 .activeLayerHead {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    font-size: 13px;
+    gap: var(--space-3);
+    font-size: var(--font-base);
 }
 
 .activeLayerName {
-    color: #f4f4f5;
+    color: var(--text-primary);
     font-weight: 600;
     overflow-wrap: anywhere;
 }
 
 .activeTopBadge {
     flex: none;
-    padding: 1px 6px;
+    padding: 1px var(--space-2);
     color: #dbeafe;
-    font-size: 10px;
+    font-size: var(--font-xs);
     font-weight: 600;
     background: rgba(37, 99, 235, 0.55);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
 }
 
 .activeLayerItem .layerStatus {
@@ -351,30 +369,55 @@
 
 .activeLayerActions {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 6px;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-1);
+    margin-top: var(--space-2);
 }
 
 .activeLayerButton {
-    min-height: 32px;
-    padding: 0 8px;
-    color: #e4e4e7;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-size-fine);
+    height: var(--control-size-fine);
+    min-height: var(--control-size-fine);
+    padding: 0;
+    color: var(--text-secondary);
     font: inherit;
-    font-size: 11px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 7px;
+    font-size: var(--font-sm);
+    background: var(--surface-raised);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-xs);
     cursor: pointer;
 }
 
 .activeLayerButton:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.16);
+    color: var(--text-strong);
+    background: var(--surface-raised-hover);
 }
 
 .activeLayerButton:disabled {
-    opacity: 0.4;
+    color: var(--text-disabled);
+    background: var(--surface-disabled);
+    border-style: dashed;
+    opacity: 0.55;
     cursor: not-allowed;
+}
+
+@media (pointer: coarse), (max-width: 1024px) {
+    .activeLayerButton,
+    .mapApp.is-sheetLayout .activeLayerButton {
+        width: var(--control-size-touch);
+        height: var(--control-size-touch);
+        min-height: var(--control-size-touch);
+    }
+
+    .activeLayersCloseAll,
+    .mapApp.is-sheetLayout .activeLayersCloseAll {
+        min-height: var(--touch-target);
+    }
 }
 
 .activeLayerOpacity {
@@ -390,18 +433,18 @@
 }
 
 .layerItem {
-    padding: 6px 8px;
-    border-radius: 8px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
 }
 
 .layerItem.active {
-    background: rgba(59, 130, 246, 0.18);
+    background: var(--accent-soft-bg);
 }
 
 /* The layer that is drawn above the others. */
 .layerItem.onTop {
-    background: rgba(59, 130, 246, 0.32);
-    box-shadow: inset 3px 0 0 #60a5fa;
+    background: var(--accent-strong-bg);
+    box-shadow: inset 3px 0 0 var(--focus-ring-color);
 }
 
 .layerRow {
@@ -413,7 +456,7 @@
     display: flex;
     flex: 1;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-4);
     margin: 0;
     cursor: pointer;
 }
@@ -446,34 +489,46 @@
     cursor: not-allowed;
 }
 
+@media (pointer: coarse), (max-width: 1024px) {
+    .zoomButton {
+        width: var(--touch-target);
+        height: var(--touch-target);
+    }
+
+    .layerCompareButton {
+        min-height: var(--touch-target);
+    }
+}
+
 .infoButton {
     display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    color: #a1a1aa;
-    font-size: 16px;
+    color: var(--text-muted);
+    font-size: var(--font-xl);
 }
 
 .infoButton:hover {
-    color: #fff;
+    color: var(--text-strong);
 }
 
 /* Layer info dialog */
 
 .layerInfoDialog {
+    z-index: var(--z-dialog);
     width: calc(100% - 32px);
     max-width: 430px;
     max-height: calc(100% - 32px);
     padding: 0;
-    color: #e4e4e7;
+    color: var(--text-secondary);
     color-scheme: dark;
-    font-size: 13px;
+    font-size: var(--font-base);
     line-height: 1.5;
-    background: rgba(24, 24, 27, 0.96);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+    background: var(--surface-3);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-dialog);
 }
 
 .layerInfoDialog::backdrop {
@@ -483,68 +538,68 @@
 }
 
 .layerInfoContent {
-    padding: 16px 18px;
+    padding: var(--space-7) 18px;
 }
 
 .layerInfoHeader {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 10px;
+    gap: var(--space-5);
+    margin-bottom: var(--space-4);
 }
 
 .layerInfoHeader h3 {
     margin: 0;
-    color: #fff;
-    font-size: 16px;
+    color: var(--text-strong);
+    font-size: var(--font-xl);
     font-weight: 600;
 }
 
 .layerInfoList {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-3);
     margin: 0;
 }
 
 .layerInfoRow {
     display: grid;
     grid-template-columns: minmax(94px, 35%) 1fr;
-    gap: 8px;
+    gap: var(--space-3);
 }
 
 .layerInfoRow dt {
-    color: #a1a1aa;
+    color: var(--text-muted);
 }
 
 .layerInfoRow dd {
     margin: 0;
-    color: #f4f4f5;
+    color: var(--text-primary);
     overflow-wrap: anywhere;
 }
 
 .layerInfoRow a {
-    color: #93c5fd;
+    color: var(--text-accent);
 }
 
 .layerInfoNote {
-    margin: 12px 0 0;
-    padding-top: 10px;
-    color: #fcd34d;
-    font-size: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    margin: var(--space-5) 0 0;
+    padding-top: var(--space-4);
+    color: var(--text-warning);
+    font-size: var(--font-md);
+    border-top: 1px solid var(--border-subtle);
 }
 
 .layerInfoDialog a:focus-visible,
 .layerInfoDialog button:focus-visible {
-    outline: 2px solid #60a5fa;
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
 .layerStatus {
-    margin: 4px 0 0 26px;
-    font-size: 12px;
+    margin: var(--space-1) 0 0 26px;
+    font-size: var(--font-md);
     line-height: 1.35;
 }
 
@@ -552,20 +607,20 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 11px;
+    font-size: var(--font-sm);
     font-weight: 600;
 }
 
 .layerStatus-active .layerStatusBadge {
-    color: #86efac;
+    color: var(--success);
 }
 
 .layerStatus-partial .layerStatusBadge {
-    color: #fcd34d;
+    color: var(--text-warning);
 }
 
 .layerStatus-error .layerStatusBadge {
-    color: #fca5a5;
+    color: var(--text-danger);
 }
 
 .statusIcon {
@@ -581,25 +636,25 @@
 }
 
 .layerStatusError {
-    margin-top: 4px;
+    margin-top: var(--space-1);
 }
 
 .layerStatusMessage {
-    margin: 0 0 6px;
-    color: #fecaca;
-    font-size: 11px;
+    margin: 0 0 var(--space-2);
+    color: var(--text-danger);
+    font-size: var(--font-sm);
 }
 
 .retryButton {
-    min-height: 44px;
-    padding: 0 12px;
-    color: #fef2f2;
+    min-height: var(--touch-target);
+    padding: 0 var(--space-5);
+    color: var(--text-danger-strong);
     font: inherit;
-    font-size: 12px;
+    font-size: var(--font-md);
     font-weight: 600;
-    background: rgba(220, 38, 38, 0.35);
-    border: 1px solid #f87171;
-    border-radius: 8px;
+    background: var(--danger-bg);
+    border: 1px solid var(--border-danger);
+    border-radius: var(--radius-sm);
     cursor: pointer;
 }
 
@@ -611,14 +666,14 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 10px;
-    padding: 6px 0 2px 26px;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-2) 0 2px 26px;
 }
 
 .opacityInvisible {
     flex: 1 0 100%;
-    color: #fcd34d;
-    font-size: 11px;
+    color: var(--text-warning);
+    font-size: var(--font-sm);
     font-weight: 600;
 }
 
@@ -627,7 +682,9 @@
 }
 
 .layerCompareButton:disabled {
-    opacity: 0.45;
+    color: var(--text-disabled);
+    border-style: dashed;
+    opacity: 0.55;
     cursor: not-allowed;
     text-decoration: none;
 }
@@ -641,8 +698,8 @@
 
 .opacityValue {
     width: 40px;
-    color: #a1a1aa;
-    font-size: 12px;
+    color: var(--text-muted);
+    font-size: var(--font-md);
     font-variant-numeric: tabular-nums;
     text-align: right;
 }
@@ -651,50 +708,46 @@
 
 .menuButton {
     position: absolute;
-    top: 12px;
-    left: 12px;
-    z-index: var(--z-floating-ui);
+    top: calc(var(--app-top-inset, 0px) + env(safe-area-inset-top, 0px) + var(--layout-top-row-offset, 12px));
+    left: var(--panel-left);
+    z-index: var(--z-floating);
     display: flex;
     align-items: center;
-    gap: 8px;
-    height: 40px;
-    padding: 0 14px 0 12px;
-    color: #f4f4f5;
-    font-size: 14px;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    width: 120px;
+    height: var(--layout-top-row-height, 44px);
+    padding: 0 var(--space-5);
+    color: var(--text-primary);
+    font-size: var(--font-lg);
     font-weight: 600;
-    background: rgba(24, 24, 27, 0.78);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    background: var(--surface-panel);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
     border: 0;
-    border-radius: 10px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-chip);
     cursor: pointer;
 }
 
 .menuButton:hover {
-    background: rgba(24, 24, 27, 0.9);
+    background: var(--surface-2);
 }
 
-/* Map controls (top-right). MapLibre's groups stay light so the icons read over the satellite
-   image; the three custom buttons (flat view, home view, labels) are drawn to match them. */
-
-.mapApp .maplibregl-ctrl-top-right {
-    margin-top: 6px;
-    margin-right: 6px;
-}
+/* Map controls (fallback rules; the grouped column lives in MapControls.css). */
 
 .mapApp .maplibregl-ctrl-group {
     overflow: hidden;
-    border-radius: 10px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    border-radius: var(--control-radius);
+    box-shadow: var(--shadow-chip);
 }
 
-.appControlGroup button.appControlButton {
+.mapApp .appControlGroup button.appControlButton {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 29px;
-    height: 29px;
+    width: var(--layout-control-size, var(--control-size-fine));
+    height: var(--layout-control-size, var(--control-size-fine));
     padding: 0;
     color: #24292f;
     background: #fff;
@@ -709,19 +762,19 @@
 .appControlButton.isActive,
 .appControlGroup button.appControlButton.isActive {
     color: #fff;
-    background: #2563eb;
+    background: var(--accent);
 }
 
 .appControlButton.isActive:hover,
 .appControlGroup button.appControlButton.isActive:hover {
-    background: #1d4ed8;
+    background: var(--accent-strong);
 }
 
 .maplibregl-ctrl-group button:focus-visible,
 .appControlButton:focus-visible {
     position: relative;
     z-index: 1;
-    outline: 2px solid #60a5fa;
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
@@ -729,32 +782,40 @@
 
 .mapToast {
     position: absolute;
-    top: 12px;
+    top: calc(var(--app-top-inset, 0px) + env(safe-area-inset-top, 0px) + var(--layout-toast-top-offset, 64px));
     left: 50%;
-    z-index: var(--z-dialog-toast);
+    z-index: var(--z-toast);
     display: flex;
     align-items: flex-start;
-    gap: 6px;
+    gap: var(--space-2);
     width: max-content;
     max-width: min(420px, calc(100% - 24px));
-    padding: 9px 6px 9px 13px;
-    color: #f4f4f5;
+    padding: 9px var(--space-2) 9px 13px;
+    color: var(--text-primary);
     color-scheme: dark;
-    font-size: 13px;
+    font-size: var(--font-base);
     line-height: 1.4;
-    background: rgba(24, 24, 27, 0.94);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: var(--surface-3);
+    -webkit-backdrop-filter: var(--blur-md);
+    backdrop-filter: var(--blur-md);
+    border: 1px solid var(--border-strong);
     border-left: 3px solid #fbbf24;
-    border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-toast);
     transform: translateX(-50%);
+}
+
+.mapApp.is-sheetLayout .mapToast {
+    right: calc(var(--layout-control-size, 44px) + 16px);
+    left: var(--space-3);
+    width: auto;
+    max-width: none;
+    transform: none;
 }
 
 .mapToastText {
     margin: 0;
-    padding-top: 4px;
+    padding-top: var(--space-1);
 }
 
 .mapToastClose {
@@ -762,71 +823,36 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: var(--control-size-fine);
+    height: var(--control-size-fine);
     padding: 0;
-    color: #d4d4d8;
+    color: var(--text-secondary);
     font-size: 20px;
     line-height: 1;
     background: transparent;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
 }
 
 .mapToastClose:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.12);
+    color: var(--text-strong);
+    background: var(--surface-subtle-hover);
 }
 
 .mapToastClose:focus-visible {
-    outline: 2px solid #60a5fa;
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
-/* Phones: 44x44 touch targets and room for the bottom sheet. */
-@media (max-width: 767px) {
-    .mapApp .maplibregl-ctrl-top-right {
-        margin-top: 6px;
-        margin-right: 6px;
-    }
-
-    .mapApp .maplibregl-ctrl-group button,
-    .appControlGroup button.appControlButton {
-        width: 44px;
-        height: 44px;
-    }
-
-    .mapApp .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
-        background-size: 22px 22px;
-    }
-
-    /* The credits and the logo stay visible above the sheet, as Mapbox's terms require. */
-    .mapApp .maplibregl-ctrl-bottom-left,
-    .mapApp .maplibregl-ctrl-bottom-right {
-        bottom: var(--sheet-height, 0px);
-        transition: bottom 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
-    }
-
-    /* The message leaves the top-right control column free. */
-    .mapToast {
-        right: 72px;
-        left: 12px;
-        width: auto;
-        max-width: none;
-        transform: none;
-    }
-}
-
 /* Map credits and scale. Mapbox and OpenStreetMap require the credits to stay visible and legible,
-   but their colour and size may follow the site's theme. The compact (i) version on narrow screens
-   keeps MapLibre's own style. */
+   but their colour and size may follow the site's theme. */
 
 .maplibregl-ctrl-bottom-right .maplibregl-ctrl.maplibregl-ctrl-attrib:not(.maplibregl-compact) {
-    padding: 2px 8px;
-    font-size: 11px;
+    padding: 2px var(--space-3);
+    font-size: var(--font-sm);
     background: rgba(24, 24, 27, 0.6);
-    border-top-left-radius: 6px;
+    border-top-left-radius: var(--radius-xs);
 }
 
 .maplibregl-ctrl-attrib:not(.maplibregl-compact) a {
@@ -834,11 +860,11 @@
 }
 
 .maplibregl-ctrl-attrib:not(.maplibregl-compact) a:hover {
-    color: #fff;
+    color: var(--text-strong);
 }
 
 .maplibregl-ctrl.maplibregl-ctrl-scale {
-    color: #e4e4e7;
+    color: var(--text-secondary);
     background: rgba(24, 24, 27, 0.6);
     border-color: rgba(255, 255, 255, 0.75);
 }
@@ -861,10 +887,7 @@
     }
 
     .sidePanel,
-    .sidePanel.closed {
-        transition: none;
-    }
-
+    .sidePanel.closed,
     .mapApp .maplibregl-ctrl-bottom-left,
     .mapApp .maplibregl-ctrl-bottom-right {
         transition: none;
