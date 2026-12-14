@@ -10,7 +10,6 @@ import About from '../About/About';
 import LayerPanel from './LayerPanel';
 import ActiveLayers from './ActiveLayers';
 import MapComparison from './MapComparison';
-import ViewModeSwitch from './ViewModeSwitch';
 import MobileBottomSheet from './MobileBottomSheet';
 import WelcomePanel from './WelcomePanel';
 import MapToast, { TOAST_DURATION_MS } from './MapToast';
@@ -68,6 +67,7 @@ import {
     reduceViewState
 } from '../../utils/viewState';
 import { resolveEscapeAction } from '../../utils/escapePriority';
+import { moveLayerInOrder, reorderAnnouncement } from '../../utils/layerPresentation';
 import {
     DEFAULT_HEADER_HEIGHT,
     isSheetViewport,
@@ -430,6 +430,8 @@ class Map extends React.Component {
         const welcomeVisible = state.welcomeOpen
             && state.viewMode !== 'swipe'
             && (!sheetMode || state.sheetState === 'collapsed');
+        const sheetRendered = sheetMode
+            && (state.sheetState !== 'collapsed' || (!welcomeVisible && !state.timelineOpen));
         return computeLayout({
             width: viewport.width,
             height: viewport.height,
@@ -438,6 +440,7 @@ class Map extends React.Component {
             touch: this.coarsePointer,
             panelOpen: state.panelOpen,
             sheetState: state.sheetState,
+            sheetCollapsedContentHeight: sheetRendered ? state.sheetHeaderHeight : 0,
             hasActiveLayer: state.openLayers.length > 0,
             timelineOpen: state.timelineOpen,
             welcomeOpen: welcomeVisible,
@@ -913,7 +916,7 @@ class Map extends React.Component {
     }
 
     // Shared method API: bringToFront(id).
-    bringToFront = (layerOrId) => {
+    bringToFront = (layerOrId, { announce = true } = {}) => {
         const layer = typeof layerOrId === 'string' ? this.layerById[layerOrId] : layerOrId;
         if (!layer) return;
         if (!this.state.openLayers.includes(layer.id)) return;
@@ -921,7 +924,25 @@ class Map extends React.Component {
         if (this.isOnTop(layer)) return;
         if (this.map) moveLayerToTop(this.map, layer.id);
         if (this.state.labelsVisible) raiseLabels(this.map);
-        this.updateOpenLayers(state => [...state.filter(id => id !== layer.id), layer.id]);
+        this.updateOpenLayers(state => [...state.filter(id => id !== layer.id), layer.id], () => {
+            if (!announce || this.unmounted) return;
+            this.setState({ statusAnnouncement: reorderAnnouncement(layer, this.state.openLayers) });
+        });
+    }
+
+    // One-position reorder from the active-layer overflow menu (spec 6.7).
+    reorderLayer = (layerId, direction) => {
+        const layer = this.layerById[layerId];
+        if (!layer) return;
+        if (getLayerStatus(this.state.layerStatuses, layerId) === LAYER_STATUS.ERROR) return;
+        const next = moveLayerInOrder(this.state.openLayers, layerId, direction);
+        if (next === this.state.openLayers) return;
+        this.updateOpenLayers(next, () => {
+            this.syncLayerOrder();
+            if (!this.unmounted) {
+                this.setState({ statusAnnouncement: reorderAnnouncement(layer, this.state.openLayers) });
+            }
+        });
     }
 
     // Shared method API: setOpacity(id, v), v is a percentage from 0 to 100.
@@ -933,7 +954,7 @@ class Map extends React.Component {
         const clamped = Math.round(Math.min(100, Math.max(0, numeric)));
         if (this.state.openLayers.includes(layerId)) {
             this.currentSelectionLayerId = layerId;
-            this.bringToFront(layerId);
+            this.bringToFront(layerId, { announce: false });
         }
         if (this.map) setMapLayerOpacity(this.map, layerId, clamped / 100);
         this.setState(state => ({ opacity: { ...state.opacity, [layerId]: clamped } }));
@@ -1178,7 +1199,6 @@ class Map extends React.Component {
 
     handleSheetHeaderHeight = (height) => {
         const next = Math.max(0, Math.round(Number(height) || 0));
-        if (next <= 0) return;
         this.setState(state => state.sheetHeaderHeight === next ? null : { sheetHeaderHeight: next });
     }
 
@@ -1509,40 +1529,28 @@ class Map extends React.Component {
                 {!isMobile && panelVisible && (
                     <aside id="mapSidePanel" className="sidePanel" aria-label="Katmanlar">
                         <header className="sidePanel-header">
-                            <div className="sidePanelHeaderText">
-                                <h1 className="sidePanel-title">Harita Ankara</h1>
-                                <p className="sidePanel-subtitle">
-                                    Ankara'nın eski haritaları, planları ve hava fotoğrafları.{' '}
-                                    <button type="button" className="linkButton" onClick={() => this.setAboutOpen(true)}>Bu nedir?</button>
-                                </p>
-                            </div>
+                            <h1 className="sidePanel-title">Harita Ankara</h1>
                             <div className="sidePanelHeaderActions">
                                 <button
                                     type="button"
                                     className="iconButton appButton appButton-icon"
                                     onClick={() => this.setAboutOpen(true)}
-                                    aria-label="Harita Ankara nedir?">
+                                    aria-label="Harita Ankara nedir?"
+                                    title="Harita Ankara nedir?">
                                     <Icon name="info" />
                                 </button>
                                 <button
                                     type="button"
                                     className="iconButton appButton appButton-icon"
                                     onClick={() => this.setPanelOpen(false)}
-                                    aria-label="Paneli kapat">
+                                    aria-label="Paneli kapat"
+                                    title="Paneli kapat">
                                     <Icon name="close" />
                                 </button>
                             </div>
                         </header>
 
                         <div className="sidePanel-body">
-                            {openLayers.length > 0 && this.state.viewMode !== 'swipe' && (
-                                <div className="sidePanelViewMode">
-                                    <ViewModeSwitch
-                                        viewMode={this.state.viewMode}
-                                        hasOpenLayer={topVisibleLayerId !== null}
-                                        onChange={this.setViewMode} />
-                                </div>
-                            )}
                             <ActiveLayers
                                 openLayers={openLayers}
                                 layers={layers}
@@ -1550,7 +1558,11 @@ class Map extends React.Component {
                                 opacity={opacity}
                                 boundsUnavailable={boundsUnavailable}
                                 topVisibleLayerId={topVisibleLayerId}
+                                viewMode={this.state.viewMode}
+                                onSetViewMode={this.setViewMode}
+                                showViewMode
                                 onBringToFront={this.bringToFront}
+                                onMoveLayer={this.reorderLayer}
                                 onDisableLayer={this.disableLayer}
                                 onDisableAll={this.disableAll}
                                 onOpacityChange={this.setOpacity}
@@ -1562,18 +1574,12 @@ class Map extends React.Component {
                                 categories={LAYER_CATEGORIES}
                                 layers={layers}
                                 openLayers={openLayers}
-                                opacity={opacity}
                                 layerStatuses={layerStatuses}
-                                boundsUnavailable={boundsUnavailable}
                                 mapLoaded={mapLoaded}
                                 topVisibleLayerId={topVisibleLayerId}
-                                hasMapLayer={this.hasMapLayer}
                                 onEnableLayer={this.enableLayer}
                                 onDisableLayer={this.disableLayer}
-                                onZoomLayer={this.zoomToLayerById}
-                                onOpacityChange={this.setOpacity}
                                 onRetryLayer={this.handleRetryById}
-                                onCompareLayer={this.startComparison}
                                 onInfoLayer={this.openLayerInfo}
                                 registerLayerToggle={this.registerLayerToggle} />
                         </div>
@@ -1583,12 +1589,18 @@ class Map extends React.Component {
                 {!panelVisible && !isMobile && (
                     <button
                         type="button"
-                        className="menuButton"
+                        className={`menuButton${openLayers.length > 0 ? ' hasActiveCount' : ''}`}
                         onClick={() => this.setPanelOpen(true)}
                         aria-controls="mapSidePanel"
-                        aria-expanded={panelVisible}>
-                        <Icon name="layers" />
+                        aria-expanded={panelVisible}
+                        aria-label={openLayers.length > 0
+                            ? `Katmanlar, ${openLayers.length} katman açık`
+                            : 'Katmanlar'}>
+                        <Icon name="layers" size={18} />
                         <span>Katmanlar</span>
+                        {openLayers.length > 0 && (
+                            <span className="menuButtonCount" aria-hidden="true">{openLayers.length}</span>
+                        )}
                     </button>
                 )}
 
@@ -1641,6 +1653,7 @@ class Map extends React.Component {
                         hasMapLayer={this.hasMapLayer}
                         sheetState={sheetState}
                         viewMode={this.state.viewMode}
+                        compare={this.state.compare}
                         viewportHeight={viewport.height}
                         topInset={layout.topInset}
                         safeBottom={layout.safeInsets.bottom}
@@ -1651,6 +1664,7 @@ class Map extends React.Component {
                         onDisableLayer={this.disableLayer}
                         onDisableAll={this.disableAll}
                         onBringToFront={this.bringToFront}
+                        onMoveLayer={this.reorderLayer}
                         onOpacityChange={this.setOpacity}
                         onZoomLayer={this.zoomToLayerById}
                         onRetryLayer={this.handleRetryById}

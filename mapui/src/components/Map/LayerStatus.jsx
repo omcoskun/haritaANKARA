@@ -1,27 +1,37 @@
 import React from 'react';
 import Icon from './Icon';
-import { getLayerErrorMessage, LAYER_STATUS, LAYER_STATUS_LABELS } from '../../services/layerService';
+import { getLayerErrorMessage, LAYER_STATUS } from '../../services/layerService';
 
-const iconFor = status => {
-    if (status === LAYER_STATUS.LOADING) return { name: 'loading', className: 'statusIcon statusIcon-loading' };
-    if (status === LAYER_STATUS.ACTIVE) return { name: 'success', className: 'statusIcon' };
-    if (status === LAYER_STATUS.PARTIAL) return { name: 'error', className: 'statusIcon' };
-    if (status === LAYER_STATUS.ERROR) return { name: 'error', className: 'statusIcon' };
-    return null;
-};
+function statusLabel(status) {
+    if (status === LAYER_STATUS.LOADING) return 'Yükleniyor…';
+    if (status === LAYER_STATUS.PARTIAL) return 'Kısmen yüklendi';
+    if (status === LAYER_STATUS.ERROR) return 'Yüklenemedi';
+    return '';
+}
 
-// Small status line shown under an open layer in the list. Icon and text together carry the
-// state, so colour is never the only signal.
+// Small status line shown under an open layer. Icon and text together carry the state, so
+// colour is never the only signal. Active layers do not show a persistent green label (6.7).
 function LayerStatus({ layer, status, errorReason, onRetry }) {
-    if (status === LAYER_STATUS.OFF || !LAYER_STATUS_LABELS[status]) return null;
-    const icon = iconFor(status);
+    if (status === LAYER_STATUS.OFF || status === LAYER_STATUS.ACTIVE) return null;
+    if (!status || !statusLabel(status)) return null;
+    const loading = status === LAYER_STATUS.LOADING;
+    const partial = status === LAYER_STATUS.PARTIAL;
+    const iconClass = loading ? 'statusIcon statusIcon-loading' : 'statusIcon';
+    const iconName = loading ? 'loading' : 'error';
 
     return (
-        <div className={`layerStatus layerStatus-${status}`} aria-busy={status === LAYER_STATUS.LOADING || undefined}>
+        <div
+            className={`layerStatus layerStatus-${status}`}
+            aria-busy={loading || undefined}>
             <span className="layerStatusBadge">
-                {icon && <Icon name={icon.name} size={16} className={icon.className} />}
-                <span>{LAYER_STATUS_LABELS[status]}</span>
+                <Icon name={iconName} size={16} className={iconClass} />
+                <span>{statusLabel(status)}</span>
             </span>
+            {partial && (
+                <p className="layerStatusMessage layerStatusMessage-partial">
+                    Görüntünün bir kısmı yüklenemedi.
+                </p>
+            )}
             {status === LAYER_STATUS.ERROR && (
                 <div className="layerStatusError">
                     <p className="layerStatusMessage">{getLayerErrorMessage(errorReason)}</p>

@@ -77,8 +77,10 @@ export function getLayerPresentation(layer) {
         && Boolean(yearLabel);
 
     if (!hasYear) {
+        const unknownTitle = shortName || name;
         return {
-            title: shortName || name,
+            title: unknownTitle,
+            rowTitle: unknownTitle,
             yearBadge: '—',
             categorySingular,
             categoryLabel,
@@ -101,24 +103,37 @@ export function getLayerPresentation(layer) {
     }
 
     let title;
+    let rowTitle;
     if (remainder === null) {
         title = name || `${yearLabel} · ${categorySingular}`;
+        rowTitle = title;
     } else {
         const cleaned = cleanRemainder(remainder);
         if (!cleaned) {
             title = `${yearLabel} · ${categorySingular}`;
+            rowTitle = categorySingular;
         } else if (/^'lar$/i.test(cleaned)) {
             // "1960'lar" keeps its own wording instead of "~1960 · 'lar".
             title = name;
+            rowTitle = name;
         } else if (/^\(hava fotoğrafı\)$/i.test(cleaned)) {
             title = `${yearLabel} · Hava fotoğrafı`;
+            rowTitle = 'Hava fotoğrafı';
         } else {
-            title = `${yearLabel} · ${cleaned}`;
+            let display = cleaned;
+            const parenthetical = /^\((.+)\)$/.exec(cleaned);
+            if (parenthetical) {
+                const inner = parenthetical[1].trim();
+                display = inner.charAt(0).toLocaleUpperCase('tr-TR') + inner.slice(1);
+            }
+            title = `${yearLabel} · ${display}`;
+            rowTitle = display;
         }
     }
 
     return {
         title,
+        rowTitle,
         yearBadge: yearLabel,
         categorySingular,
         categoryLabel,
