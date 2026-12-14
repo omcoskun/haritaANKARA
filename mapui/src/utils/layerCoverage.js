@@ -1,10 +1,11 @@
 // Decides whether a point is inside a historical layer's imagery.
 //
-// The catalog currently has no bounds, and the TileJSON bounds are only known after a layer has
-// been switched on once. Until then the coverage is honestly "unknown". A future layer.coverage
-// polygon (GeoJSON Polygon/MultiPolygon) wins over the rectangle. Note that a bounding rectangle
-// can include transparent areas around a scanned sheet, which is why an unknown or rectangle
-// answer is never presented as a guarantee.
+// Local catalog bounds (src/data/layerBounds.json, generated from each layer's Mapbox TileJSON)
+// answer coverage immediately, without opening the layer or fetching its TileJSON. Runtime
+// bounds learned from a loaded source remain a fallback when the local entry is missing. A
+// future layer.coverage polygon (GeoJSON Polygon/MultiPolygon) wins over the rectangle. Note that
+// a bounding rectangle can include transparent areas around a scanned sheet, which is why an
+// unknown or rectangle answer is never presented as a guarantee.
 export const COVERAGE = {
     INSIDE: 'inside',
     OUTSIDE: 'outside',
