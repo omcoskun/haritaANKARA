@@ -1,0 +1,312 @@
+.searchBox {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 7;
+    width: min(320px, calc(100% - 96px));
+    color: #f4f4f5;
+    font-size: 13px;
+}
+
+/* The desktop layer panel lives in the top-left corner as well. */
+@media (min-width: 768px) {
+    .searchBox.hasSidePanel {
+        left: 314px;
+        width: min(320px, calc(100% - 314px - 80px));
+    }
+
+    /* Only the "Katmanlar" button is there when the panel is closed. */
+    .searchBox.noSidePanel {
+        left: 144px;
+        width: min(320px, calc(100% - 144px - 80px));
+    }
+}
+
+.searchInputRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 6px 0 12px;
+    background: rgba(24, 24, 27, 0.86);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+.searchIcon {
+    flex: none;
+    color: #a1a1aa;
+}
+
+.searchInput {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    color: #f4f4f5;
+    font: inherit;
+    font-size: 14px;
+    background: transparent;
+    border: 0;
+    outline: none;
+}
+
+.searchInput::placeholder {
+    color: #a1a1aa;
+}
+
+.searchClear {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: #d4d4d8;
+    font-size: 20px;
+    line-height: 1;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.searchClear:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.searchInputRow:focus-within {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.35), 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+.searchDropdown,
+.searchResultPanel {
+    margin-top: 6px;
+    background: rgba(24, 24, 27, 0.92);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.searchList {
+    max-height: min(300px, 50vh);
+    margin: 0;
+    padding: 4px;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.searchOption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 40px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.searchOption.isActive,
+.searchOption:hover {
+    background: rgba(59, 130, 246, 0.25);
+}
+
+.searchOptionName {
+    color: #f4f4f5;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.searchOptionKind {
+    flex: none;
+    color: #a1a1aa;
+    font-size: 11px;
+}
+
+.searchEmpty {
+    padding: 10px 12px;
+    color: #a1a1aa;
+    font-size: 12px;
+}
+
+.searchResultPanel {
+    padding: 10px 12px 12px;
+}
+
+.searchResultHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.searchResultName {
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.searchResultKind {
+    margin-left: 8px;
+    padding: 1px 6px;
+    color: #cbd5e1;
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+}
+
+.searchResultClear {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    margin: -4px -4px 0 0;
+    padding: 0;
+    color: #d4d4d8;
+    font-size: 20px;
+    line-height: 1;
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.searchResultClear:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.searchResultTitle {
+    margin: 6px 0 8px;
+    color: #a1a1aa;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.searchChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.searchChip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
+    padding: 0 10px;
+    color: #e4e4e7;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.searchChip:hover {
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.searchChip.isOpen {
+    color: #fff;
+    background: rgba(37, 99, 235, 0.6);
+    border-color: #60a5fa;
+}
+
+.searchChip.isUnknown {
+    border-style: dashed;
+}
+
+.searchChipToday {
+    color: #bbf7d0;
+    border-color: rgba(134, 239, 172, 0.4);
+}
+
+.searchChipHint {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    color: #cbd5e1;
+    font-size: 10px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 50%;
+}
+
+.searchHint {
+    margin: 8px 0 0;
+    color: #a1a1aa;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.searchBox button:focus-visible,
+.searchOption:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+}
+
+/* Selected place marker created through MapLibre. The pin shape sits on an inner element
+   because MapLibre writes the positioning transform on the marker element itself. */
+.searchMarker {
+    width: 26px;
+    height: 32px;
+}
+
+.searchMarkerPin {
+    position: absolute;
+    left: 3px;
+    bottom: 4px;
+    width: 20px;
+    height: 20px;
+    background: #ef4444;
+    border: 3px solid #fff;
+    border-radius: 50% 50% 50% 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    transform: rotate(-45deg);
+}
+
+.searchMarkerPin::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    background: #fff;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+}
+
+@media (max-width: 767px) {
+    .searchBox {
+        /* Leaves room for the top-right map controls. */
+        width: calc(100% - 72px);
+        max-width: 340px;
+    }
+
+    /* Until the mobile sheet replaces it, the "Katmanlar" button keeps the top-left corner. */
+    .mapApp:has(> .menuButton) .searchBox {
+        top: 60px;
+    }
+}
+
+@media (max-width: 640px) {
+    .searchOption {
+        min-height: 44px;
+    }
+
+    .searchChip {
+        min-height: 44px;
+    }
+}

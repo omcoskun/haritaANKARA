@@ -15,6 +15,13 @@ import MobileBottomSheet from './MobileBottomSheet';
 import WelcomePanel from './WelcomePanel';
 import MapToast, { TOAST_DURATION_MS } from './MapToast';
 import { addMapControls, showFlatView as flatMapView, showHomeView as homeMapView } from './MapControls';
+import SearchBox from './SearchBox';
+import Timeline from './Timeline';
+import LabelsControl from './LabelsControl';
+import StoriesPanel from '../Stories/StoriesPanel';
+import { stories } from '../../data/stories';
+import { zoomForPlaceKind } from '../../services/searchService';
+import { raiseLabels } from '../../services/labelsService';
 import {
     createSourceSpec,
     getMapboxToken,
@@ -134,6 +141,8 @@ class Map extends React.Component {
         this.unmounted = false;
         // Saving the mode the swipe was opened from lets "Karşılaştırmayı kapat" return to it.
         this.viewModeBeforeComparison = null;
+        this.searchMarker = null;
+        this.storyCompareFrame = null;
         this.mapboxToken = getMapboxToken();
         this.sourceOverrides = getSourceOverrides();
         warnUnknownOverrideIds(this.sourceOverrides, layers);
@@ -237,6 +246,11 @@ class Map extends React.Component {
         if (this.toastTimer) {
             clearTimeout(this.toastTimer);
             this.toastTimer = null;
+        }
+        this.clearSearchMarker();
+        if (this.storyCompareFrame !== null && typeof window !== 'undefined' && window.cancelAnimationFrame) {
+            window.cancelAnimationFrame(this.storyCompareFrame);
+            this.storyCompareFrame = null;
         }
         if (!this.map) return;
         if (this.mapControls) {
@@ -492,6 +506,7 @@ class Map extends React.Component {
             if (!isHistoricalVisible(this.state.viewMode)) {
                 setMapLayerVisible(this.map, layer.id, false);
             }
+            if (this.state.labelsVisible) raiseLabels(this.map);
             return { ok: true };
         } catch (error) {
             warnDev('Katman haritaya eklenemedi', `${layer.id}: ${describeError(error)}`);
@@ -516,6 +531,7 @@ class Map extends React.Component {
         this.state.openLayers.forEach(id => {
             moveLayerToTop(this.map, id);
         });
+        if (this.state.labelsVisible) raiseLabels(this.map);
     }
 
     // Shared method API: enableLayer(id, { zoom }).
@@ -549,6 +565,7 @@ class Map extends React.Component {
             return;
         }
         if (this.map) moveLayerToTop(this.map, layer.id);
+        if (this.map && this.state.labelsVisible) raiseLabels(this.map);
         this.updateOpenLayers(
             state => [...state.filter(id => id !== layer.id), layer.id],
             () => {
@@ -594,6 +611,7 @@ class Map extends React.Component {
         if (getLayerStatus(this.state.layerStatuses, layer.id) === LAYER_STATUS.ERROR) return;
         if (this.isOnTop(layer)) return;
         if (this.map) moveLayerToTop(this.map, layer.id);
+        if (this.state.labelsVisible) raiseLabels(this.map);
         this.updateOpenLayers(state => [...state.filter(id => id !== layer.id), layer.id]);
     }
 
@@ -658,6 +676,89 @@ class Map extends React.Component {
 
     resetNorthPitch = () => {
         if (this.map) resetMapNorthPitch(this.map);
+    }
+
+    // Discovery features (search, timeline, stories) share the map instance through these.
+    clearSearchMarker = () => {
+        if (this.searchMarker) {
+            this.searchMarker.remove();
+            this.searchMarker = null;
+        }
+    }
+
+    showSearchMarker = (place) => {
+        if (!this.map || !place || !Array.isArray(place.center)) return;
+        this.clearSearchMarker();
+        const element = document.createElement('div');
+        element.className = 'searchMarker';
+        element.setAttribute('role', 'img');
+        element.setAttribute('aria-label', `${place.name} konumu`);
+        const pin = document.createElement('span');
+        pin.className = 'searchMarkerPin';
+        element.appendChild(pin);
+        this.searchMarker = new maplibregl.Marker({ element, anchor: 'bottom' })
+            .setLngLat(place.center)
+            .addTo(this.map);
+    }
+
+    handleSelectPlace = (place) => {
+        if (!place || !Array.isArray(place.center)) return;
+        this.showSearchMarker(place);
+        this.flyToView({
+            center: place.center,
+            zoom: zoomForPlaceKind(place.kind),
+            bearing: 0,
+            pitch: 0
+        });
+    }
+
+    handleClearPlace = () => {
+        this.clearSearchMarker();
+    }
+
+    getKnownBounds = (layerId) => {
+        const layer = this.layerById[layerId];
+        if (!layer) return null;
+        const source = this.map ? this.map.getSource(layerId) : null;
+        return getLayerBounds(layer, source);
+    }
+
+    handleShowToday = () => {
+        this.setActiveYear(null);
+        this.setViewMode('today');
+    }
+
+    openStory = (storyId) => {
+        const story = stories.find(item => item.id === storyId);
+        if (!story) return;
+        this.clearSearchMarker();
+        this.enableLayer(story.layerId, { zoom: false });
+        this.flyToView({
+            center: story.center,
+            zoom: story.zoom,
+            bearing: story.bearing,
+            pitch: story.pitch
+        });
+        if (story.comparison) {
+            this.setViewMode('swipe');
+            if (this.storyCompareFrame !== null && typeof window !== 'undefined' && window.cancelAnimationFrame) {
+                window.cancelAnimationFrame(this.storyCompareFrame);
+            }
+            const applyCompare = () => {
+                this.storyCompareFrame = null;
+                if (!this.unmounted) this.setCompareLayers(story.layerId, null);
+            };
+            if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+                this.storyCompareFrame = window.requestAnimationFrame(applyCompare);
+            } else {
+                applyCompare();
+            }
+        }
+        this.setActiveStory(story.id);
+    }
+
+    closeStory = () => {
+        this.setActiveStory(null);
     }
 
     setActiveYear = (year) => {
@@ -1023,8 +1124,46 @@ class Map extends React.Component {
                     open={this.isWelcomeVisible()}
                     onClose={this.closeWelcome}
                     onExploreExample={this.handleWelcomeExample} />
+                <SearchBox
+                    layers={layers}
+                    openLayers={openLayers}
+                    panelOpen={panelOpen}
+                    onSelectPlace={this.handleSelectPlace}
+                    onClearPlace={this.handleClearPlace}
+                    onEnableLayer={this.enableLayer}
+                    onSetActiveYear={this.setActiveYear}
+                    onShowToday={this.handleShowToday}
+                    getKnownBounds={this.getKnownBounds} />
                 {/* MOUNT POINT: <Timeline /> — bottom timeline using activeYear (Phase 4). */}
+                <Timeline
+                    map={this.map}
+                    layers={layers}
+                    categories={LAYER_CATEGORIES}
+                    activeYear={this.state.activeYear}
+                    activeCategory={this.state.activeCategory}
+                    viewMode={this.state.viewMode}
+                    openLayers={openLayers}
+                    layerStatuses={layerStatuses}
+                    getView={this.getView}
+                    getKnownBounds={this.getKnownBounds}
+                    onEnableLayer={this.enableLayer}
+                    onDisableLayer={this.disableLayer}
+                    onSetActiveYear={this.setActiveYear}
+                    onSetActiveCategory={this.setActiveCategory}
+                    onSetViewMode={this.setViewMode}
+                    onSetCompareLayers={this.setCompareLayers} />
                 {/* MOUNT POINT: <StoriesPanel /> — Ankara stories using activeStoryId (Phase 4). */}
+                <StoriesPanel
+                    stories={stories}
+                    layers={layers}
+                    layerStatuses={layerStatuses}
+                    activeStoryId={this.state.activeStoryId}
+                    panelOpen={panelOpen}
+                    viewMode={this.state.viewMode}
+                    onExploreStory={this.openStory}
+                    onCloseStory={this.closeStory}
+                    onRetryLayer={this.handleRetryById} />
+                <LabelsControl map={this.map} visible={labelsVisible} panelOpen={panelOpen} />
                 {/* MOUNT POINT: <ShareButton /> — shareable URL action (Phase 5). */}
 
                 <MapToast toast={toast} onDismiss={this.hideToast} />
