@@ -1191,7 +1191,7 @@ class Map extends React.Component {
 
     // One central Escape handler, applied from the topmost layer downwards.
     handleKeyDown = (event) => {
-        if (!event || event.key !== 'Escape') return;
+        if (!event || event.key !== 'Escape' || event.defaultPrevented) return;
         const dialogOpen = typeof document !== 'undefined' && Boolean(document.querySelector('dialog[open]'));
         const searchListboxOpen = Boolean(this.searchBox && this.searchBox.hasOpenListbox && this.searchBox.hasOpenListbox());
         const action = resolveEscapeAction({
@@ -1603,6 +1603,8 @@ class Map extends React.Component {
                     openLayers={openLayers}
                     layerStatuses={layerStatuses}
                     opacity={opacity}
+                    layout={layout}
+                    labelsObscured={Boolean(this.state.searchOverlayOpen)}
                     onPositionChange={this.setComparePosition}
                     onSetCompareLayers={this.setCompareLayers}
                     onRetryLayer={this.handleRetryById}
