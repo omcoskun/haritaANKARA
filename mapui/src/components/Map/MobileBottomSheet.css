@@ -120,6 +120,17 @@
     background: var(--surface-subtle-hover);
 }
 
+/* In half/full the header row holds the share button and the close button side by side. */
+.mobileSheet-half .mobileSheetSummary,
+.mobileSheet-full .mobileSheetSummary {
+    min-height: var(--touch-target);
+}
+
+.mobileSheet-half .mobileSheetClose,
+.mobileSheet-full .mobileSheetClose {
+    margin: 0;
+}
+
 .mobileSheetOpacity {
     display: flex;
     align-items: center;

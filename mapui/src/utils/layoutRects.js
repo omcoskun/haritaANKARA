@@ -22,6 +22,15 @@ export const LAYOUT_CONSTANTS = Object.freeze({
     panelWidth: 300,
     panelGap: 12,
     panelLogoReserve: 44,
+    panelHeaderPaddingTop: 13,
+    panelHeaderPaddingRight: 8,
+    sharePanelWidth: 96,
+    sharePanelGap: 8,
+    shareSheetSize: 44,
+    shareSheetGap: 8,
+    shareSheetLeft: 8,
+    shareSheetHeaderPadding: 12,
+    shareSheetGrabberHeight: 28,
     menuButtonWidth: 120,
     topRowHeight: 44,
     searchMaxWidth: 420,
@@ -140,6 +149,7 @@ function emptyLayout(width, height, topInset) {
         visibleMap: zero,
         topRow: zero,
         search: zero,
+        share: null,
         compareExit: null,
         controls: null,
         controlGroups: [],
@@ -173,6 +183,7 @@ function buildCssVars(values) {
         '--layout-top-row-height': `${LAYOUT_CONSTANTS.topRowHeight}px`,
         '--layout-search-left': '12px',
         '--layout-search-width': '320px',
+        '--layout-share-left': '8px',
         '--layout-compare-exit-left': '0px',
         '--layout-compare-exit-width': `${LAYOUT_CONSTANTS.compareExitWidth}px`,
         '--layout-controls-right': `${LAYOUT_CONSTANTS.controlsRightPanel}px`,
@@ -283,10 +294,34 @@ export function computeLayout(options = {}) {
     const controlsRight = sheetMode ? C.controlsRightSheet : C.controlsRightPanel;
     const controlsLeft = width - controlsRight - controlSize;
 
+    // Share button: in the side panel header (panel layout, panel open), left of the search
+    // in the top row (sheet collapsed), or in the sheet header row (sheet half/full).
+    let share = null;
     let searchLeft;
-    if (sheetMode) searchLeft = 8;
-    else if (panelOpen) searchLeft = panelRightEdge + C.panelGap;
-    else searchLeft = C.panelLeft + C.menuButtonWidth + C.panelGap;
+    if (sheetMode) {
+        if (sheetState === 'collapsed') {
+            share = makeRect(C.shareSheetLeft, topRowTop, C.shareSheetSize, C.shareSheetSize);
+            searchLeft = share.x + share.width + C.shareSheetGap;
+        } else {
+            searchLeft = C.shareSheetLeft;
+            share = makeRect(
+                width - C.shareSheetHeaderPadding - C.shareSheetSize - C.shareSheetGap - C.shareSheetSize,
+                sheetTop + C.shareSheetGrabberHeight,
+                C.shareSheetSize,
+                C.shareSheetSize
+            );
+        }
+    } else if (panelOpen) {
+        searchLeft = panelRightEdge + C.panelGap;
+        share = makeRect(
+            panelRightEdge - C.panelHeaderPaddingRight - controlSize - C.sharePanelGap - C.sharePanelWidth,
+            panel.y + C.panelHeaderPaddingTop,
+            C.sharePanelWidth,
+            controlSize
+        );
+    } else {
+        searchLeft = C.panelLeft + C.menuButtonWidth + C.panelGap;
+    }
 
     const searchRightLimit = controlsLeft - 12;
     let searchAvailable = searchRightLimit - searchLeft;
@@ -585,6 +620,7 @@ export function computeLayout(options = {}) {
         '--layout-top-row-height': `${C.topRowHeight}px`,
         '--layout-search-left': `${searchLeft}px`,
         '--layout-search-width': `${searchWidth}px`,
+        '--layout-share-left': `${share ? share.x : 0}px`,
         '--layout-compare-exit-left': `${compareExit ? compareExit.x : 0}px`,
         '--layout-compare-exit-width': `${C.compareExitWidth}px`,
         '--layout-controls-right': `${controlsRight}px`,
@@ -625,6 +661,7 @@ export function computeLayout(options = {}) {
         visibleMap,
         topRow: search,
         search,
+        share,
         compareExit,
         controls,
         controlGroups,

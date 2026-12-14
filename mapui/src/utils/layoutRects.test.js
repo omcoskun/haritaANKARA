@@ -50,6 +50,7 @@ function expectInsideViewport(rect, viewport, name) {
 
 const UI_RECTS = layout => ({
     search: layout.search,
+    share: layout.share,
     compareExit: layout.compareExit,
     controls: layout.controls,
     panel: layout.panel,
@@ -71,6 +72,7 @@ describe('layout geometry at every required viewport', () => {
     test.each(VIEWPORTS)('$width x $height: default chrome does not overlap', viewport => {
         const layout = computeLayout(baseOptions(viewport));
         expectInsideViewport(layout.search, viewport, 'search');
+        expectInsideViewport(layout.share, viewport, 'share');
         expectInsideViewport(layout.controls, viewport, 'controls');
         expectInsideViewport(layout.logo, viewport, 'logo');
         expectInsideViewport(layout.attribution, viewport, 'attribution');
@@ -78,6 +80,14 @@ describe('layout geometry at every required viewport', () => {
 
         expectNoOverlap(layout.search, layout.controls, 'search vs controls');
         expectNoOverlap(layout.search, layout.panel, 'search vs panel');
+        expectNoOverlap(layout.share, layout.search, 'share vs search');
+        expectNoOverlap(layout.share, layout.controls, 'share vs controls');
+        expectNoOverlap(layout.share, layout.timelineToggle, 'share vs timeline pill');
+        if (layout.mode === 'panel') {
+            expect(rectIsInside(layout.share, layout.panel)).toBe(true);
+        } else {
+            expectNoOverlap(layout.share, layout.sheet, 'share vs sheet');
+        }
         expectNoOverlap(layout.controls, layout.logo, 'controls vs logo');
         expectNoOverlap(layout.controls, layout.attribution, 'controls vs attribution');
         if (layout.scale) expectNoOverlap(layout.controls, layout.scale, 'controls vs scale');
@@ -154,6 +164,11 @@ describe('layout geometry at every required viewport', () => {
         expectNoOverlap(labelsNotice, layout.labels.right, 'labels notice vs right label');
         expectNoOverlap(labelsNotice, layout.timelineToggle, 'labels notice vs timeline pill');
 
+        expectNoOverlap(layout.share, labels.left, 'share vs left label');
+        expectNoOverlap(layout.share, labels.right, 'share vs right label');
+        expectNoOverlap(layout.share, labelsNotice, 'share vs labels notice');
+        expectNoOverlap(layout.share, handle, 'share vs handle');
+
         expectNoOverlap(handle, layout.search, 'handle vs search');
         expectNoOverlap(handle, layout.controls, 'handle vs controls');
         expectNoOverlap(handle, layout.panel, 'handle vs panel');
@@ -175,6 +190,7 @@ describe('layout geometry at every required viewport', () => {
 
         if (layout.compareExit) {
             expectNoOverlap(layout.compareExit, layout.search, 'compare exit vs search');
+            expectNoOverlap(layout.compareExit, layout.share, 'compare exit vs share');
             expectNoOverlap(layout.compareExit, layout.controls, 'compare exit vs controls');
             expectNoOverlap(layout.compareExit, labels.left, 'compare exit vs left label');
             expectNoOverlap(layout.compareExit, labels.right, 'compare exit vs right label');
@@ -200,6 +216,7 @@ describe('layout geometry at every required viewport', () => {
 
         expectNoOverlap(timelinePanel, timelineToggle, 'timeline panel vs toggle');
         expectNoOverlap(timelinePanel, layout.search, 'timeline panel vs search');
+        expectNoOverlap(timelinePanel, layout.share, 'timeline panel vs share');
         expectNoOverlap(timelinePanel, layout.controls, 'timeline panel vs controls');
         expectNoOverlap(timelinePanel, layout.sheet, 'timeline panel vs sheet');
         expectNoOverlap(timelinePanel, layout.panel, 'timeline panel vs panel');
@@ -230,6 +247,7 @@ describe('layout geometry at every required viewport', () => {
         expect(layout.timelineVisible).toBe(false);
         expectInsideViewport(layout.welcome, viewport, 'welcome');
         expectNoOverlap(layout.welcome, layout.search, 'welcome vs search');
+        expectNoOverlap(layout.welcome, layout.share, 'welcome vs share');
         expectNoOverlap(layout.welcome, layout.controls, 'welcome vs controls');
         expectNoOverlap(layout.welcome, layout.sheet, 'welcome vs sheet');
         expectNoOverlap(layout.welcome, layout.panel, 'welcome vs panel');
@@ -244,6 +262,45 @@ describe('layout geometry at every required viewport', () => {
         if (layout.mode === 'sheet') {
             expect(layout.welcome.height).toBeGreaterThanOrEqual(180);
             expect(rectBottom(layout.welcome)).toBeLessThanOrEqual(layout.sheetTop - LAYOUT_CONSTANTS.welcomeSheetGapAboveCredits + 0.01);
+        }
+    });
+
+    test.each(VIEWPORTS)('$width x $height: share button is placed in the layout and clear of everything', viewport => {
+        const layout = computeLayout(baseOptions(viewport));
+        expectInsideViewport(layout.share, viewport, 'share');
+        if (layout.mode === 'panel') {
+            // Side panel header, next to the close button (which keeps its own 32/44px slot).
+            expect(rectIsInside(layout.share, layout.panel)).toBe(true);
+            expect(layout.share.height).toBe(layout.controlSize);
+            expect(rectRight(layout.share)).toBeLessThanOrEqual(
+                rectRight(layout.panel) - LAYOUT_CONSTANTS.panelHeaderPaddingRight - layout.controlSize - LAYOUT_CONSTANTS.sharePanelGap
+            );
+            expect(rectBottom(layout.share)).toBeLessThanOrEqual(layout.panel.y + 80);
+            expectNoOverlap(layout.share, layout.search, 'share vs search');
+            expectNoOverlap(layout.share, layout.controls, 'share vs controls');
+        } else {
+            // Collapsed sheet: 44x44 icon in the top row to the left of the search.
+            expect(layout.share.width).toBe(LAYOUT_CONSTANTS.shareSheetSize);
+            expect(layout.share.height).toBe(LAYOUT_CONSTANTS.shareSheetSize);
+            expect(layout.share.x).toBe(LAYOUT_CONSTANTS.shareSheetLeft);
+            expect(layout.share.y).toBe(layout.topRow.y);
+            expect(rectRight(layout.share)).toBeLessThanOrEqual(layout.search.x - LAYOUT_CONSTANTS.shareSheetGap);
+            expectNoOverlap(layout.share, layout.search, 'share vs search at collapsed sheet');
+            expectNoOverlap(layout.share, layout.controls, 'share vs controls at collapsed sheet');
+
+            // Half and full: 44x44 icon in the sheet header row.
+            ['half', 'full'].forEach(sheetState => {
+                const open = computeLayout(baseOptions(viewport, { sheetState }));
+                expectInsideViewport(open.share, viewport, `share at ${sheetState}`);
+                expect(rectIsInside(open.share, open.sheet)).toBe(true);
+                expect(open.share.width).toBe(LAYOUT_CONSTANTS.shareSheetSize);
+                expect(open.share.height).toBe(LAYOUT_CONSTANTS.shareSheetSize);
+                expect(open.share.y).toBe(open.sheetTop + LAYOUT_CONSTANTS.shareSheetGrabberHeight);
+                expect(open.share.y).toBeLessThan(open.sheetTop + 140);
+                expectNoOverlap(open.share, open.search, `share vs search at ${sheetState}`);
+                expectNoOverlap(open.share, open.controls, `share vs controls at ${sheetState}`);
+                expectNoOverlap(open.share, open.handle, `share vs handle at ${sheetState}`);
+            });
         }
     });
 });
@@ -393,9 +450,12 @@ describe('layout edge cases', () => {
         });
         expect(mobile.mode).toBe('sheet');
         expect(mobile.controlSize).toBe(44);
-        expect(mobile.search.x).toBe(8);
+        expect(mobile.share.x).toBe(8);
+        expect(mobile.share.width).toBe(44);
+        expect(mobile.search.x).toBe(60);
+        expect(rectRight(mobile.share)).toBe(mobile.search.x - 8);
         expect(rectRight(mobile.search)).toBe(mobile.controls.x - 12);
-        expect(mobile.search.width).toBe(248);
+        expect(mobile.search.width).toBe(196);
     });
 
     test('768x1024 portrait uses the sheet and 1024x768 keeps the panel with room for the map', () => {
@@ -426,6 +486,7 @@ describe('layout edge cases', () => {
             compareActive: true, labelsVisible: true, timelineOpen: true, topInset: 40
         });
         expect(shifted.topRow.y).toBe(plain.topRow.y + 40);
+        expect(shifted.share.y).toBe(plain.share.y + 40);
         expect(shifted.controls.y).toBe(plain.controls.y + 40);
         expect(shifted.labels.left.y).toBe(plain.labels.left.y + 40);
         expect(shifted.labelsNotice.y).toBe(plain.labelsNotice.y + 40);
@@ -467,6 +528,7 @@ describe('layout edge cases', () => {
         expect(layout.cssVars['--sheet-height']).toBe(`${layout.sheetHeight}px`);
         expect(layout.cssVars['--layout-search-left']).toBe(`${layout.search.x}px`);
         expect(layout.cssVars['--layout-search-width']).toBe(`${layout.search.width}px`);
+        expect(layout.cssVars['--layout-share-left']).toBe(`${layout.share.x}px`);
         expect(layout.cssVars['--layout-compare-label-left']).toBe(`${layout.labels.leftEdge}px`);
         expect(layout.cssVars['--layout-compare-label-max-width']).toBe(`${layout.labels.maxWidth}px`);
         expect(layout.cssVars['--layout-timeline-width']).toBe(`${390 - 16}px`);

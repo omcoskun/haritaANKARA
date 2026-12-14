@@ -1,17 +1,14 @@
-/* Minimal, clearly named mount for the share action. Layout/CSS work owns its final placement;
-   these rules only keep the button readable over the map next to the existing top bar. */
-.shareButtonMount {
-    position: absolute;
-    top: 12px;
-    right: 64px;
-    z-index: var(--z-floating-ui, 25);
-}
+/* "Paylaş" placement follows the layout model (utils/layoutRects.js):
+   - panel layout: icon + label in the side panel header next to the close button;
+   - sheet layout, collapsed: 44x44 icon chip in the top row left of the search;
+   - sheet layout, half/full: 44x44 icon in the sheet header row. */
 
 .shareButton {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
+    box-sizing: border-box;
     min-height: 40px;
     padding: 0 13px;
     color: #f4f4f5;
@@ -44,17 +41,86 @@
 
 .shareButton-compact {
     width: 44px;
+    height: 44px;
     min-height: 44px;
     padding: 0;
 }
 
-@media (max-width: 767px) {
-    .shareButtonMount {
-        top: calc(62px + env(safe-area-inset-top, 0px));
-        right: 64px;
-    }
+.shareButtonLabel {
+    white-space: nowrap;
+}
 
-    .shareButton {
-        min-height: 44px;
-    }
+.sidePanelHeaderText {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.sidePanelHeaderActions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.sidePanelHeaderActions .shareButton {
+    width: 96px;
+    height: var(--layout-control-size, 32px);
+    min-height: var(--layout-control-size, 32px);
+    padding: 0 var(--space-4);
+    color: var(--text-primary);
+    background: var(--surface-raised);
+    border-color: var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: none;
+}
+
+.sidePanelHeaderActions .shareButton:hover:not(:disabled) {
+    background: var(--surface-raised-hover);
+}
+
+.topShareButtonMount {
+    position: absolute;
+    top: calc(var(--app-top-inset, 0px) + env(safe-area-inset-top, 0px) + var(--layout-top-row-offset, 8px));
+    left: var(--layout-share-left, 8px);
+    z-index: var(--z-floating);
+    width: 44px;
+    height: 44px;
+}
+
+.topShareButtonMount .shareButton {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    color: var(--text-primary);
+    background: var(--surface-1);
+    -webkit-backdrop-filter: var(--blur-sm);
+    backdrop-filter: var(--blur-sm);
+    border-color: var(--border-default);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-chip);
+}
+
+.mobileSheetSummaryActions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.mobileSheetSummaryActions .shareButton,
+.mobileSheetSummaryActions .shareButton-compact {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    color: var(--text-primary);
+    background: var(--surface-raised);
+    border-color: var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: none;
+}
+
+.mobileSheetSummaryActions .shareButton:hover:not(:disabled) {
+    background: var(--surface-raised-hover);
 }

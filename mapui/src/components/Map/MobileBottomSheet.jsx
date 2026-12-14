@@ -3,6 +3,7 @@ import LayerPanel from './LayerPanel';
 import ActiveLayers from './ActiveLayers';
 import LayerStatus from './LayerStatus';
 import ViewModeSwitch from './ViewModeSwitch';
+import ShareButton from './ShareButton';
 import {
     COMPARE_ERROR_REASON,
     getLayerErrorReason,
@@ -348,8 +349,20 @@ class MobileBottomSheet extends React.Component {
 
                 <div className="mobileSheetSummary">
                     {activeLayer ? (
-                        <React.Fragment>
-                            <span className="mobileSheetLayerName">{activeLayer.displayName}</span>
+                        <span className="mobileSheetLayerName">{activeLayer.displayName}</span>
+                    ) : (
+                        <p className="mobileSheetHint">
+                            Açık katman yok. Bir yıl seçmek için “Katmanlar”a dokunun.
+                        </p>
+                    )}
+                    <div className="mobileSheetSummaryActions">
+                        {state !== 'collapsed' && (
+                            <ShareButton
+                                compact
+                                getShareUrl={this.props.getShareUrl}
+                                showToast={this.props.showToast} />
+                        )}
+                        {activeLayer && (
                             <button
                                 type="button"
                                 className="mobileSheetClose"
@@ -357,12 +370,8 @@ class MobileBottomSheet extends React.Component {
                                 aria-label={`${activeLayer.displayName} katmanını kapat`}>
                                 ×
                             </button>
-                        </React.Fragment>
-                    ) : (
-                        <p className="mobileSheetHint">
-                            Açık katman yok. Bir yıl seçmek için “Katmanlar”a dokunun.
-                        </p>
-                    )}
+                        )}
+                    </div>
                 </div>
 
                 {activeLayer && (
