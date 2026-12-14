@@ -1,5 +1,5 @@
 import React from 'react';
-import { LAYER_CATEGORIES } from '../../data/layers';
+import { formatLayerYear, LAYER_CATEGORIES } from '../../data/layers';
 
 export const GEOREFERENCE_NOTE = 'Tarihî haritalar elle koordinatlandırıldığı için günümüz haritasıyla birkaç metre ile onlarca metre arasında kayma olabilir.';
 
@@ -20,7 +20,7 @@ export function getLayerInfoRows(layer) {
         if (hasValue(value)) rows.push({ label, value: String(value) });
     };
     add('Harita adı', layer.displayName);
-    add('Yıl', layer.year);
+    add('Yıl', formatLayerYear(layer));
     add('Kategori', CATEGORY_LABELS[layer.category] || layer.category);
     add('Kaynak', layer.source);
     add('Hazırlayan kurum', layer.institution);

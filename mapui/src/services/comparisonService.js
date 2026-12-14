@@ -36,6 +36,7 @@
 // means today's imagery, which is the only right side implemented so far. A second historical
 // layer on the right would be added to the extra map as a second clipped area.
 import { clampComparePosition } from '../utils/viewState';
+import { formatYearLabel } from '../data/layers';
 import { getLayerStatus, LAYER_STATUS } from './layerService';
 import { createSourceSpec } from './mapSourceService';
 
@@ -82,13 +83,25 @@ export function labelVisibility(position) {
 export function compareLabel(layer) {
     if (!layer) return '';
     const shortName = typeof layer.shortName === 'string' ? layer.shortName.trim() : '';
-    if (!shortName) return typeof layer.displayName === 'string' ? layer.displayName : '';
     const year = typeof layer.year === 'number' && Number.isFinite(layer.year) ? layer.year : null;
-    if (!year) return shortName;
-    const yearText = String(year);
-    if (!shortName.includes(yearText)) return `${yearText} ${shortName}`;
-    const rest = shortName.split(yearText).join(' ').replace(/\s{2,}/g, ' ').trim();
-    return rest ? `${yearText} ${rest}` : yearText;
+    if (!year) return shortName || (typeof layer.displayName === 'string' ? layer.displayName : '');
+    const yearDigits = String(year);
+    const yearText = formatYearLabel(year, Boolean(layer.yearApproximate));
+    if (!shortName) return yearText;
+    if (shortName.includes(yearText)) {
+        const rest = shortName.split(yearText).join(' ').replace(/\s{2,}/g, ' ').trim();
+        return rest ? `${yearText} ${rest}` : yearText;
+    }
+    if (shortName.includes(yearDigits)) {
+        if (layer.yearApproximate) {
+            return shortName.includes(`~${yearDigits}`)
+                ? shortName
+                : shortName.replace(yearDigits, `~${yearDigits}`);
+        }
+        const rest = shortName.split(yearDigits).join(' ').replace(/\s{2,}/g, ' ').trim();
+        return rest ? `${yearText} ${rest}` : yearText;
+    }
+    return `${yearText} ${shortName}`;
 }
 
 // Keyboard control for the divider handle. Returns null when the key is not ours, so the

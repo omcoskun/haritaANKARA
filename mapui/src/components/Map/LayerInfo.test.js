@@ -23,6 +23,19 @@ describe('layer info metadata rows', () => {
         expect(rows.find(row => row.label === 'Orijinal görüntü').href).toBe('https://example.org/original.jpg');
     });
 
+    test('shows approximate years with a tilde and omits missing years', () => {
+        const approxRows = getLayerInfoRows({
+            id: 'a', displayName: '~1928 Jansen — genel plan', year: 1928, yearApproximate: true,
+            category: 'plan', source: 'mapbox://example.a'
+        });
+        expect(approxRows.find(row => row.label === 'Yıl').value).toBe('~1928');
+        const noYearRows = getLayerInfoRows({
+            id: 'b', displayName: 'Gar (hava fotoğrafı)', year: null,
+            category: 'aerialPhoto', source: 'mapbox://example.b'
+        });
+        expect(noYearRows.some(row => row.label === 'Yıl')).toBe(false);
+    });
+
     test('always provides the generic georeferencing note', () => {
         expect(GEOREFERENCE_NOTE).toBe(
             'Tarihî haritalar elle koordinatlandırıldığı için günümüz haritasıyla birkaç metre ile onlarca metre arasında kayma olabilir.'

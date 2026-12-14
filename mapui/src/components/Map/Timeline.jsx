@@ -13,6 +13,7 @@ import {
     UNKNOWN_COVERAGE_NOTE
 } from '../../utils/timeline';
 import { COVERAGE, coverage } from '../../utils/layerCoverage';
+import { formatYearLabel } from '../../data/layers';
 import {
     getLayerErrorMessage,
     getLayerErrorReason,
@@ -156,9 +157,10 @@ class Timeline extends React.Component {
         const group = timeline.find(item => item.year === selectedYear);
         if (!group) return null;
         const candidates = candidatesFor(group, this.props.activeCategory);
+        const yearLabel = formatYearLabel(group.year, group.yearApproximate);
         if (candidates.length === 0) {
             return (
-                <p className="timelineHint">{selectedYear} yılı için bu kategoride görüntü yok.</p>
+                <p className="timelineHint">{yearLabel} yılı için bu kategoride görüntü yok.</p>
             );
         }
         const openLayers = this.props.openLayers || [];
@@ -177,7 +179,7 @@ class Timeline extends React.Component {
         return (
             <div className="timelineDetail">
                 {candidates.length > 1 && (
-                    <div className="timelineChooser" role="group" aria-label={`${selectedYear} yılı görüntüleri`}>
+                    <div className="timelineChooser" role="group" aria-label={`${yearLabel} yılı görüntüleri`}>
                         <span className="timelineChooserLabel">Bu yılın görüntüleri:</span>
                         {candidates.map(layer => (
                             <button
@@ -287,15 +289,16 @@ class Timeline extends React.Component {
                             {filtered.map(group => {
                                 const isActive = selectedYear === group.year;
                                 const count = group.layers.length;
+                                const yearLabel = formatYearLabel(group.year, group.yearApproximate);
                                 return (
                                     <button
                                         key={group.year}
                                         type="button"
                                         className={`timelineYear${isActive ? ' isActive' : ''}`}
                                         aria-pressed={isActive}
-                                        aria-label={`${group.year}${count > 1 ? ` (${count} görüntü)` : ''}`}
+                                        aria-label={`${yearLabel}${count > 1 ? ` (${count} görüntü)` : ''}`}
                                         onClick={() => this.selectYear(group)}>
-                                        <span>{group.year}</span>
+                                        <span>{yearLabel}</span>
                                         {count > 1 && <span className="timelineYearCount" aria-hidden="true">{count}</span>}
                                     </button>
                                 );
