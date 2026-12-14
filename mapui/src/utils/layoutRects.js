@@ -27,6 +27,10 @@ export const LAYOUT_CONSTANTS = Object.freeze({
     menuButtonWidth: 120,
     topRowHeight: 44,
     searchMaxWidth: 420,
+    searchResultsMaxHeight: 320,
+    searchResultsUsableFraction: 0.4,
+    searchResultsWrapper: 18,
+    searchResultsClearance: 8,
     sheetSearchLeft: 60,
     sheetSearchRightReserve: 124,
     sheetSearchGap: 12,
@@ -59,6 +63,9 @@ export const LAYOUT_CONSTANTS = Object.freeze({
     labelsNoticeWidth: 240,
     labelsNoticeHeight: 44,
     labelsNoticeGap: 8,
+    layerInfoWidth: 420,
+    layerInfoMaxHeight: 640,
+    layerInfoClearance: 8,
     toastGap: 8,
     toastMaxWidth: 420,
     previewMinWidth: 900,
@@ -210,6 +217,11 @@ function buildCssVars(values) {
         '--layout-top-row-height': `${C.topRowHeight}px`,
         '--layout-search-left': '12px',
         '--layout-search-width': '320px',
+        '--layout-search-results-max-height': '0px',
+        '--layout-layer-info-left': '0px',
+        '--layout-layer-info-top': '0px',
+        '--layout-layer-info-width': `${C.layerInfoWidth}px`,
+        '--layout-layer-info-max-height': '0px',
         '--layout-share-left': '8px',
         '--layout-share-top': `${C.panelGutter}px`,
         '--layout-compare-exit-left': '0px',
@@ -295,6 +307,9 @@ function emptyLayout(width, height, topInset, safeInsets) {
         scale: null,
         preview: null,
         activeSummary: null,
+        layerInfo: null,
+        searchResults: { maxHeight: 0, bottomLimit: 0, top: 0 },
+        searchResultsMaxHeight: 0,
         bottomSurface: 'idle-sheet',
         bottomOccupied: 0,
         bottomEdge: Math.max(0, height),
@@ -675,7 +690,7 @@ export function computeLayout(options = {}) {
     // Desktop timeline, active summary and welcome share the bottom-control anchor.
     const timelineAllowed = sheetMode
         ? bottomSurface === 'timeline'
-        : !welcomeVisible;
+        : !welcomeVisible && !blockingDialog;
     let timelineToggle = null;
     let timelinePanel = null;
     let timelineStrip = null;
@@ -778,6 +793,73 @@ export function computeLayout(options = {}) {
         );
     }
 
+    // Layer information dialog (spec 6.11 + 4.8 collision policy): on panel layouts it must
+    // stay clear of the open side panel, the top row, the credits and the timeline trigger.
+    // It is centered when that fits and shifted into the available map area otherwise.
+    let layerInfo = null;
+    if (!sheetMode) {
+        const infoWidth = Math.max(0, Math.min(C.layerInfoWidth, width - 32));
+        const mapLeftLimit = panel
+            ? Math.max(safeLeft + C.panelGutter, rectRight(panel) + C.panelGap)
+            : safeLeft + C.panelGutter;
+        const mapRightLimit = Math.min(width - safeRight - C.panelGutter, width);
+        let infoLeft = Math.round((width - infoWidth) / 2);
+        if (infoLeft < mapLeftLimit) {
+            const span = Math.max(0, mapRightLimit - mapLeftLimit);
+            infoLeft = Math.round(mapLeftLimit + Math.max(0, (span - infoWidth) / 2));
+        }
+        infoLeft = Math.max(
+            safeLeft + C.panelGutter,
+            Math.min(infoLeft, Math.max(safeLeft + C.panelGutter, width - safeRight - C.panelGutter - infoWidth))
+        );
+        const infoTopLimit = topRowBottom + C.layerInfoClearance;
+        const infoBottomLimit = Math.max(infoTopLimit, creditRowTop - C.layerInfoClearance);
+        const infoAvailableHeight = Math.max(0, infoBottomLimit - infoTopLimit);
+        const infoMaxHeight = Math.max(0, Math.min(
+            C.layerInfoMaxHeight,
+            usableHeight - 48,
+            infoAvailableHeight
+        ));
+        layerInfo = {
+            x: infoLeft,
+            width: infoWidth,
+            maxHeight: infoMaxHeight,
+            topLimit: infoTopLimit,
+            bottomLimit: infoBottomLimit,
+            centerY: Math.round((infoTopLimit + infoBottomLimit) / 2)
+        };
+    }
+
+    // Search result list maximum height (spec 6.2): min(320, 40% usable height, available
+    // collision-free space above the bottom surface, credits, timeline trigger, contextual
+    // surfaces and comparison handle). The wrapper overhead covers the 8 px gap, dropdown
+    // padding/border and an 8 px clearance below the results.
+    let searchResultsBottomLimit = creditRowTop;
+    if (timelinePanel) searchResultsBottomLimit = Math.min(searchResultsBottomLimit, timelinePanel.y);
+    if (timelineToggle) searchResultsBottomLimit = Math.min(searchResultsBottomLimit, timelineToggle.y);
+    if (welcome) searchResultsBottomLimit = Math.min(searchResultsBottomLimit, welcome.y);
+    if (activeSummary) searchResultsBottomLimit = Math.min(searchResultsBottomLimit, activeSummary.y);
+    if (preview && preview.x < rectRight(search)) {
+        searchResultsBottomLimit = Math.min(searchResultsBottomLimit, preview.y);
+    }
+    if (handleHitRect) {
+        searchResultsBottomLimit = Math.min(searchResultsBottomLimit, handleHitRect.y);
+    }
+    const searchResultsAvailable = searchResultsBottomLimit
+        - rectBottom(search)
+        - C.searchResultsWrapper
+        - C.searchResultsClearance;
+    const searchResultsMaxHeight = Math.max(0, Math.floor(Math.min(
+        C.searchResultsMaxHeight,
+        usableHeight * C.searchResultsUsableFraction,
+        searchResultsAvailable
+    )));
+    const searchResults = {
+        maxHeight: searchResultsMaxHeight,
+        bottomLimit: searchResultsBottomLimit,
+        top: rectBottom(search) + C.searchResultsWrapper
+    };
+
     const toastTop = Math.max(
         topRowBottom,
         compareActive ? labelTop + C.compareLabelHeight : 0,
@@ -818,6 +900,11 @@ export function computeLayout(options = {}) {
         '--layout-top-row-height': `${topRowHeight}px`,
         '--layout-search-left': `${searchLeft}px`,
         '--layout-search-width': `${searchWidth}px`,
+        '--layout-search-results-max-height': `${searchResultsMaxHeight}px`,
+        '--layout-layer-info-left': `${layerInfo ? layerInfo.x : 0}px`,
+        '--layout-layer-info-top': `${layerInfo ? layerInfo.centerY : 0}px`,
+        '--layout-layer-info-width': `${layerInfo ? layerInfo.width : C.layerInfoWidth}px`,
+        '--layout-layer-info-max-height': `${layerInfo ? layerInfo.maxHeight : 0}px`,
         '--layout-share-left': `${share ? share.x : 0}px`,
         '--layout-share-top': `${topRowY}px`,
         '--layout-compare-exit-left': `${compareExit ? compareExit.x : 0}px`,
@@ -901,6 +988,9 @@ export function computeLayout(options = {}) {
         attributionCompact,
         scale,
         preview,
+        layerInfo,
+        searchResults,
+        searchResultsMaxHeight,
         bottomSurface,
         bottomOccupied,
         bottomEdge,
