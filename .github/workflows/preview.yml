@@ -1,0 +1,67 @@
+name: Önizleme siteleri
+
+# Her önizleme dalını kendi alt klasörüne derleyip gh-pages dalına yayımlar:
+#   https://omcoskun.github.io/haritaANKARA/<slug>/
+# Hangi dalların yayımlanacağı preview/previews.json içinde. Dal ilerlemediyse yeniden derlenmez.
+# GitHub, "push" olaylarını yalnızca o dalda bu dosya varsa tetikler; önizlenen dallara
+# dokunmamak için dalları her 10 dakikada bir yoklarız. Hemen yenilemek için:
+#   gh workflow run preview.yml -R omcoskun/haritaANKARA
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  push:
+    branches: [preview-site]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Dal değişmemiş olsa da hepsini yeniden derle'
+        type: boolean
+        default: false
+      only:
+        description: 'Yalnızca bu klasörü (slug) derle'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: preview-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: site
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Derle
+        id: build
+        env:
+          FORCE: ${{ inputs.force && '--force' || '' }}
+          ONLY: ${{ inputs.only }}
+        run: node preview/build.mjs --site site --work "$RUNNER_TEMP/previews" $FORCE ${ONLY:+--only "$ONLY"}
+
+      - name: gh-pages dalına yayımla
+        if: ${{ !cancelled() }}
+        working-directory: site
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
+          git commit -m "Önizlemeleri güncelle ($(date -u +%Y-%m-%dT%H:%MZ))"
+          for i in 1 2 3; do
+            git push origin HEAD:gh-pages && exit 0
+            git pull --rebase origin gh-pages
+          done
+          exit 1

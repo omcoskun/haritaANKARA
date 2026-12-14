@@ -1,0 +1,34 @@
+{
+  "siteBase": "/haritaANKARA",
+  "default": "codex-feature-historical-explorer",
+  "previews": [
+    {
+      "slug": "upstream-master",
+      "label": "Mevcut",
+      "note": "saricicekibrahim/haritaankara master (karşılaştırma tabanı)",
+      "repo": "saricicekibrahim/haritaankara",
+      "ref": "master"
+    },
+    {
+      "slug": "codex-feature-historical-explorer",
+      "label": "Tarihî Keşif",
+      "note": "Geliştirilen yeni sürüm",
+      "repo": "omcoskun/haritaANKARA",
+      "ref": "codex/feature-historical-explorer"
+    },
+    {
+      "slug": "maplibre",
+      "label": "MapLibre",
+      "note": "Yalnızca MapLibre geçişi",
+      "repo": "omcoskun/haritaANKARA",
+      "ref": "feat/maplibre"
+    },
+    {
+      "slug": "site",
+      "label": "Eski (Mapbox GL)",
+      "note": "Önceki canlı site: Mapbox GL JS + react-scripts",
+      "repo": "omcoskun/haritaANKARA",
+      "ref": "site"
+    }
+  ]
+}
