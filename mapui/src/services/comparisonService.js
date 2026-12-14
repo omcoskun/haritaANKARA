@@ -27,6 +27,11 @@
 //    `pointer-events: none`, and its camera is mirrored on every main-map 'move' with jumpTo, so
 //    both images always share centre, zoom, bearing, pitch and padding.
 //
+//    Trade-off: MapLibre does not know about the CSS clip, so the hidden half of the extra map
+//    still loads tiles for the single compared historical layer (never for the satellite). The
+//    alternative — resizing the overlay canvas to P% and compensating with padding on every
+//    drag frame — would make the divider stutter and rebuild the WebGL viewport continuously.
+//
 // The comparison state itself is generic ({ leftLayerId, rightLayerId }); rightLayerId === null
 // means today's imagery, which is the only right side implemented so far. A second historical
 // layer on the right would be added to the extra map as a second clipped area.
