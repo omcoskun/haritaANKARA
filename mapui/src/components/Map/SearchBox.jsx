@@ -766,7 +766,6 @@ class SearchBox extends React.Component {
                         placeholder={compactPlaceholder ? SEARCH_PLACEHOLDER_SHORT : SEARCH_PLACEHOLDER}
                         autoComplete="off"
                         spellCheck="false"
-                        enterKeyHint="search"
                         value={query}
                         onFocus={this.handleFocus}
                         onChange={this.handleChange}
