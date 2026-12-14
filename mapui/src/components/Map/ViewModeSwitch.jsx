@@ -163,12 +163,9 @@ class ViewModeSwitch extends React.Component {
         const current = normalizeViewMode(this.props.viewMode);
         const changed = option.id !== current;
         if (changed && this.props.onChange) this.props.onChange(option.id);
-        const wasOpen = this.state.open;
-        if (wasOpen) {
-            this.setState({ open: false }, () => {
-                if (option.id === 'opacity') return;
-                this.focusTrigger();
-            });
+        if (this.state.open) this.setState({ open: false });
+        if (option.id !== 'opacity') {
+            this.scheduleFrame(() => this.focusTrigger());
         }
         if (option.id === 'opacity') {
             // Let the parent reveal the range control first (for example expand the sheet),

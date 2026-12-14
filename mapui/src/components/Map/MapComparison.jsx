@@ -129,6 +129,7 @@ class MapComparison extends React.Component {
     }
 
     handleViewportResize = () => {
+        this.cancelDragFrame();
         if (this.isActive()) this.applyVisual(this.currentVisualPosition());
     }
 
@@ -720,8 +721,15 @@ class MapComparison extends React.Component {
     }
 
     handleLostPointerCapture = (event) => {
-        if (!this.drag) return;
-        this.handlePointerCancel(event);
+        if (this.drag) {
+            this.handlePointerCancel(event);
+            return;
+        }
+        if (!this.pendingDrag) return;
+        const target = this.pendingDrag.target || (event && event.currentTarget);
+        const pointerId = event ? event.pointerId : this.dragPointerId;
+        this.clearDragState();
+        this.releasePointer(target, pointerId);
     }
 
     handleKeyDown = (event) => {
@@ -742,7 +750,11 @@ class MapComparison extends React.Component {
         if (!layout || !layout.viewport || !layout.logo) return null;
         const safeInsets = layout.safeInsets || { left: 0, right: 0 };
         const topLimit = (layout.topRow ? layout.topRow.y + layout.topRow.height : 52) + 8;
-        const bottomLimit = layout.logo.y - 8;
+        let bottomLimit = layout.logo.y - 8;
+        if (layout.preview) {
+            // Keep the interactive trigger 12 px clear of the reserved preview rectangle.
+            bottomLimit = Math.min(bottomLimit, layout.preview.y - 12);
+        }
         return placeCompareSettingsButton({
             width: layout.viewport.width,
             safeLeft: safeInsets.left || 0,

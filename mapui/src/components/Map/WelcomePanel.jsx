@@ -36,6 +36,8 @@ class WelcomePanel extends React.Component {
             this.attachMeasurement();
         } else if (prevProps.open && !this.props.open) {
             this.detachMeasurement();
+        } else if (this.props.open) {
+            this.measure();
         }
     }
 
