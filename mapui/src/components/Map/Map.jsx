@@ -196,6 +196,7 @@ class Map extends React.Component {
         this.toastTimer = null;
         this.toastCounter = 0;
         this.searchListboxOpen = false;
+        this.pendingToast = null;
         this.pendingCompareHandleFocus = false;
         // Room the mobile sheet takes at the bottom of the map, in pixels (see setMapPadding).
         this.sheetPaddingPx = 0;
@@ -335,6 +336,7 @@ class Map extends React.Component {
             this.toastTimer = null;
         }
         this.clearSearchMarker();
+        this.pendingToast = null;
         if (this.compareFrame !== null && typeof window !== 'undefined' && window.cancelAnimationFrame) {
             window.cancelAnimationFrame(this.compareFrame);
             this.compareFrame = null;
@@ -1286,14 +1288,19 @@ class Map extends React.Component {
     }
 
     // Geolocation errors and other notices: a small toast that hides itself after a few seconds.
-    showToast = (message) => {
+    // While the search dropdown occupies the toast area, confirmations wait for it to close.
+    showToast = (message, options) => {
         if (!message || this.unmounted) return;
+        if (this.searchListboxOpen) {
+            this.pendingToast = { message, options };
+            return;
+        }
         this.toastCounter += 1;
         const id = this.toastCounter;
         if (this.toastTimer) clearTimeout(this.toastTimer);
         this.toastRemaining = TOAST_DURATION_MS;
         this.toastStartedAt = Date.now();
-        this.setState({ toast: { id, message } });
+        this.setState({ toast: { id, message, kind: options && options.kind } });
         this.toastTimer = setTimeout(() => {
             this.toastTimer = null;
             if (this.unmounted) return;
@@ -1493,6 +1500,11 @@ class Map extends React.Component {
 
     handleSearchListboxChange = (open) => {
         this.searchListboxOpen = Boolean(open);
+        if (!this.searchListboxOpen && this.pendingToast) {
+            const pending = this.pendingToast;
+            this.pendingToast = null;
+            this.showToast(pending.message, pending.options);
+        }
     }
 
     handleSearchOverlayChange = (open) => {
