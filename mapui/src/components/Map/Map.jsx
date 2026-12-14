@@ -310,6 +310,13 @@ class Map extends React.Component {
         if (wasSheet !== isSheet) {
             this.setPanelOpen(!isSheet);
         }
+        const urlStateChanged = prevState.openLayers !== this.state.openLayers
+            || prevState.opacity !== this.state.opacity
+            || prevState.activeYear !== this.state.activeYear
+            || prevState.viewMode !== this.state.viewMode
+            || prevState.compare !== this.state.compare
+            || prevState.labelsVisible !== this.state.labelsVisible;
+        if (urlStateChanged && this.urlSync) this.urlSync.schedule();
         this.syncControlsLayout(this.getLayout());
     }
 
@@ -361,13 +368,6 @@ class Map extends React.Component {
         if (typeof this.mapControls.setHidden === 'function') {
             this.mapControls.setHidden(layout.controlsHidden);
         }
-        const urlStateChanged = prevState.openLayers !== this.state.openLayers
-            || prevState.opacity !== this.state.opacity
-            || prevState.activeYear !== this.state.activeYear
-            || prevState.viewMode !== this.state.viewMode
-            || prevState.compare !== this.state.compare
-            || prevState.labelsVisible !== this.state.labelsVisible;
-        if (urlStateChanged && this.urlSync) this.urlSync.schedule();
     }
 
     handleMapLoad = () => {
