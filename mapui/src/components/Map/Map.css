@@ -138,12 +138,21 @@
 }
 
 .mapApp .maplibregl-ctrl-attrib.maplibregl-compact.maplibregl-compact-show {
+    justify-content: flex-start;
     width: auto;
     max-width: min(360px, calc(100vw - 24px));
     height: auto;
+    max-height: none;
     min-height: var(--touch-target);
     padding: 8px 44px 8px 12px;
+    overflow: visible;
     border-radius: var(--radius-md);
+}
+
+.mapApp .maplibregl-ctrl-attrib.maplibregl-compact.maplibregl-compact-show .maplibregl-ctrl-attrib-inner {
+    max-height: none;
+    overflow: visible;
+    white-space: normal;
 }
 
 .mapApp .maplibregl-ctrl-attrib.maplibregl-compact.maplibregl-compact-show .maplibregl-ctrl-attrib-button {

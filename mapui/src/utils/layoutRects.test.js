@@ -361,6 +361,14 @@ describe('responsive positions and ownership', () => {
         expect(layout.scale).toEqual({ x: 1318, y: 826, width: 110, height: 18 });
     });
 
+    test('desktop compact attribution keeps a 44 x 44 target with 4 px bottom clearance', () => {
+        const layout = computeLayout({ width: 1440, height: 900, attributionCompact: true });
+        expect(layout.attributionCompact).toBe(true);
+        expect(layout.attribution).toEqual({ x: 1440 - 12 - 44, y: 900 - 4 - 44, width: 44, height: 44 });
+        expect(rectBottom(layout.attribution)).toBe(900 - 4);
+        expectNoOverlap(layout.controls, layout.attribution);
+    });
+
     test('panel open moves the search field and keeps the panel open state explicit', () => {
         const layout = computeLayout({ width: 1440, height: 900, panelOpen: true });
         expect(layout.panel).toEqual({ x: 12, y: 12, width: 300, height: 820 });
