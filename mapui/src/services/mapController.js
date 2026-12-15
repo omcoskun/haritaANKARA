@@ -127,15 +127,31 @@ export function resetNorthPitch(map) {
 }
 
 // Screen-space insets that stay out of the way of a panel or a bottom sheet. MapLibre then
-// centres flyTo/zoom-to-layer results in the visible part of the map.
+// centres flyTo/zoom-to-layer results in the visible part of the map. MapLibre's setPadding()
+// calls jumpTo() internally, so unchanged padding is never re-applied: that would interrupt
+// an in-flight camera animation (for example the Kızılay welcome flight).
 export function setMapPadding(map, padding = {}) {
     if (!map || typeof map.setPadding !== 'function') return false;
-    map.setPadding({
+    const next = {
         top: 0,
         right: 0,
         bottom: 0,
         left: 0,
         ...padding
-    });
+    };
+    if (typeof map.getPadding === 'function') {
+        try {
+            const current = map.getPadding();
+            if (current
+                && ['top', 'right', 'bottom', 'left'].every(key => (
+                    Math.abs(Number(current[key] || 0) - Number(next[key] || 0)) < 0.01
+                ))) {
+                return false;
+            }
+        } catch (error) {
+            // Measuring failed: fall through and apply the padding.
+        }
+    }
+    map.setPadding(next);
     return true;
 }

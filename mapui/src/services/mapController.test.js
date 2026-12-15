@@ -8,6 +8,7 @@ import {
     resetNorthPitch,
     setLayerOpacity,
     setLayerVisible,
+    setMapPadding,
     zoomToLayerBounds
 } from './mapController';
 
@@ -103,6 +104,21 @@ describe('mapController', () => {
             }
         ]);
         expect(map.calls[0][1]).not.toHaveProperty('padding');
+    });
+
+    test('setMapPadding skips unchanged padding so camera animations are not interrupted', () => {
+        const calls = [];
+        let current = { top: 0, right: 0, bottom: 0, left: 0 };
+        const map = {
+            getPadding: () => ({ ...current }),
+            setPadding: next => { current = { ...next }; calls.push(next); }
+        };
+        expect(setMapPadding(map, { bottom: 0 })).toBe(false);
+        expect(calls).toHaveLength(0);
+        expect(setMapPadding(map, { bottom: 152 })).toBe(true);
+        expect(calls).toEqual([{ top: 0, right: 0, bottom: 152, left: 0 }]);
+        expect(setMapPadding(map, { bottom: 152 })).toBe(false);
+        expect(calls).toHaveLength(1);
     });
 
     test('flyToView, getView and resetNorthPitch use defined camera fields only', () => {
