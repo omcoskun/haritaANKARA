@@ -54,6 +54,8 @@ describe('map controls', () => {
         expect(MAP_CONTROL_LABELS.fullscreen).toBe('Tam ekran');
         expect(MAP_CONTROL_LABELS.locate).toBe('Konumumu bul');
         expect(MAP_CONTROL_LABELS.north).toBe('Kuzeyi göster');
+        expect(MAP_CONTROL_LABELS.zoomIn).toBe('Yakınlaştır');
+        expect(MAP_CONTROL_LABELS.zoomOut).toBe('Uzaklaştır');
         expect(MAP_CONTROL_LABELS.about).toBe('Harita Ankara nedir?');
     });
 
