@@ -183,6 +183,8 @@ class Map extends React.Component {
         this.searchBox = null;
         this.compareFrame = null;
         this.attributionControl = null;
+        this.attributionObserver = null;
+        this.attributionCheckTimer = null;
         this.gazetteerAttributionAdded = false;
         this.mapboxToken = getMapboxToken();
         this.sourceOverrides = getSourceOverrides();
@@ -221,6 +223,7 @@ class Map extends React.Component {
             layerInfoLayerId: null,
             safeInsets: { top: 0, right: 0, bottom: 0, left: 0 },
             previewTopInset: 0,
+            attributionCompact: false,
             labelsSettingsOpen: false,
             searchOverlayOpen: false,
             welcomeHeight: 0,
@@ -335,6 +338,7 @@ class Map extends React.Component {
             clearTimeout(this.toastTimer);
             this.toastTimer = null;
         }
+        this.disconnectAttributionObserver();
         this.clearSearchMarker();
         this.pendingToast = null;
         if (this.compareFrame !== null && typeof window !== 'undefined' && window.cancelAnimationFrame) {
@@ -454,6 +458,7 @@ class Map extends React.Component {
             compareActive: state.viewMode === 'swipe',
             comparePosition: state.compare.position,
             labelsVisible: state.labelsVisible,
+            attributionCompact: state.attributionCompact,
             dialogOpen: state.aboutOpen || Boolean(state.layerInfoLayerId),
             viewportOffsetTop: viewport.offsetTop || 0,
             viewportOffsetLeft: viewport.offsetLeft || 0
@@ -571,6 +576,83 @@ class Map extends React.Component {
         });
     }
 
+    disconnectAttributionObserver() {
+        if (this.attributionObserver) {
+            try { this.attributionObserver.disconnect(); } catch (error) { /* already gone */ }
+            this.attributionObserver = null;
+        }
+        if (this.attributionCheckTimer) {
+            clearTimeout(this.attributionCheckTimer);
+            this.attributionCheckTimer = null;
+        }
+    }
+
+    getAttributionElement() {
+        if (!this.map || typeof this.map.getContainer !== 'function') return null;
+        const container = this.map.getContainer();
+        if (!container || typeof container.querySelector !== 'function') return null;
+        return container.querySelector('.maplibregl-ctrl-attrib');
+    }
+
+    observeAttribution(element) {
+        if (this.attributionObserver) {
+            try { this.attributionObserver.disconnect(); } catch (error) { /* already gone */ }
+            this.attributionObserver = null;
+        }
+        if (typeof MutationObserver === 'undefined' || !element) return;
+        const inner = typeof element.querySelector === 'function'
+            ? element.querySelector('.maplibregl-ctrl-attrib-inner')
+            : null;
+        if (!inner) return;
+        try {
+            this.attributionObserver = new MutationObserver(() => this.scheduleAttributionCheck());
+            this.attributionObserver.observe(inner, {
+                childList: true,
+                subtree: true,
+                characterData: true
+            });
+        } catch (error) {
+            this.attributionObserver = null;
+        }
+    }
+
+    scheduleAttributionCheck = () => {
+        if (this.unmounted) return;
+        if (this.attributionCheckTimer) clearTimeout(this.attributionCheckTimer);
+        this.attributionCheckTimer = setTimeout(() => {
+            this.attributionCheckTimer = null;
+            this.checkAttributionOverflow();
+        }, 0);
+    }
+
+    // The expanded desktop attribution is 44 px high with hidden overflow. When provider
+    // credits wrap past that height (for example after the OpenStreetMap gazetteer credit is
+    // added), rebuild the control compact so the 44 x 44 (i) trigger opens the complete list.
+    checkAttributionOverflow = () => {
+        if (!this.map || this.unmounted) return;
+        if (isSheetViewport(this.state.viewport.width, this.state.viewport.height)) return;
+        if (this.state.attributionCompact) return;
+        const element = this.getAttributionElement();
+        if (!element) return;
+        if (element.classList && element.classList.contains('maplibregl-compact')) return;
+        const inner = typeof element.querySelector === 'function'
+            ? element.querySelector('.maplibregl-ctrl-attrib-inner')
+            : null;
+        if (!inner) return;
+        const clientHeight = element.clientHeight || 0;
+        const scrollHeight = element.scrollHeight || 0;
+        const innerRect = typeof inner.getBoundingClientRect === 'function'
+            ? inner.getBoundingClientRect()
+            : null;
+        const exceeds = scrollHeight > clientHeight + 1
+            || (innerRect && innerRect.height > 45);
+        if (!exceeds) return;
+        this.setState({ attributionCompact: true }, () => {
+            if (this.unmounted) return;
+            this.addAttributionControl();
+        });
+    }
+
     addAttributionControl() {
         if (!this.map) return;
         if (this.attributionControl) this.map.removeControl(this.attributionControl);
@@ -578,14 +660,20 @@ class Map extends React.Component {
             ? [...BASE_ATTRIBUTION_LINKS, OSM_ATTRIBUTION_LINK]
             : BASE_ATTRIBUTION_LINKS.slice();
         const sheetMode = isSheetViewport(this.state.viewport.width, this.state.viewport.height);
+        const compact = sheetMode || Boolean(this.state.attributionCompact);
         this.attributionControl = new maplibregl.AttributionControl({
             customAttribution: links,
-            compact: sheetMode
+            compact
         });
         this.map.addControl(this.attributionControl, 'bottom-right');
-        // Keep the credits folded behind the (i) button on narrow screens, as set up on start.
-        const compact = this.map.getContainer().querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show');
-        if (compact) compact.classList.remove('maplibregl-compact-show');
+        const element = this.getAttributionElement();
+        // Keep the credits folded behind the (i) button on compact layouts and while the
+        // expanded content does not fit, as set up on start.
+        if (element && element.classList && element.classList.contains('maplibregl-compact-show')) {
+            element.classList.remove('maplibregl-compact-show');
+        }
+        this.observeAttribution(element);
+        if (!compact && element) this.scheduleAttributionCheck();
     }
 
     // Search or labels loaded the OpenStreetMap gazetteer: credit it in the map attribution.
