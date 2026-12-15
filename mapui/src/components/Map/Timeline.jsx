@@ -606,19 +606,22 @@ class Timeline extends React.Component {
         // selection; independently opened layers stay on the map (spec 8.13).
         const openBefore = (this.props.openLayers || []).includes(layer.id);
         const previousOwned = this.timelineOwnedLayerId;
+        let nextOwned = previousOwned;
+        if (previousOwned && previousOwned !== layer.id) nextOwned = null;
+        if (nextOwned !== layer.id && !openBefore) {
+            nextOwned = layer.id;
+        } else if (openBefore && nextOwned !== layer.id) {
+            nextOwned = null;
+        }
+        this.timelineOwnedLayerId = nextOwned;
+        this.timelineLayerId = layer.id;
+        // Enable the incoming layer before disabling the outgoing timeline-owned layer: when
+        // the timeline owns the sole open layer, replacing it must never empty openLayers and
+        // drop an active comparison back to normal mode.
+        if (this.props.onEnableLayer) this.props.onEnableLayer(layer.id, { zoom: false });
         if (previousOwned && previousOwned !== layer.id && this.props.onDisableLayer) {
             this.props.onDisableLayer(previousOwned);
         }
-        if (previousOwned && previousOwned !== layer.id) {
-            this.timelineOwnedLayerId = null;
-        }
-        if (this.timelineOwnedLayerId !== layer.id && !openBefore) {
-            this.timelineOwnedLayerId = layer.id;
-        } else if (openBefore && this.timelineOwnedLayerId !== layer.id) {
-            this.timelineOwnedLayerId = null;
-        }
-        this.timelineLayerId = layer.id;
-        if (this.props.onEnableLayer) this.props.onEnableLayer(layer.id, { zoom: false });
 
         // Leaving "today" mode lets the selected historical layer show again.
         let viewMode = this.props.viewMode;

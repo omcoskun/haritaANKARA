@@ -455,6 +455,31 @@ describe('Map layout and catalog ownership', () => {
             component.componentWillUnmount();
         }
     });
+
+    test('replacing the compared layer keeps comparison active and the divider position', () => {
+        installBrowser({ innerWidth: 1440, innerHeight: 900 });
+        const component = createMapComponent();
+        try {
+            component.enableLayer('ibrahimsaricicek-1940', { zoom: false });
+            component.enterComparison('ibrahimsaricicek-1940');
+            component.setComparePosition(37);
+            expect(component.state.viewMode).toBe('swipe');
+            // Timeline navigation enables the incoming layer before disabling the old one.
+            component.enableLayer('ibrahimsaricicek-1960', { zoom: false });
+            component.disableLayer('ibrahimsaricicek-1940');
+            expect(component.state.viewMode).toBe('swipe');
+            expect(component.state.compare.leftLayerId).toBe('ibrahimsaricicek-1960');
+            expect(component.state.compare.position).toBe(37);
+            // A fresh comparison after leaving starts at 50%.
+            component.exitComparison();
+            expect(component.state.viewMode).toBe('normal');
+            component.startComparison('ibrahimsaricicek-1960');
+            expect(component.state.viewMode).toBe('swipe');
+            expect(component.state.compare.position).toBe(50);
+        } finally {
+            component.componentWillUnmount();
+        }
+    });
 });
 
 describe('Map startup and lazy loading', () => {
