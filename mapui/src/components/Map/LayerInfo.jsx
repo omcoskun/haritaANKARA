@@ -167,7 +167,7 @@ export class LayerInfoDialog extends React.Component {
                                     rel="noopener noreferrer">
                                     <span>Orijinal görüntüyü aç</span>
                                     <span className="layerInfoActionIcon" aria-hidden="true">
-                                        <Icon name="chevronRight" size={20} />
+                                        <Icon name="externalLink" size={20} />
                                     </span>
                                 </a>
                             )}

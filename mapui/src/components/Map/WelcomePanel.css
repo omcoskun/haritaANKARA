@@ -74,6 +74,7 @@
     padding-right: var(--space-3);
     padding-left: var(--space-3);
     padding-bottom: calc(var(--space-2) + var(--layout-safe-bottom, 0px));
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 }
 
 .mapApp .welcomePanelPrimary,
