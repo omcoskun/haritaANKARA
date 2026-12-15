@@ -339,7 +339,6 @@
 
 /* Year rail and viewport (spec 8.8-8.10). */
 .mapApp .timelineYearViewport {
-    --timeline-edge-fade: clamp(32px, 10vw, 40px);
     position: relative;
     flex: 1 1 auto;
     min-width: 0;
@@ -347,52 +346,41 @@
     overflow: hidden;
 }
 
-/* Edge fades (spec 8.9): wide enough to hide clipped chip fragments, and fully opaque at
-   the edge so partial labels never peek out from under the fade. */
-.mapApp .timelineYearViewport::before,
-.mapApp .timelineYearViewport::after {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    z-index: 1;
-    width: var(--timeline-edge-fade);
-    content: "";
-    opacity: 0;
-    pointer-events: none;
-}
-
-.mapApp .timelineYearViewport::before {
-    left: 0;
-    background: linear-gradient(
-        to right,
-        #1d1f21 0%,
-        #1d1f21 26%,
-        rgba(29, 31, 33, 0.92) 37%,
-        rgba(29, 31, 33, 0.45) 48%,
-        rgba(29, 31, 33, 0.18) 58%,
-        rgba(29, 31, 33, 0) 78%
-    );
-}
-
-.mapApp .timelineYearViewport::after {
-    right: 0;
-    background: linear-gradient(
-        to left,
-        #1d1f21 0%,
-        #1d1f21 26%,
-        rgba(29, 31, 33, 0.92) 37%,
-        rgba(29, 31, 33, 0.45) 48%,
-        rgba(29, 31, 33, 0.18) 58%,
-        rgba(29, 31, 33, 0) 78%
-    );
-}
-
-.mapApp .timelineYearViewport.canScrollLeft::before,
-.mapApp .timelineYearViewport.canScrollRight::after {
-    opacity: 1;
-}
-
+/* Edge fades (spec 8.9): mask the scrolling rail itself so clipped chips fade into the
+   actual panel surface on every layout (glass, sheet, short). Timeline.jsx publishes the
+   clipped fragment extent per edge, so the visible part of a clipped chip stays fully
+   transparent while complete chips remain untouched. */
 .mapApp .timelineYears {
+    --timeline-hide-left: 0px;
+    --timeline-ramp-left: 0px;
+    --timeline-hide-right: 0px;
+    --timeline-ramp-right: 0px;
+    -webkit-mask-image: linear-gradient(
+        to right,
+        rgba(0, 0, 0, 0) 0,
+        rgba(0, 0, 0, 0) var(--timeline-hide-left),
+        rgba(0, 0, 0, 0.35) calc(var(--timeline-hide-left) + var(--timeline-ramp-left) * 0.35),
+        rgba(0, 0, 0, 0.8) calc(var(--timeline-hide-left) + var(--timeline-ramp-left) * 0.7),
+        #000 calc(var(--timeline-hide-left) + var(--timeline-ramp-left)),
+        #000 calc(100% - var(--timeline-hide-right) - var(--timeline-ramp-right)),
+        rgba(0, 0, 0, 0.8) calc(100% - var(--timeline-hide-right) - var(--timeline-ramp-right) * 0.7),
+        rgba(0, 0, 0, 0.35) calc(100% - var(--timeline-hide-right) - var(--timeline-ramp-right) * 0.35),
+        rgba(0, 0, 0, 0) calc(100% - var(--timeline-hide-right)),
+        rgba(0, 0, 0, 0) 100%
+    );
+    mask-image: linear-gradient(
+        to right,
+        rgba(0, 0, 0, 0) 0,
+        rgba(0, 0, 0, 0) var(--timeline-hide-left),
+        rgba(0, 0, 0, 0.35) calc(var(--timeline-hide-left) + var(--timeline-ramp-left) * 0.35),
+        rgba(0, 0, 0, 0.8) calc(var(--timeline-hide-left) + var(--timeline-ramp-left) * 0.7),
+        #000 calc(var(--timeline-hide-left) + var(--timeline-ramp-left)),
+        #000 calc(100% - var(--timeline-hide-right) - var(--timeline-ramp-right)),
+        rgba(0, 0, 0, 0.8) calc(100% - var(--timeline-hide-right) - var(--timeline-ramp-right) * 0.7),
+        rgba(0, 0, 0, 0.35) calc(100% - var(--timeline-hide-right) - var(--timeline-ramp-right) * 0.35),
+        rgba(0, 0, 0, 0) calc(100% - var(--timeline-hide-right)),
+        rgba(0, 0, 0, 0) 100%
+    );
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
