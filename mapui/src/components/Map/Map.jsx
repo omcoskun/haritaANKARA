@@ -1100,6 +1100,13 @@ class Map extends React.Component {
         }
     }
 
+    // "Bitir" from the desktop catalog opened during comparison: leave comparison and close
+    // the catalog so the map is visible again.
+    exitComparisonFromCatalog = () => {
+        this.exitComparison();
+        this.setPanelOpen(false);
+    }
+
     // Shared method API: exitComparison().
     exitComparison = () => {
         if (this.compareFrame !== null && typeof window !== 'undefined' && window.cancelAnimationFrame) {
@@ -1652,6 +1659,26 @@ class Map extends React.Component {
                             </div>
                         </header>
 
+                        {this.state.viewMode === 'swipe' && (
+                            <div
+                                className="sidePanelCompareActions"
+                                role="group"
+                                aria-label="Karşılaştırma eylemleri">
+                                <button
+                                    type="button"
+                                    className="sidePanelCompareButton appButton appButton-secondary"
+                                    onClick={() => this.setPanelOpen(false)}>
+                                    Karşılaştırmaya dön
+                                </button>
+                                <button
+                                    type="button"
+                                    className="sidePanelCompareButton appButton appButton-secondary"
+                                    onClick={this.exitComparisonFromCatalog}>
+                                    Bitir
+                                </button>
+                            </div>
+                        )}
+
                         <div className="sidePanel-body">
                             <ActiveLayers
                                 openLayers={openLayers}
@@ -1722,8 +1749,7 @@ class Map extends React.Component {
                     onPositionChange={this.setComparePosition}
                     onSetCompareLayers={this.setCompareLayers}
                     onRetryLayer={this.handleRetryById}
-                    onExit={this.exitComparison}
-                    onResumeComparison={() => this.setSheetState('collapsed')} />
+                    onExit={this.exitComparison} />
 
                 {/* One coherent top toolbar: one sharing control fixed in the top toolbar and the
                     search box. Rendered after the comparison labels so its panels cover them. */}

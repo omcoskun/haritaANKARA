@@ -370,7 +370,7 @@ describe('responsive positions and ownership', () => {
         expect(layout.timelineToggle.x).toBe(340 + Math.round((760 - 120) / 2));
     });
 
-    test('entering comparison closes the desktop panel and reserves the exit action', () => {
+    test('requested panel stays open during comparison and reserves the exit action', () => {
         const layout = computeLayout({
             width: 1440,
             height: 900,
@@ -378,10 +378,20 @@ describe('responsive positions and ownership', () => {
             compareActive: true,
             hasActiveLayer: true
         });
-        expect(layout.panel).toBeNull();
+        expect(layout.panel).toEqual({ x: 12, y: 12, width: 300, height: 820 });
+        expect(layout.search.x).toBe(324);
         expect(layout.compareExit).toBeTruthy();
         expect(layout.compareExit.x).toBe(layout.search.x + layout.search.width + 12);
         expect(layout.controlVariant).toBe('compact');
+        const closed = computeLayout({
+            width: 1440,
+            height: 900,
+            panelOpen: false,
+            compareActive: true,
+            hasActiveLayer: true
+        });
+        expect(closed.panel).toBeNull();
+        expect(closed.search.x).toBe(144);
     });
 
     test('preview reservations exist unconditionally at widths 900-1023 and respect clearance', () => {

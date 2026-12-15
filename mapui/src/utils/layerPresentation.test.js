@@ -178,6 +178,26 @@ describe('half sheet content fitting', () => {
         expect(tight.activeSummaryCount).toBe(1);
     });
 
+    test('reserves the comparison action row in the half sheet and shortens rows when needed', () => {
+        const large = halfSheetLayout({ halfHeight: 380, compareActive: true });
+        expect(large.bodyHeight).toBe(380 - 64 - 52);
+        expect(large.categoryRowHeight).toBe(52);
+        expect(large.quickChoiceCount).toBe(1);
+        expect(large.showShowAll).toBe(false);
+
+        const phone = halfSheetLayout({ halfHeight: 300, compareActive: true });
+        expect(phone.bodyHeight).toBe(300 - 64 - 52);
+        expect(phone.categoryRowHeight).toBe(44);
+        expect(phone.quickChoiceCount).toBe(1);
+        expect(phone.showShowAll).toBe(false);
+
+        const smallest = halfSheetLayout({ halfHeight: 256, compareActive: true });
+        expect(smallest.bodyHeight).toBe(256 - 64 - 52);
+        expect(smallest.categoryRowHeight).toBe(44);
+        expect(smallest.quickChoiceCount).toBe(0);
+        expect(smallest.showShowAll).toBe(false);
+    });
+
     test('uses 44 px categories when three 52 px rows cannot fit', () => {
         const layout = halfSheetLayout({ halfHeight: 200 });
         expect(layout.bodyHeight).toBe(136);

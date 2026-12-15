@@ -235,11 +235,11 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
+    gap: 6px;
     box-sizing: border-box;
     width: var(--layout-compare-exit-width, 184px);
     height: var(--layout-top-row-height, 44px);
-    padding: 0 var(--space-3);
+    padding: 0 var(--space-2);
     color: var(--text-primary);
     font-family: var(--font-family);
     font-size: var(--font-base);
@@ -255,6 +255,12 @@
     cursor: pointer;
     pointer-events: auto;
     touch-action: manipulation;
+}
+
+.mapApp .compareExit svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
 }
 
 .mapApp .compareExit:hover {
@@ -378,48 +384,25 @@
     display: none;
 }
 
-/* While the catalog is open on mobile, the comparison controls step aside and state is kept. */
+/* While the catalog is open (mobile sheet or desktop side panel), the comparison controls step
+   aside and state is kept. The catalog surface itself hosts "Karşılaştırmaya dön" / "Bitir". */
 .mapApp.is-sheetOpen .compareLabel,
 .mapApp.is-sheetOpen .compareHandle,
 .mapApp.is-sheetOpen .compareLine,
 .mapApp.is-sheetOpen .compareConnector,
-.mapApp.is-sheetOpen .compareSettingsRoot {
+.mapApp.is-sheetOpen .compareSettingsRoot,
+.mapApp .mapComparison.isCatalogBrowsing .compareLabel,
+.mapApp .mapComparison.isCatalogBrowsing .compareHandle,
+.mapApp .mapComparison.isCatalogBrowsing .compareLine,
+.mapApp .mapComparison.isCatalogBrowsing .compareConnector,
+.mapApp .mapComparison.isCatalogBrowsing .compareSettingsRoot,
+.mapApp .mapComparison.isCatalogBrowsing .compareExit {
     display: none;
 }
 
 /* Search results occupy the label band: hide the displaced comparison labels (spec 9.8). */
 .mapApp .mapComparison.isLabelsObscured .compareLabel {
     display: none !important;
-}
-
-/* While the mobile catalog temporarily obscures comparison controls, keep both escape routes
-   visible just above the sheet (spec 9.8). */
-.mapApp .compareCatalogActions {
-    position: absolute;
-    bottom: calc(var(--layout-bottom-occupied, 0px) + 8px);
-    left: 50%;
-    z-index: var(--z-sheet-panel);
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    box-sizing: border-box;
-    max-width: calc(100% - 24px);
-    padding: var(--space-2);
-    background: var(--surface-1);
-    -webkit-backdrop-filter: var(--blur-sm);
-    backdrop-filter: var(--blur-sm);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-panel);
-    transform: translateX(-50%);
-    pointer-events: auto;
-}
-
-.mapApp .compareCatalogButton {
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: 0 var(--space-3);
-    white-space: nowrap;
 }
 
 .mapApp .compareSrOnly {

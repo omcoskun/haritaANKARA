@@ -348,8 +348,9 @@ export function computeLayout(options = {}) {
     const touch = options.touch === undefined ? sheetMode : Boolean(options.touch);
     const compareActive = Boolean(options.compareActive);
     const panelRequested = options.panelOpen === undefined ? false : Boolean(options.panelOpen);
-    // Entering comparison closes the panel (spec 4.6).
-    const panelOpen = !sheetMode && !compareActive && panelRequested;
+    // Entering comparison closes the panel once (Map.jsx); the user may reopen the catalog
+    // while comparing, in which case the comparison controls step aside until they return.
+    const panelOpen = !sheetMode && panelRequested;
     const sheetState = normalizeSheetState(options.sheetState);
     const hasActiveLayer = options.hasActiveLayer !== undefined
         ? Boolean(options.hasActiveLayer)

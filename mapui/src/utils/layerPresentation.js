@@ -25,6 +25,7 @@ export const QUICK_CHOICE_COPY = Object.freeze({
 
 export const HALF_SHEET = Object.freeze({
     headerHeight: 64,
+    compareActionsHeight: 52,
     categoryHeight: 52,
     categoryShortHeight: 44,
     quickRowHeight: 48,
@@ -221,14 +222,26 @@ export function halfSheetLayout({
     halfHeight = 0,
     safeBottom = 0,
     hasOpenLayers = false,
-    openLayerCount = 0
+    openLayerCount = 0,
+    compareActive = false
 } = {}) {
     const height = Math.max(0, Number(halfHeight) || 0);
     const safe = Math.max(0, Number(safeBottom) || 0);
-    const bodyHeight = Math.max(0, height - safe - HALF_SHEET.headerHeight);
-    const categoryRowHeight = bodyHeight >= HALF_SHEET.categoryHeight * 3
+    const compareReserve = compareActive ? HALF_SHEET.compareActionsHeight : 0;
+    const bodyHeight = Math.max(0, height - safe - HALF_SHEET.headerHeight - compareReserve);
+    let categoryRowHeight = bodyHeight >= HALF_SHEET.categoryHeight * 3
         ? HALF_SHEET.categoryHeight
         : HALF_SHEET.categoryShortHeight;
+    if (compareActive && categoryRowHeight === HALF_SHEET.categoryHeight) {
+        // The comparison action row takes 52 px out of the half sheet: drop category rows to
+        // 44 px when the tall rows would otherwise leave no room for a quick row.
+        const tallRemaining = bodyHeight - HALF_SHEET.categoryHeight * 3;
+        const shortRemaining = bodyHeight - HALF_SHEET.categoryShortHeight * 3;
+        if (tallRemaining < HALF_SHEET.quickRowHeight
+            && shortRemaining >= HALF_SHEET.quickRowHeight) {
+            categoryRowHeight = HALF_SHEET.categoryShortHeight;
+        }
+    }
     const remaining = Math.max(0, bodyHeight - categoryRowHeight * 3);
     const base = {
         bodyHeight,

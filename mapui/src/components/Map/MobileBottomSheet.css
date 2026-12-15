@@ -248,6 +248,26 @@
     margin-left: auto;
 }
 
+.mapApp .mobileSheetShortAction.appButton {
+    flex: none;
+    height: var(--touch-target);
+    min-height: var(--touch-target);
+}
+
+.mapApp .mobileSheetShortCompare.appButton {
+    width: 64px;
+    min-width: 64px;
+    padding: 0 var(--space-2);
+    font-size: var(--font-md);
+    line-height: var(--line-sm);
+}
+
+.mapApp .mobileSheetShortYears.appButton {
+    width: var(--touch-target);
+    min-width: var(--touch-target);
+    padding: 0;
+}
+
 .mapApp .mobileSheetInfo,
 .mapApp .mobileSheetClose {
     flex: none;
@@ -417,6 +437,29 @@
     touch-action: pan-y;
 }
 
+/* Comparison actions live inside both expanded sheet states, directly below the 64 px
+   header, so they never float over the Mapbox logo or the attribution control. */
+.mapApp .mobileSheetCompareBar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    height: 52px;
+    padding: 0 var(--space-2) var(--space-2);
+}
+
+.mapApp .mobileSheetCompareButton.appButton {
+    flex: 1 1 0;
+    min-width: 0;
+    height: var(--touch-target);
+    min-height: var(--touch-target);
+    padding: 0 var(--space-2);
+    font-size: var(--font-md);
+    line-height: var(--line-sm);
+    white-space: nowrap;
+}
+
 /* ---- half state content -------------------------------------------------------------- */
 
 .mapApp .mobileSheetHalfBody {
@@ -546,30 +589,6 @@
 
 .mapApp .mobileSheetFullBody .activeLayers {
     margin: 0 0 var(--space-3);
-}
-
-.mapApp .mobileSheetCompareBanner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    margin: var(--space-1) 0 var(--space-3);
-    padding: var(--space-2);
-    background: var(--accent-soft);
-    border-radius: var(--radius-md);
-}
-
-.mapApp .mobileSheetCompareText {
-    color: var(--text-accent-strong);
-    font-size: var(--font-md);
-    font-weight: var(--weight-semibold);
-}
-
-.mapApp .mobileSheetCompareActions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
 }
 
 .mapApp .sheetDisclosure {
