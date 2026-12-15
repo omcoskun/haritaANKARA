@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
     chipLabelFor,
+    completeRowsHeight,
     countYears,
     noResultsMessage,
     placeHeading,
@@ -73,6 +74,17 @@ describe('search field and results layout helpers', () => {
         expect(searchResultsMaxHeight({ usableHeight: 844, availableSpace: 200 })).toBe(200);
         expect(searchResultsMaxHeight({ usableHeight: 844, availableSpace: 0 })).toBe(0);
         expect(searchResultsMaxHeight({ usableHeight: 844 })).toBe(320);
+    });
+
+    test('fits complete measured result rows inside the available height', () => {
+        const sixRows = [56, 56, 56, 56, 56, 56];
+        expect(completeRowsHeight({ rowHeights: sixRows, available: 320 })).toBe(280);
+        expect(completeRowsHeight({ rowHeights: sixRows, available: 227 })).toBe(224);
+        expect(completeRowsHeight({ rowHeights: sixRows, available: 315 })).toBe(280);
+        expect(completeRowsHeight({ rowHeights: [60, 60, 60], available: 180 })).toBe(180);
+        expect(completeRowsHeight({ rowHeights: [60, 60, 60], available: 170 })).toBe(120);
+        expect(completeRowsHeight({ available: 120 })).toBe(112);
+        expect(completeRowsHeight({ available: 0 })).toBe(0);
     });
 
     test('builds the compact selected-place heading from name and location', () => {

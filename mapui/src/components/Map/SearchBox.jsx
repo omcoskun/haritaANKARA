@@ -30,6 +30,27 @@ export const SEARCH_TODAY_ARIA_LABEL = 'Bugün uydu görüntüsünü göster';
 export const SEARCH_UNKNOWN_COVERAGE_DESCRIPTION = 'Bu konumu kapsayıp kapsamadığı bilinmiyor.';
 export const SEARCH_RESULTS_MAX_HEIGHT = 320;
 export const SEARCH_RESULTS_USABLE_FRACTION = 0.4;
+export const SEARCH_RESULT_ROW_HEIGHT = 56;
+
+// Fits only complete measured rows inside the available list height so results never end
+// mid-row (for example 224 px for four rows or 280 px for five at default sizing).
+export function completeRowsHeight({ rowHeights = [], available = 0, fallbackRowHeight = SEARCH_RESULT_ROW_HEIGHT } = {}) {
+    const limit = Math.max(0, Number(available) || 0);
+    if (limit <= 0) return 0;
+    const heights = Array.isArray(rowHeights)
+        ? rowHeights.map(value => Number(value)).filter(value => Number.isFinite(value) && value > 0)
+        : [];
+    if (heights.length === 0) {
+        const row = Math.max(1, Number(fallbackRowHeight) || SEARCH_RESULT_ROW_HEIGHT);
+        return Math.max(0, Math.floor(limit / row)) * row;
+    }
+    let total = 0;
+    for (const height of heights) {
+        if (total + height > limit + 0.5) break;
+        total += height;
+    }
+    return Math.floor(total);
+}
 
 export function noResultsMessage(query) {
     return `“${String(query || '').trim()}” için yer bulunamadı.`;
@@ -271,8 +292,18 @@ class SearchBox extends React.Component {
             );
             baseMaxHeight = searchResultsMaxHeight({ usableHeight, availableSpace });
         }
-        // Account for the optional streets status note inside the dropdown.
-        const maxHeight = Math.max(0, Math.floor(baseMaxHeight - footerReserve));
+        // Account for the optional streets status note inside the dropdown, then trim to whole
+        // measured rows so the list never cuts a result mid-line.
+        const available = Math.max(0, Math.floor(baseMaxHeight - footerReserve));
+        let rowHeights = [];
+        const list = this.listRef;
+        if (list && list.children && list.children.length > 0) {
+            rowHeights = Array.prototype.map.call(list.children, child => {
+                if (!child || typeof child.getBoundingClientRect !== 'function') return 0;
+                return child.getBoundingClientRect().height;
+            });
+        }
+        const maxHeight = completeRowsHeight({ rowHeights, available });
         if (maxHeight !== this.state.listMaxHeight) {
             this.setState({ listMaxHeight: maxHeight });
         }

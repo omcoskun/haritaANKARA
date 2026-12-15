@@ -456,6 +456,23 @@ describe('Map layout and catalog ownership', () => {
         }
     });
 
+    test('opening search collapses an expanded catalog sheet so results have room', () => {
+        installBrowser({ innerWidth: 390, innerHeight: 844 });
+        const component = createMapComponent();
+        try {
+            component.closeWelcome();
+            component.setState({ sheetState: 'full' });
+            expect(component.getLayout().bottomSurface).toBe('catalog');
+            component.handleSearchOverlayChange(true);
+            expect(component.state.searchOverlayOpen).toBe(true);
+            expect(component.state.sheetState).toBe('collapsed');
+            expect(component.getLayout().bottomSurface).toBe('idle-sheet');
+            expect(component.getLayout().searchResultsMaxHeight).toBeGreaterThanOrEqual(56);
+        } finally {
+            component.componentWillUnmount();
+        }
+    });
+
     test('welcome example starts comparison at 50% and flies to Kizilay after the map loads', () => {
         installBrowser({ innerWidth: 390, innerHeight: 844 });
         const component = createMapComponent();

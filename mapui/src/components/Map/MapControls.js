@@ -27,6 +27,8 @@ export const MAP_CONTROL_LABELS = Object.freeze({
     fullscreen: 'Tam ekran',
     locate: 'Konumumu bul',
     north: 'Kuzeyi göster',
+    zoomIn: 'Yakınlaştır',
+    zoomOut: 'Uzaklaştır',
     about: 'Harita Ankara nedir?',
     more: 'Diğer harita araçları',
     moreShort: 'Diğer'
@@ -296,7 +298,9 @@ export function addMapControls(map, {
 
     const nativeButtons = {
         fullscreen: fullscreenElement ? safeQuery(fullscreenElement, '.maplibregl-ctrl-fullscreen, .maplibregl-ctrl-shrink') : null,
-        compass: navElement ? safeQuery(navElement, '.maplibregl-ctrl-compass') : null
+        compass: navElement ? safeQuery(navElement, '.maplibregl-ctrl-compass') : null,
+        zoomIn: navElement ? safeQuery(navElement, '.maplibregl-ctrl-zoom-in') : null,
+        zoomOut: navElement ? safeQuery(navElement, '.maplibregl-ctrl-zoom-out') : null
     };
 
     let currentVariant = 'complete';
@@ -419,6 +423,18 @@ export function addMapControls(map, {
             flat: false,
             labels: variant === 'complete'
         };
+        if (!inRail.zoom) {
+            items.push(addItem('zoomIn', MAP_CONTROL_LABELS.zoomIn, iconSvg('plus', 20), () => {
+                if (!triggerNative(nativeButtons.zoomIn)) {
+                    triggerNative(safeQuery(navElement, '.maplibregl-ctrl-zoom-in'));
+                }
+            }));
+            items.push(addItem('zoomOut', MAP_CONTROL_LABELS.zoomOut, iconSvg('minus', 20), () => {
+                if (!triggerNative(nativeButtons.zoomOut)) {
+                    triggerNative(safeQuery(navElement, '.maplibregl-ctrl-zoom-out'));
+                }
+            }));
+        }
         if (!inRail.fullscreen) {
             items.push(addItem('fullscreen', MAP_CONTROL_LABELS.fullscreen, iconSvg('maximize', 20), () => {
                 if (!triggerNative(nativeButtons.fullscreen)) {
@@ -445,6 +461,7 @@ export function addMapControls(map, {
                 toggleLabels,
                 controls.labels ? controls.labels.pressed : false
             );
+            items.push(labelsMenuButton);
         }
         if (!inRail.locate) {
             items.push(addItem('locate', MAP_CONTROL_LABELS.locate, iconSvg('location', 20), () => {

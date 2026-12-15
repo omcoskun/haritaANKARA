@@ -1689,7 +1689,17 @@ class Map extends React.Component {
 
     handleSearchOverlayChange = (open) => {
         const next = Boolean(open);
-        this.setState(state => (state.searchOverlayOpen === next ? null : { searchOverlayOpen: next }));
+        const sheetMode = isSheetViewport(this.state.viewport.width, this.state.viewport.height);
+        this.setState(state => {
+            const updates = {};
+            if (state.searchOverlayOpen !== next) updates.searchOverlayOpen = next;
+            // Search results need the map's vertical space: an expanded catalog collapses so
+            // at least one complete result row fits above the compact sheet.
+            if (next && sheetMode && state.sheetState !== 'collapsed') {
+                updates.sheetState = 'collapsed';
+            }
+            return Object.keys(updates).length > 0 ? updates : null;
+        });
     }
 
     // A stable ref callback: an inline one is detached and re-attached on every render, so a
