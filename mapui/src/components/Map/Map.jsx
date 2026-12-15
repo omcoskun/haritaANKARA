@@ -200,6 +200,7 @@ class Map extends React.Component {
         this.searchListboxOpen = false;
         this.pendingToast = null;
         this.pendingCompareHandleFocus = false;
+        this.pendingWelcomeView = null;
         // Room the mobile sheet takes at the bottom of the map, in pixels (see setMapPadding).
         this.sheetPaddingPx = 0;
         this.safeAreaProbe = null;
@@ -395,6 +396,21 @@ class Map extends React.Component {
             this.lastLayoutSignature = signature;
             this.syncMapPadding(layout);
         }
+        this.maybeRunPendingWelcomeFlight(layout);
+    }
+
+    // The welcome example flight starts only after the map is ready, the comparison layout
+    // has committed and the resulting padding is applied; otherwise MapLibre's internal
+    // jumpTo from setPadding would cancel the flight half way (leaving zoom 12.4).
+    maybeRunPendingWelcomeFlight = (layout = this.getLayout()) => {
+        const pending = this.pendingWelcomeView;
+        if (!pending || this.unmounted || !this.map || !this.state.mapLoaded) return;
+        if (this.state.viewMode !== 'swipe') return;
+        const compareLeft = this.state.compare && this.state.compare.leftLayerId;
+        if (!compareLeft || compareLeft !== pending.layerId) return;
+        this.syncMapPadding(layout);
+        this.pendingWelcomeView = null;
+        flyMapToView(this.map, pending.view);
     }
 
     // Read safe-area values through computed pixel measurements on invisible CSS probes
@@ -1197,6 +1213,7 @@ class Map extends React.Component {
 
     // Shared method API: exitComparison().
     exitComparison = () => {
+        this.pendingWelcomeView = null;
         if (this.compareFrame !== null && typeof window !== 'undefined' && window.cancelAnimationFrame) {
             window.cancelAnimationFrame(this.compareFrame);
             this.compareFrame = null;
@@ -1544,9 +1561,12 @@ class Map extends React.Component {
         const example = KIZILAY_1934_EXAMPLE;
         this.pendingCompareHandleFocus = Boolean(options && options.keyboard);
         markWelcomeSeen();
+        this.pendingWelcomeView = {
+            layerId: example.layerId,
+            view: { center: example.center, zoom: example.zoom, bearing: 0, pitch: 0 }
+        };
         this.setWelcomeOpen(false);
         this.setComparePosition(50);
-        this.flyToView({ center: example.center, zoom: example.zoom, bearing: 0, pitch: 0 });
         this.startComparison(example.layerId);
     }
 
@@ -1822,6 +1842,13 @@ class Map extends React.Component {
                 )}
 
                 <div ref={el => this.mapContainer = el} className='mapContainer' />
+
+                {!mapLoaded && (
+                    <div className="mapLoading" role="status" aria-live="polite">
+                        <Icon name="loading" size={16} className="mapLoadingIcon" />
+                        <span>Harita yükleniyor…</span>
+                    </div>
+                )}
 
                 {/* Phase 3: swipe comparison overlay + divider. */}
                 <MapComparison

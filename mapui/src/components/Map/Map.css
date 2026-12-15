@@ -248,6 +248,36 @@
     height: 100%;
 }
 
+/* Base map loading indicator: small centred status over the empty canvas. */
+.mapApp .mapLoading {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-map-credit, 5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px;
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    font-size: var(--font-base);
+    line-height: var(--line-base);
+    text-align: center;
+    pointer-events: none;
+}
+
+.mapApp .mapLoadingIcon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--accent);
+    animation: mapLoadingSpin 1s linear infinite;
+}
+
+@keyframes mapLoadingSpin {
+    to { transform: rotate(360deg); }
+}
+
 /* Side panel (desktop) */
 .mapApp .sidePanel {
     position: absolute;
@@ -1487,7 +1517,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .mapApp .statusIcon-loading {
+    .mapApp .statusIcon-loading,
+    .mapApp .mapLoadingIcon {
         animation: none;
     }
 

@@ -456,6 +456,39 @@ describe('Map layout and catalog ownership', () => {
         }
     });
 
+    test('welcome example starts comparison at 50% and flies to Kizilay after the map loads', () => {
+        installBrowser({ innerWidth: 390, innerHeight: 844 });
+        const component = createMapComponent();
+        const map = maplibreState.maps[0];
+        try {
+            expect(component.state.welcomeOpen).toBe(true);
+            const loadingTree = component.render();
+            const loadingChildren = loadingTree.props.children.flat(Infinity).filter(Boolean);
+            expect(loadingChildren.some(child => child.props && child.props.className === 'mapLoading')).toBe(true);
+
+            component.handleWelcomeExample({});
+            expect(component.state.welcomeOpen).toBe(false);
+            expect(component.state.viewMode).toBe('swipe');
+            expect(component.state.compare.position).toBe(50);
+            expect(map.calls.some(call => call[0] === 'flyTo')).toBe(false);
+
+            component.handleMapLoad();
+            const flights = map.calls.filter(call => call[0] === 'flyTo');
+            expect(flights).toHaveLength(1);
+            expect(flights[0][1]).toEqual({
+                center: [32.85172, 39.92155],
+                zoom: 15.3,
+                bearing: 0,
+                pitch: 0
+            });
+            const loadedTree = component.render();
+            const loadedChildren = loadedTree.props.children.flat(Infinity).filter(Boolean);
+            expect(loadedChildren.some(child => child.props && child.props.className === 'mapLoading')).toBe(false);
+        } finally {
+            component.componentWillUnmount();
+        }
+    });
+
     test('replacing the compared layer keeps comparison active and the divider position', () => {
         installBrowser({ innerWidth: 1440, innerHeight: 900 });
         const component = createMapComponent();
