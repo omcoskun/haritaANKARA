@@ -84,8 +84,14 @@ export function reduceViewState(state, action) {
         // today's imagery for now.
         case 'startComparison': {
             const openLayers = action.openLayers || [];
+            const entering = current.viewMode !== 'swipe';
+            // A fresh comparison always starts at the centre; moving between compared layers
+            // keeps the current divider. Shared links set their explicit position afterwards.
+            const position = action.position !== undefined
+                ? action.position
+                : (entering ? 50 : current.compare.position);
             const compare = normalizeCompare({
-                position: current.compare.position,
+                position,
                 leftLayerId: action.leftLayerId,
                 rightLayerId: action.rightLayerId === undefined ? null : action.rightLayerId
             }, openLayers);

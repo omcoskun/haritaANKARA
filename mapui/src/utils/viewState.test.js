@@ -102,7 +102,7 @@ describe('viewState comparison transitions', () => {
         expect(isHistoricalVisible('bogus')).toBe(true);
     });
 
-    test('starting a comparison keeps the divider and picks today on the right', () => {
+    test('fresh comparison starts at 50% and moving between layers keeps the divider', () => {
         let state = reduceViewState(createViewState(), { type: 'setComparePosition', position: 70 });
         state = reduceViewState(state, {
             type: 'startComparison',
@@ -110,7 +110,16 @@ describe('viewState comparison transitions', () => {
             openLayers: ['a', 'b']
         });
         expect(state.viewMode).toBe('swipe');
-        expect(state.compare).toEqual({ position: 70, leftLayerId: 'b', rightLayerId: null });
+        expect(state.compare).toEqual({ position: 50, leftLayerId: 'b', rightLayerId: null });
+
+        state = reduceViewState(state, { type: 'setComparePosition', position: 70 });
+        state = reduceViewState(state, {
+            type: 'startComparison',
+            leftLayerId: 'a',
+            openLayers: ['a', 'b']
+        });
+        expect(state.viewMode).toBe('swipe');
+        expect(state.compare).toEqual({ position: 70, leftLayerId: 'a', rightLayerId: null });
 
         // A closed layer cannot be compared; the mode is still requested (the overlay then picks
         // the top layer or leaves the swipe view).
@@ -125,9 +134,59 @@ describe('viewState comparison transitions', () => {
 
         expect(reduceViewState(state, {
             type: 'startComparison',
-            leftLayerId: 'b',
+            leftLayerId: 'a',
             openLayers: ['a', 'b']
         })).toBe(state);
+    });
+
+    test('closing a comparison at 4% resets the next fresh comparison to 50%', () => {
+        let state = reduceViewState(createViewState(), {
+            type: 'startComparison',
+            leftLayerId: 'a',
+            openLayers: ['a']
+        });
+        state = reduceViewState(state, { type: 'setComparePosition', position: 4 });
+        expect(state.compare.position).toBe(4);
+        state = reduceViewState(state, { type: 'setViewMode', mode: 'normal' });
+        expect(state.compare.position).toBe(4);
+        state = reduceViewState(state, {
+            type: 'startComparison',
+            leftLayerId: 'a',
+            openLayers: ['a']
+        });
+        expect(state.viewMode).toBe('swipe');
+        expect(state.compare.position).toBe(50);
+    });
+
+    test('explicitly restored comparison positions including 0 and 100 are preserved', () => {
+        [0, 100, 35.5].forEach(position => {
+            let state = createViewState();
+            state = reduceViewState(state, {
+                type: 'startComparison',
+                leftLayerId: 'a',
+                openLayers: ['a']
+            });
+            state = reduceViewState(state, { type: 'setComparePosition', position });
+            expect(state.compare.position).toBe(position);
+        });
+    });
+
+    test('replacing the sole compared layer keeps swipe mode and the divider', () => {
+        let state = reduceViewState(createViewState(), {
+            type: 'startComparison',
+            leftLayerId: 'a',
+            openLayers: ['a']
+        });
+        state = reduceViewState(state, { type: 'setComparePosition', position: 37 });
+        // Incoming layer enabled first, then the outgoing timeline-owned layer removed.
+        state = reduceViewState(state, { type: 'syncOpenLayers', openLayers: ['a', 'b'] });
+        expect(state.viewMode).toBe('swipe');
+        expect(state.compare.leftLayerId).toBe('a');
+        expect(state.compare.position).toBe(37);
+        state = reduceViewState(state, { type: 'syncOpenLayers', openLayers: ['b'] });
+        expect(state.viewMode).toBe('swipe');
+        expect(state.compare.leftLayerId).toBe('b');
+        expect(state.compare.position).toBe(37);
     });
 
     test('closing the compared layer picks the next top layer, and closing everything exits', () => {
