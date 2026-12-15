@@ -243,6 +243,15 @@ class MapComparison extends React.Component {
         };
     }
 
+    isCatalogBrowsing() {
+        const layout = this.props.layout;
+        return Boolean(layout && (
+            layout.mode === 'sheet'
+                ? layout.bottomSurface === 'catalog'
+                : layout.panelOpen
+        ));
+    }
+
     // Applies clip, line, handle, connector and labels together from one position. Called
     // inside a single animation frame while dragging, and after React updates otherwise.
     applyVisual(position) {
@@ -277,8 +286,11 @@ class MapComparison extends React.Component {
                 this.connectorRef.style.display = 'none';
             }
         }
-        this.applyLabelRef(this.leftLabelRef, this.leftLabelTextRef, state.left);
-        this.applyLabelRef(this.rightLabelRef, this.rightLabelTextRef, state.right);
+        // Comparison labels stay suppressed while the layer catalog is open, including their
+        // imperative inline display update.
+        const browsing = this.isCatalogBrowsing();
+        this.applyLabelRef(this.leftLabelRef, this.leftLabelTextRef, browsing ? null : state.left);
+        this.applyLabelRef(this.rightLabelRef, this.rightLabelTextRef, browsing ? null : state.right);
     }
 
     applyLabelRef(container, textElement, state) {
@@ -894,12 +906,8 @@ class MapComparison extends React.Component {
     }
 
     render() {
-        const { compare, layerStatuses, onExit, labelsObscured, layout } = this.props;
-        const catalogBrowsing = Boolean(layout && (
-            layout.mode === 'sheet'
-                ? layout.bottomSurface === 'catalog'
-                : layout.panelOpen
-        ));
+        const { compare, layerStatuses, onExit, labelsObscured } = this.props;
+        const catalogBrowsing = this.isCatalogBrowsing();
         const current = compare || {};
         const active = this.isActive();
         const position = this.position();
