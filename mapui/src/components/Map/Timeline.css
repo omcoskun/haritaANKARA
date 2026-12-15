@@ -346,10 +346,10 @@
     overflow: hidden;
 }
 
-/* Edge fades (spec 8.9): mask the scrolling rail itself so clipped chips fade into the
-   actual panel surface on every layout (glass, sheet, short). Timeline.jsx publishes the
-   clipped fragment extent per edge, so the visible part of a clipped chip stays fully
-   transparent while complete chips remain untouched. */
+/* Edge fades (spec 8.9): an 18 px fade at each scrollable edge, masked on the rail itself so
+   it resolves to the actual panel surface on every layout (glass, sheet, short).
+   Timeline.jsx publishes hidden fragment extents (only chips with less than half visible)
+   and the fade ramp per edge, so mostly visible neighbouring chips stay readable. */
 .mapApp .timelineYears {
     --timeline-hide-left: 0px;
     --timeline-ramp-left: 0px;
@@ -430,7 +430,7 @@
     gap: 6px;
     min-width: 68px;
     height: 44px;
-    padding: 0 12px;
+    padding: 0 8px;
     color: var(--text-secondary);
     font-family: var(--font-family);
     font-size: 14px;

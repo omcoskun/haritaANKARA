@@ -340,6 +340,37 @@ describe('horizontal rail geometry and gestures', () => {
         });
     });
 
+    test('edge fade keeps mostly visible neighbouring chips under an 18 px fade', () => {
+        expect(edgeFadeGeometry({
+            railLeft: 0,
+            railRight: 208,
+            chips: [
+                { left: -10, right: 62 },
+                { left: 112, right: 184 },
+                { left: 144, right: 216 }
+            ]
+        })).toEqual({
+            leftHide: 0,
+            leftRamp: 18,
+            rightHide: 0,
+            rightRamp: 18
+        });
+        // A small clipped fragment (less than half visible) is still fully hidden.
+        expect(edgeFadeGeometry({
+            railLeft: 0,
+            railRight: 208,
+            chips: [
+                { left: -60, right: 12 },
+                { left: 16, right: 88 }
+            ]
+        })).toEqual({
+            leftHide: 12,
+            leftRamp: 6,
+            rightHide: 0,
+            rightRamp: 0
+        });
+    });
+
     test('dynamic start and end spacers center the first and last chips', () => {
         expect(spacerWidths({ railWidth: 300, firstChipWidth: 68, lastChipWidth: 88 }))
             .toEqual({ start: 112, end: 102 });

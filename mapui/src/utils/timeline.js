@@ -300,40 +300,60 @@ export function scrollEdgeFlags({ scrollLeft = 0, scrollWidth = 0, clientWidth =
 }
 
 export const TIMELINE_EDGE_RAMP = TIMELINE_RAIL_GAP;
+export const TIMELINE_EDGE_FADE = 18;
 
-// Edge fade geometry (spec 8.9): a chip clipped at either rail edge is fully hidden across
-// its visible fragment, and the fade ramps to opaque across the 4 px gap so the next
-// complete chip (including its background) stays fully readable.
+// Edge fade geometry (spec 8.9): an 18 px fade at each scrollable edge. A chip of which only
+// a small clipped fragment is visible (less than half) stays fully hidden; a fully or mostly
+// visible neighbouring chip is kept readable under the edge fade instead of being masked out.
 export function edgeFadeGeometry({
     railLeft = 0,
     railRight = 0,
     chips = [],
-    ramp = TIMELINE_EDGE_RAMP
+    fade = TIMELINE_EDGE_FADE,
+    ramp = TIMELINE_EDGE_RAMP,
+    canScrollLeft,
+    canScrollRight
 } = {}) {
     const left = Number(railLeft) || 0;
     const right = Number(railRight) || 0;
+    const fadeSize = Math.max(0, Number(fade) || 0);
     const rampSize = Math.max(0, Number(ramp) || 0);
     let leftHide = 0;
     let rightHide = 0;
+    let leftClipped = false;
+    let rightClipped = false;
     if (Array.isArray(chips) && right > left) {
         chips.forEach(chip => {
             if (!chip) return;
             const chipLeft = Number(chip.left);
             const chipRight = Number(chip.right);
             if (!Number.isFinite(chipLeft) || !Number.isFinite(chipRight)) return;
+            const width = chipRight - chipLeft;
+            if (!(width > 0)) return;
             if (chipLeft < left - 0.5 && chipRight > left + 0.5) {
-                leftHide = Math.max(leftHide, chipRight - left);
+                leftClipped = true;
+                const visible = chipRight - left;
+                if (visible < width * 0.5) leftHide = Math.max(leftHide, visible);
             }
             if (chipRight > right + 0.5 && chipLeft < right - 0.5) {
-                rightHide = Math.max(rightHide, right - chipLeft);
+                rightClipped = true;
+                const visible = right - chipLeft;
+                if (visible < width * 0.5) rightHide = Math.max(rightHide, visible);
             }
         });
     }
+    const scrollingLeft = canScrollLeft === undefined ? leftClipped : Boolean(canScrollLeft);
+    const scrollingRight = canScrollRight === undefined ? rightClipped : Boolean(canScrollRight);
+    const rampFor = (hide, scrolling) => {
+        if (!scrolling && hide <= 0) return 0;
+        if (hide > 0) return Math.max(rampSize, fadeSize - hide);
+        return fadeSize;
+    };
     return {
         leftHide,
-        leftRamp: leftHide > 0 ? rampSize : 0,
+        leftRamp: rampFor(leftHide, scrollingLeft),
         rightHide,
-        rightRamp: rightHide > 0 ? rampSize : 0
+        rightRamp: rampFor(rightHide, scrollingRight)
     };
 }
 

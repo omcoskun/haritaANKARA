@@ -494,10 +494,17 @@ class Timeline extends React.Component {
             const rect = chip.getBoundingClientRect();
             return { left: rect.left, right: rect.right };
         });
+        const flags = scrollEdgeFlags({
+            scrollLeft: rail.scrollLeft,
+            scrollWidth: rail.scrollWidth,
+            clientWidth: rail.clientWidth
+        });
         const fades = edgeFadeGeometry({
             railLeft: railRect.left,
             railRight: railRect.right,
-            chips
+            chips,
+            canScrollLeft: flags.canScrollLeft,
+            canScrollRight: flags.canScrollRight
         });
         rail.style.setProperty('--timeline-hide-left', `${fades.leftHide}px`);
         rail.style.setProperty('--timeline-ramp-left', `${fades.leftRamp}px`);
