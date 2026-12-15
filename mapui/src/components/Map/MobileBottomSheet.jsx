@@ -1259,7 +1259,7 @@ class MobileBottomSheet extends React.Component {
         const identityIsButton = multiple || shortActive;
         return (
             <header
-                className="mobileSheetHeader mobileSheetHeader-compact mobileSheetHeader-active"
+                className={`mobileSheetHeader mobileSheetHeader-compact mobileSheetHeader-active${shortActive ? ' mobileSheetHeader-shortActive' : ''}`}
                 ref={el => { this.header = el; }}>
                 {this.renderGrabber(state, 'Katmanları aç')}
                 <div className="mobileSheetSummary" tabIndex={-1} ref={el => { this.summary = el; }}>

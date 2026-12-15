@@ -4,7 +4,7 @@ import { ICON_GEOMETRY, iconSvg } from './icons';
 const REQUIRED = [
     'layers', 'search', 'share', 'close', 'info', 'plus', 'minus', 'north',
     'location', 'maximize', 'minimize', 'home', 'flatView', 'labels', 'more',
-    'timeline', 'compare', 'chevronLeft', 'chevronRight', 'filter', 'opacity',
+    'timeline', 'compare', 'chevronLeft', 'chevronRight', 'externalLink', 'filter', 'opacity',
     'bringForward', 'layerExtent', 'loading', 'error', 'retry', 'success'
 ];
 

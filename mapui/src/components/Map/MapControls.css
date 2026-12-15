@@ -131,15 +131,15 @@
     display: none;
 }
 
-.mapApp .mapControlFullscreenIcon.isMinimize {
+.mapApp .mapControlGroup .maplibregl-ctrl-icon svg.mapControlFullscreenIcon.isMinimize {
     display: none;
 }
 
-.mapApp .mapControlGroup button.maplibregl-ctrl-shrink .mapControlFullscreenIcon.isMaximize {
+.mapApp .mapControlGroup button.maplibregl-ctrl-shrink .maplibregl-ctrl-icon svg.mapControlFullscreenIcon.isMaximize {
     display: none;
 }
 
-.mapApp .mapControlGroup button.maplibregl-ctrl-shrink .mapControlFullscreenIcon.isMinimize {
+.mapApp .mapControlGroup button.maplibregl-ctrl-shrink .maplibregl-ctrl-icon svg.mapControlFullscreenIcon.isMinimize {
     display: block;
 }
 

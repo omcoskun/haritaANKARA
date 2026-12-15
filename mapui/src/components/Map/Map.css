@@ -1189,7 +1189,6 @@
     align-items: center;
     justify-content: center;
     color: var(--text-secondary);
-    transform: rotate(-45deg);
 }
 
 .mapApp .layerInfoDetails {
@@ -1420,10 +1419,16 @@
 }
 
 .mapApp .menuButton.hasActiveCount {
+    width: 124px;
     gap: var(--space-1);
     padding: 0 var(--space-2);
-    font-size: var(--font-md);
+    font-size: var(--font-sm);
     line-height: var(--line-sm);
+}
+
+.mapApp .menuButton.hasActiveCount svg {
+    width: 16px;
+    height: 16px;
 }
 
 .mapApp .menuButtonCount {
@@ -1431,10 +1436,11 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    min-width: 18px;
-    height: 18px;
+    width: 20px;
+    min-width: 20px;
+    height: 20px;
     margin-left: auto;
-    padding: 0 4px;
+    padding: 0;
     color: var(--text-on-accent);
     font-size: var(--font-xs);
     font-weight: var(--weight-semibold);

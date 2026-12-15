@@ -68,7 +68,7 @@
     position: absolute;
     top: 0;
     left: 50%;
-    z-index: 2;
+    z-index: 4;
     display: flex;
     align-items: flex-start;
     justify-content: center;
@@ -101,11 +101,6 @@
 .mapApp .mobileSheet.isDragging .mobileSheetGrabberBar,
 .mapApp .mobileSheetGrabber:active .mobileSheetGrabberBar {
     background: var(--accent);
-}
-
-.mapApp .mobileSheetGrabber:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: -6px;
 }
 
 .mapApp .mobileSheetHeader-compact {
@@ -266,6 +261,15 @@
     width: var(--touch-target);
     min-width: var(--touch-target);
     padding: 0;
+}
+
+/* Below ~488 px the centred 72 px grabber would overlap the short header's trailing info and
+   close buttons; the same actions stay available by opening the full layer list. */
+@media (max-width: 487px) {
+    .mapApp .mobileSheetHeader-shortActive .mobileSheetSummaryActions .mobileSheetInfo,
+    .mapApp .mobileSheetHeader-shortActive .mobileSheetSummaryActions .mobileSheetClose {
+        display: none;
+    }
 }
 
 .mapApp .mobileSheetInfo,
@@ -702,6 +706,11 @@
 .mapApp .mobileSheet .quickChoiceInfo:focus-visible,
 .mapApp .mobileSheet .sheetDisclosureSummary:focus-visible {
     outline-offset: -2px;
+}
+
+.mapApp .mobileSheet .mobileSheetGrabber:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: -3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
