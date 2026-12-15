@@ -1284,6 +1284,26 @@ class MobileBottomSheet extends React.Component {
                         </span>
                     )}
                     <div className="mobileSheetSummaryActions">
+                        {shortActive && compareActive && (
+                            <button
+                                type="button"
+                                className="mobileSheetShortAction mobileSheetShortCompare appButton appButton-secondary"
+                                onClick={this.handleCompare}
+                                aria-label="Karşılaştırmayı kapat"
+                                title={compareTitle}>
+                                Bitir
+                            </button>
+                        )}
+                        {shortActive && (
+                            <button
+                                type="button"
+                                className="mobileSheetShortAction mobileSheetShortYears appButton appButton-icon"
+                                onClick={this.handleOpenTimeline}
+                                aria-label="Yıllar"
+                                title="Yıllar">
+                                <Icon name="timeline" size={20} />
+                            </button>
+                        )}
                         {onInfoLayer && (
                             <LayerInfoTrigger
                                 layer={activeLayer}
@@ -1357,6 +1377,33 @@ class MobileBottomSheet extends React.Component {
                     </div>
                 )}
             </header>
+        );
+    }
+
+    renderCompareBar() {
+        if (this.props.viewMode !== 'swipe') return null;
+        const { onExitComparison } = this.props;
+        return (
+            <div
+                className="mobileSheetCompareBar"
+                role="group"
+                aria-label="Karşılaştırma eylemleri">
+                <button
+                    type="button"
+                    className="mobileSheetCompareButton appButton appButton-secondary"
+                    onClick={() => this.setSheetState('collapsed')}>
+                    Karşılaştırmaya dön
+                </button>
+                <button
+                    type="button"
+                    className="mobileSheetCompareButton appButton appButton-secondary"
+                    onClick={() => {
+                        if (onExitComparison) onExitComparison();
+                        this.setSheetState('collapsed');
+                    }}>
+                    Bitir
+                </button>
+            </div>
         );
     }
 
@@ -1482,7 +1529,8 @@ class MobileBottomSheet extends React.Component {
             halfHeight: heights.half,
             safeBottom: Math.max(0, Number(this.props.safeBottom) || 0),
             hasOpenLayers: openLayers.length > 0,
-            openLayerCount: openLayers.length
+            openLayerCount: openLayers.length,
+            compareActive: this.props.viewMode === 'swipe'
         });
         const layersById = {};
         layers.forEach(layer => { layersById[layer.id] = layer; });
@@ -1582,35 +1630,11 @@ class MobileBottomSheet extends React.Component {
             onCompare,
             onInfoLayer,
             onSetViewMode,
-            onExitComparison,
             registerLayerToggle
         } = this.props;
         const showView = openLayers.length > 0 && Boolean(onSetViewMode);
-        const compareActive = viewMode === 'swipe';
         return (
             <div className="mobileSheetFullBody">
-                {compareActive && (
-                    <div className="mobileSheetCompareBanner" role="status">
-                        <span className="mobileSheetCompareText">Karşılaştırma açık</span>
-                        <div className="mobileSheetCompareActions">
-                            <button
-                                type="button"
-                                className="appButton appButton-secondary"
-                                onClick={() => this.setSheetState('collapsed')}>
-                                Karşılaştırmaya dön
-                            </button>
-                            <button
-                                type="button"
-                                className="appButton appButton-secondary"
-                                onClick={() => {
-                                    if (onExitComparison) onExitComparison();
-                                    this.setSheetState('collapsed');
-                                }}>
-                                Bitir
-                            </button>
-                        </div>
-                    </div>
-                )}
                 <ActiveLayers
                     openLayers={openLayers}
                     layers={layers}
@@ -1715,6 +1739,7 @@ class MobileBottomSheet extends React.Component {
                         onPointerDown: this.handleHeaderPointerDown,
                         ...pointerHandlers
                     })}
+                    {state !== 'collapsed' && this.renderCompareBar()}
                     <div
                         id="mobileSheetBody"
                         className="mobileSheetBody"

@@ -893,32 +893,13 @@ class MapComparison extends React.Component {
         );
     }
 
-    renderCatalogActions() {
-        const { layout, onResumeComparison, onExit } = this.props;
-        if (!layout || layout.mode !== 'sheet' || layout.bottomSurface !== 'catalog') return null;
-        return (
-            <div className="compareCatalogActions" role="group" aria-label="Karşılaştırma eylemleri">
-                <button
-                    type="button"
-                    className="compareCatalogButton appButton appButton-secondary"
-                    onClick={() => {
-                        if (onResumeComparison) onResumeComparison();
-                    }}>
-                    Karşılaştırmaya dön
-                </button>
-                <button
-                    type="button"
-                    className="compareCatalogButton appButton appButton-secondary"
-                    onClick={onExit}
-                    aria-label="Karşılaştırmayı kapat">
-                    Bitir
-                </button>
-            </div>
-        );
-    }
-
     render() {
-        const { compare, layerStatuses, onExit, labelsObscured } = this.props;
+        const { compare, layerStatuses, onExit, labelsObscured, layout } = this.props;
+        const catalogBrowsing = Boolean(layout && (
+            layout.mode === 'sheet'
+                ? layout.bottomSurface === 'catalog'
+                : layout.panelOpen
+        ));
         const current = compare || {};
         const active = this.isActive();
         const position = this.position();
@@ -945,7 +926,8 @@ class MapComparison extends React.Component {
             'mapComparison',
             active ? 'isActive' : '',
             this.state.dragging ? 'isDragging' : '',
-            labelsObscured ? 'isLabelsObscured' : ''
+            labelsObscured ? 'isLabelsObscured' : '',
+            catalogBrowsing ? 'isCatalogBrowsing' : ''
         ].filter(Boolean).join(' ');
 
         return (
@@ -963,7 +945,7 @@ class MapComparison extends React.Component {
                             ref={el => { this.leftLabelRef = el; }}
                             className="compareLabel compareLabelHistory"
                             style={{
-                                display: leftLabel ? 'inline-flex' : 'none',
+                                display: leftLabel && !catalogBrowsing ? 'inline-flex' : 'none',
                                 maxWidth: leftLabel ? `${Math.floor(leftLabel.maxWidth)}px` : undefined
                             }}>
                             <span className="compareLabelText" ref={el => { this.leftLabelTextRef = el; }}>
@@ -987,7 +969,7 @@ class MapComparison extends React.Component {
                             ref={el => { this.rightLabelRef = el; }}
                             className="compareLabel compareLabelToday"
                             style={{
-                                display: rightLabel ? 'inline-flex' : 'none',
+                                display: rightLabel && !catalogBrowsing ? 'inline-flex' : 'none',
                                 maxWidth: rightLabel ? `${Math.floor(rightLabel.maxWidth)}px` : undefined
                             }}>
                             {/* rightLayerId === null is today's imagery. A second historical
@@ -1045,10 +1027,9 @@ class MapComparison extends React.Component {
                             className="compareExit"
                             onClick={onExit}
                             aria-label="Karşılaştırmayı kapat">
-                            <Icon name="close" size={18} />
+                            <Icon name="close" size={16} />
                             <span>Karşılaştırmayı kapat</span>
                         </button>
-                        {this.renderCatalogActions()}
                     </React.Fragment>
                 )}
             </div>
