@@ -13,6 +13,7 @@ import {
     centerScrollTarget,
     chosenLayerForGroup,
     compareLayersForSelection,
+    edgeFadeGeometry,
     FAILED_MESSAGE,
     FILTER_TITLE,
     GO_TO_COVERAGE_LABEL,
@@ -304,6 +305,39 @@ describe('horizontal rail geometry and gestures', () => {
             .toEqual({ canScrollLeft: true, canScrollRight: false });
         expect(scrollEdgeFlags({ scrollLeft: 297.5, scrollWidth: 500, clientWidth: 200 }))
             .toEqual({ canScrollLeft: true, canScrollRight: true });
+    });
+
+    test('edge fade geometry hides clipped chips and ramps before the next label', () => {
+        expect(edgeFadeGeometry({
+            railLeft: 100,
+            railRight: 500,
+            chips: [
+                { left: 60, right: 132 },
+                { left: 136, right: 208 },
+                { left: 470, right: 542 }
+            ]
+        })).toEqual({
+            leftHide: 32,
+            leftRamp: 4,
+            rightHide: 30,
+            rightRamp: 4
+        });
+        expect(edgeFadeGeometry({
+            railLeft: 100,
+            railRight: 500,
+            chips: [{ left: 120, right: 192 }, { left: 400, right: 472 }]
+        })).toEqual({
+            leftHide: 0,
+            leftRamp: 0,
+            rightHide: 0,
+            rightRamp: 0
+        });
+        expect(edgeFadeGeometry()).toEqual({
+            leftHide: 0,
+            leftRamp: 0,
+            rightHide: 0,
+            rightRamp: 0
+        });
     });
 
     test('dynamic start and end spacers center the first and last chips', () => {

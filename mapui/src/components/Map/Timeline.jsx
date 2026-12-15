@@ -37,6 +37,7 @@ import {
     centerScrollTarget,
     chosenLayerForGroup,
     compareLayersForSelection,
+    edgeFadeGeometry,
     isShortTimelineHeight,
     orderedYearKeys,
     pickLayerForYear,
@@ -460,7 +461,9 @@ class Timeline extends React.Component {
     }
 
     handleRailScroll = () => {
-        if (!this.unmounted) this.updateScrollFlags();
+        if (this.unmounted) return;
+        this.updateScrollFlags();
+        this.updateEdgeFades();
     }
 
     updateScrollFlags = () => {
@@ -475,6 +478,31 @@ class Timeline extends React.Component {
             || flags.canScrollRight !== this.state.canScrollRight) {
             this.setState(flags);
         }
+    }
+
+    // Mask geometry (spec 8.9): hide the visible fragment of any chip clipped at either edge
+    // and ramp back to opaque across the rail gap before the next complete chip.
+    updateEdgeFades = () => {
+        const rail = this.yearsRef;
+        if (!rail || !rail.style || typeof rail.style.setProperty !== 'function') return;
+        if (typeof rail.getBoundingClientRect !== 'function') return;
+        const railRect = rail.getBoundingClientRect();
+        const nodes = typeof rail.querySelectorAll === 'function'
+            ? rail.querySelectorAll('.timelineYear')
+            : [];
+        const chips = Array.prototype.map.call(nodes, chip => {
+            const rect = chip.getBoundingClientRect();
+            return { left: rect.left, right: rect.right };
+        });
+        const fades = edgeFadeGeometry({
+            railLeft: railRect.left,
+            railRight: railRect.right,
+            chips
+        });
+        rail.style.setProperty('--timeline-hide-left', `${fades.leftHide}px`);
+        rail.style.setProperty('--timeline-ramp-left', `${fades.leftRamp}px`);
+        rail.style.setProperty('--timeline-hide-right', `${fades.rightHide}px`);
+        rail.style.setProperty('--timeline-ramp-right', `${fades.rightRamp}px`);
     }
 
     updateRailGeometry = () => {
@@ -493,6 +521,7 @@ class Timeline extends React.Component {
         if (this.spacerStartRef) this.spacerStartRef.style.width = `${widths.start}px`;
         if (this.spacerEndRef) this.spacerEndRef.style.width = `${widths.end}px`;
         this.updateScrollFlags();
+        this.updateEdgeFades();
     }
 
     cancelCenterFrame = () => {
@@ -948,6 +977,7 @@ class Timeline extends React.Component {
         if (rail) {
             rail.scrollLeft = drag.startScrollLeft - dx;
             this.updateScrollFlags();
+            this.updateEdgeFades();
         }
     }
 

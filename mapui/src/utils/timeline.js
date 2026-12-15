@@ -299,6 +299,44 @@ export function scrollEdgeFlags({ scrollLeft = 0, scrollWidth = 0, clientWidth =
     };
 }
 
+export const TIMELINE_EDGE_RAMP = TIMELINE_RAIL_GAP;
+
+// Edge fade geometry (spec 8.9): a chip clipped at either rail edge is fully hidden across
+// its visible fragment, and the fade ramps to opaque across the 4 px gap so the next
+// complete chip (including its background) stays fully readable.
+export function edgeFadeGeometry({
+    railLeft = 0,
+    railRight = 0,
+    chips = [],
+    ramp = TIMELINE_EDGE_RAMP
+} = {}) {
+    const left = Number(railLeft) || 0;
+    const right = Number(railRight) || 0;
+    const rampSize = Math.max(0, Number(ramp) || 0);
+    let leftHide = 0;
+    let rightHide = 0;
+    if (Array.isArray(chips) && right > left) {
+        chips.forEach(chip => {
+            if (!chip) return;
+            const chipLeft = Number(chip.left);
+            const chipRight = Number(chip.right);
+            if (!Number.isFinite(chipLeft) || !Number.isFinite(chipRight)) return;
+            if (chipLeft < left - 0.5 && chipRight > left + 0.5) {
+                leftHide = Math.max(leftHide, chipRight - left);
+            }
+            if (chipRight > right + 0.5 && chipLeft < right - 0.5) {
+                rightHide = Math.max(rightHide, right - chipLeft);
+            }
+        });
+    }
+    return {
+        leftHide,
+        leftRamp: leftHide > 0 ? rampSize : 0,
+        rightHide,
+        rightRamp: rightHide > 0 ? rampSize : 0
+    };
+}
+
 // Spacer widths (spec 8.10): half the visible rail minus half the corresponding edge chip.
 // The flex gap sits between a spacer and its chip, so it is removed from the spacer span to
 // let the first and last chips center at the exact scroll boundaries (and hide the fades).
