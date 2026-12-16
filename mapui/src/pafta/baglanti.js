@@ -2,7 +2,8 @@
 // Reading a link yields the flat camera, up to three year selections with their own opacities
 // and the swipe divider; writing builds the same format through serializeMapUrlState. A single
 // sheet is listed by its short name; every other selection lists one token per sheet in l,
-// bottom first, a whole together year as yil-<key>.
+// bottom first, a whole together year as yil-<key>. Each token carries its own sheet's
+// strength. The right side of a comparison of two old years is listed the same way in r.
 import { parseMapUrlState, serializeMapUrlState } from '../utils/mapUrlState';
 import { EN_COK } from './durum';
 import { KATALOG, STOPS, layerById, stopIndexOf, stopIndexByKey } from './katalog';
@@ -45,10 +46,10 @@ function readOpacity(parsed, sheets) {
     return rounded === 100 ? null : rounded;
 }
 
-// Raw l tokens in listed order, with each token's own opacity. parseMapUrlState drops a repeated
-// exact token, but a repeated stop must keep its last occurrence and opacity.
-function readTokenList(hash) {
-    const raw = rawParam(hash, 'l');
+// Raw l (or r) tokens in listed order, with each token's own opacity. parseMapUrlState drops a
+// repeated exact token, but a repeated stop must keep its last occurrence and opacity.
+function readTokenList(hash, key = 'l') {
+    const raw = rawParam(hash, key);
     if (typeof raw !== 'string' || raw === '') return [];
     const tokens = [];
     raw.split(',').forEach(entry => {
@@ -97,13 +98,14 @@ function selectionOfGroup(group) {
     const sheets = group.whole
         ? stop.pile.map(layer => layer.id)
         : orderedSheets(stop, Array.from(group.listed));
-    return { index: group.index, sheets, opacity: group.opacity };
+    return { index: group.index, sheets, opacity: group.opacity, opak: group.opak };
 }
 
-// One selection per stop, placed where its last token stands and with that token's opacity.
-function readSelections(hash) {
+// One selection per stop, placed where its last token stands and with that token's opacity;
+// opak holds every listed sheet's own strength (100 included, a later token wins).
+function readSelections(hash, key = 'l') {
     const groups = new Map();
-    readTokenList(hash).map(tokenEntry).filter(Boolean).forEach((entry, position) => {
+    readTokenList(hash, key).map(tokenEntry).filter(Boolean).forEach((entry, position) => {
         let group = groups.get(entry.index);
         if (!group) {
             group = {
@@ -111,7 +113,8 @@ function readSelections(hash) {
                 position,
                 opacity: entry.opacity,
                 whole: false,
-                listed: new Set()
+                listed: new Set(),
+                opak: {}
             };
             groups.set(entry.index, group);
         }
@@ -119,8 +122,10 @@ function readSelections(hash) {
         group.opacity = entry.opacity;
         if (entry.whole) {
             group.whole = true;
+            STOPS[entry.index].layers.forEach(layer => { group.opak[layer.id] = entry.opacity; });
         } else {
             group.listed.add(entry.sheetId);
+            group.opak[entry.sheetId] = entry.opacity;
         }
     });
     return Array.from(groups.values())
@@ -193,14 +198,24 @@ function legacyResult(hash, parsed, view, { stop, sheets }) {
     return { view, stop, sheets, opacity, divider, altta: [] };
 }
 
-function multiResult(parsed, view, selections) {
+// The right side of a comparison: one year, the last one listed in r.
+function readRight(hash) {
+    const selections = readSelections(hash, 'r');
+    const last = selections[selections.length - 1];
+    if (!last || !last.sheets.length) return null;
+    return { index: last.index, sheets: last.sheets, opak: last.opak };
+}
+
+function multiResult(hash, parsed, view, selections) {
     const top = selections[selections.length - 1];
     const stop = top ? top.index : null;
     let divider = null;
     if (parsed.viewMode === 'swipe' && stop !== null) {
         divider = clampedDivider(parsed.comparePosition);
     }
-    return {
+    const opak = {};
+    selections.forEach(selection => Object.assign(opak, selection.opak));
+    const result = {
         view,
         stop,
         sheets: top ? top.sheets : [],
@@ -208,8 +223,15 @@ function multiResult(parsed, view, selections) {
         divider,
         altta: selections
             .slice(0, -1)
-            .map(({ index, sheets, opacity }) => ({ index, sheets, opacity }))
+            .map(({ index, sheets, opacity }) => ({ index, sheets, opacity })),
+        opak
     };
+    const right = divider === null ? null : readRight(hash);
+    if (right) {
+        result.sag = { index: right.index, sheets: right.sheets };
+        Object.assign(opak, right.opak);
+    }
+    return result;
 }
 
 export function okuBaglanti(hash) {
@@ -243,21 +265,40 @@ export function okuBaglanti(hash) {
     if (explicitLeft !== null || legacy.byYear) {
         return legacyResult(hash, parsed, view, legacy);
     }
-    return multiResult(parsed, view, readSelections(hash));
+    return multiResult(hash, parsed, view, readSelections(hash));
 }
 
-function writeMulti(view, selections, { compare, divider }) {
+// A sheet's strength: its own entry, else the one value its year had in older links.
+const strengthOf = (opak, fallback) => id => {
+    if (opak && Number.isFinite(opak[id])) return opak[id];
+    return fallback === undefined ? 100 : fallback;
+};
+
+// The tokens of one year with each sheet's strength: the whole of a together year as yil-<key>
+// when all its sheets are equally strong, else a token per sheet.
+function yearTokens(selection, strength) {
+    const stop = STOPS[selection.index];
+    const sheets = Array.isArray(selection.sheets) ? selection.sheets : [];
+    const listed = new Set(sheets);
+    const whole = stop && stop.together && sheets.length === stop.layers.length
+        && stop.layers.every(layer => listed.has(layer.id));
+    const values = sheets.map(strength);
+    if (whole && values.every(value => value === values[0])) {
+        return [{ token: `${YIL_PREFIX}${stop.key}`, value: values[0] }];
+    }
+    return sheets.map((id, position) => ({ token: adOf(id), value: values[position] }));
+}
+
+const rightParam = (sag, opak) => yearTokens(sag, strengthOf(opak))
+    .map(({ token, value }) => (value === 100 ? token : `${token}*${roundOpacity(value)}`))
+    .join(',');
+
+function writeMulti(view, selections, { compare, divider, opak }) {
     const tokens = [];
     const opacity = {};
     selections.forEach(selection => {
-        const stop = STOPS[selection.index];
-        const sheets = Array.isArray(selection.sheets) ? selection.sheets : [];
-        const listed = new Set(sheets);
-        const whole = stop && stop.together && sheets.length === stop.layers.length
-            && stop.layers.every(layer => listed.has(layer.id));
-        const selectionTokens = whole ? [`${YIL_PREFIX}${stop.key}`] : sheets.map(adOf);
-        const value = selection.opacity === undefined ? 100 : selection.opacity;
-        selectionTokens.forEach(token => {
+        const strength = strengthOf(opak, selection.opacity);
+        yearTokens(selection, strength).forEach(({ token, value }) => {
             tokens.push(token);
             if (value !== 100) opacity[token] = value;
         });
@@ -276,26 +317,41 @@ function writeMulti(view, selections, { compare, divider }) {
     }, { layerIds: tokens });
 }
 
-export function yazBaglanti({
+/*
+ * yazBaglanti({ view, stop, sheets, altta, opak, compare, divider, sag })
+ *   opak     percent by sheet id (missing: 100); older callers may give one opacity for the
+ *            ruler's year and one per lower year instead
+ *   sag      the right side of a comparison, { index, sheets }, or null for today
+ */
+export function yazBaglanti(options = {}) {
+    const hash = writeLeft(options);
+    const { sag, compare = false, sheets = [], opak } = options;
+    if (!compare || !sheets.length || !sag || !Array.isArray(sag.sheets) || !sag.sheets.length || !STOPS[sag.index]) {
+        return hash;
+    }
+    return `${hash}&r=${rightParam(sag, opak)}`;
+}
+
+function writeLeft({
     view,
     stop,
     sheets = [],
     opacity = 100,
     altta = [],
     compare = false,
-    divider = 50
+    divider = 50,
+    opak
 } = {}) {
     const lower = sheets.length ? altta.filter(secim => secim.index !== stop) : [];
     if (lower.length > 0 || sheets.length > 1) {
-        return writeMulti(view, [...lower, { index: stop, sheets, opacity }], { compare, divider });
+        return writeMulti(view, [...lower, { index: stop, sheets, opacity }], { compare, divider, opak });
     }
 
+    const strength = strengthOf(opak, opacity);
     const opacityById = {};
-    if (opacity !== 100) {
-        sheets.forEach(id => {
-            opacityById[adOf(id)] = opacity;
-        });
-    }
+    sheets.forEach(id => {
+        if (strength(id) !== 100) opacityById[adOf(id)] = strength(id);
+    });
 
     const viewMode = compare && sheets.length > 0 ? 'swipe' : 'normal';
 

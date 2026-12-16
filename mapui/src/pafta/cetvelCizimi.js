@@ -10,6 +10,9 @@
 //   onPreview(index)            the needle is over another stop (fires while dragging)
 //   onCommit(index, { final })  the visitor has settled on a stop
 //   onEngage()                  first touch of the ruler in this gesture
+//   onOpen()                    a tap on the handle of a year with several images, or Enter /
+//                               Space on the range: open that year's image selector. A drag,
+//                               a dwell or a key step never opens it.
 const SVG = 'http://www.w3.org/2000/svg';
 
 const PAD = 16; // the first and last stop keep this distance from the ends of the track
@@ -92,7 +95,10 @@ export function stopPositions(stops, width, thisYear, breakGap = BREAK) {
     return positions;
 }
 
-export function createCetvel(root, { stops, onPreview, onCommit, onEngage, thisYear, index: startIndex }) {
+// A year with several images: its handle names how many and opens the selector when tapped.
+export const secilebilir = stop => Boolean(stop) && stop.count > 1;
+
+export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpen, thisYear, index: startIndex }) {
     const track = root.querySelector('.cetvel__iz');
     const input = root.querySelector('.cetvel__girdi');
     const drawing = root.querySelector('.cetvel__cizim');
@@ -109,6 +115,13 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, thisY
     const handleText = document.createElement('span');
     handleText.className = 'cetvel__tutamak-yazi';
     handle.appendChild(handleText);
+    // "1924 · 2" and an arrow on a year with several images.
+    const handleCount = document.createElement('span');
+    handleCount.className = 'cetvel__sayi';
+    handle.appendChild(handleCount);
+    const arrow = svg('svg', { class: 'ikon cetvel__secici-ok', 'aria-hidden': 'true', focusable: 'false' });
+    arrow.appendChild(svg('use', { href: '#i-asagi' }));
+    handle.appendChild(arrow);
     track.appendChild(handle);
 
     let width = 0;
@@ -193,13 +206,19 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, thisY
         labelBoxes = boxes;
     }
 
+    function handleContent(stop) {
+        const multi = secilebilir(stop);
+        handleText.textContent = stop.label;
+        handleCount.textContent = multi ? ` · ${stop.count}` : '';
+        handle.classList.toggle('cetvel__tutamak--secilebilir', multi);
+    }
+
     function measureHandles() {
-        const keep = handleText.textContent;
         handleWidths = stops.map(stop => {
-            handleText.textContent = stop.label;
+            handleContent(stop);
             return Math.ceil(handle.getBoundingClientRect().width);
         });
-        handleText.textContent = keep;
+        handleContent(stops[index]);
     }
 
     function layout() {
@@ -243,7 +262,9 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, thisY
         }));
 
         nodes = stops.map((stop, i) => {
-            const group = svg('g', { class: `cetvel__durak cetvel__durak--${stop.kind}` });
+            const group = svg('g', {
+                class: `cetvel__durak cetvel__durak--${stop.kind}${secilebilir(stop) ? ' cetvel__durak--coklu' : ''}`
+            });
             const x = Math.round(xs[i]) + 0.5;
             if (stop.kind !== 'today') {
                 group.appendChild(svg('line', { x1: x, x2: x, y1: base, y2: base + 5, class: 'cetvel__centik' }));
@@ -259,6 +280,18 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, thisY
                 });
                 group.appendChild(sheet);
                 sheets.push(sheet);
+            }
+            if (secilebilir(stop)) {
+                // A second, thin line over the mark: this year has images to choose from.
+                const extra = svg('rect', {
+                    x: x - sheetW / 2,
+                    y: base - 4.5 - sheetH - 5,
+                    width: sheetW,
+                    height: 2,
+                    class: 'cetvel__yaprak cetvel__yaprak--ek'
+                });
+                group.appendChild(extra);
+                sheets.push(extra);
             }
             if (stop.kind === 'today') {
                 group.appendChild(svg('circle', { cx: x, cy: base, r: 4, class: 'cetvel__bugun' }));
@@ -277,7 +310,7 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, thisY
 
     function paint() {
         if (!nodes.length) return;
-        handleText.textContent = stops[index].label;
+        handleContent(stops[index]);
         handle.classList.toggle('ilk', index === 0);
         handle.classList.toggle('son', index === stops.length - 1);
         const x = dragging && dragX !== null ? dragX : xs[index];
@@ -419,6 +452,7 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, thisY
                 startX: event.clientX,
                 startY: event.clientY,
                 direction,
+                repeated,
                 needleX: xs[index]
             };
         } else {
@@ -458,8 +492,16 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, thisY
                 beginDrag();
             } else {
                 const direction = gesture.direction;
+                const repeated = gesture.repeated;
                 gesture = null;
                 releaseCapture(event.pointerId);
+                // A tap on the handle of a year with images to choose from opens its selector;
+                // quick taps that are stepping through the years keep stepping.
+                if (!repeated && secilebilir(stops[index]) && onOpen) {
+                    lastTap = null;
+                    onOpen();
+                    return;
+                }
                 if (setIndex(index + direction)) {
                     placeCursor(true);
                     commit(true);
@@ -496,6 +538,13 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, thisY
         byKeyboard = true;
         showFocus();
         let next = null;
+        if ((event.key === 'Enter' || event.key === ' ') && secilebilir(stops[index]) && onOpen) {
+            event.preventDefault();
+            window.clearTimeout(keyTimer);
+            if (committed !== index) commit(true);
+            onOpen();
+            return;
+        }
         if (event.key in KEY_STEPS) next = index + KEY_STEPS[event.key];
         else if (event.key === 'Home') next = 0;
         else if (event.key === 'End') next = stops.length - 1;
@@ -569,6 +618,9 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, thisY
         },
         setValueText(text) {
             input.setAttribute('aria-valuetext', text);
+        },
+        setLabel(text) {
+            input.setAttribute('aria-label', text);
         },
         layout,
         focus() {

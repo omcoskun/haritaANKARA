@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { createDenetim, PREFETCH_DELAY_MS, TOAST_MS } from './denetim';
 import { SHARE_RESULT } from '../services/shareService';
 import { okuBaglanti, yazBaglanti } from './baglanti';
-import { birlikte, cizilenler, createStore, EN_COK, saydamliklar, secimler } from './durum';
+import { birlikte, cizilenler, createStore, EN_COK, opakOf, saydamliklar, secimler } from './durum';
 import { KATALOG, STOPS, TODAY, drawOrder, layerById, stopIndexByKey } from './katalog';
 
 const Y1939 = stopIndexByKey('1939');
@@ -79,7 +79,7 @@ describe('moving along the ruler', () => {
         expect(shown(harita.preview.mock.calls[0])).toEqual([singleId]);
         expect(harita.commit).not.toHaveBeenCalled();
         denetim.commit(SINGLE, { final: true });
-        expect(harita.commit.mock.calls[0][1]).toEqual({ camera: 'auto', odak: [layerById(singleId)] });
+        expect(harita.commit.mock.calls[0][1]).toEqual({ camera: 'auto', odak: [layerById(singleId)], sag: [] });
         expect(onLinkChange).toHaveBeenCalled();
     });
 
@@ -87,10 +87,10 @@ describe('moving along the ruler', () => {
         const { harita, denetim } = setup();
         denetim.preview(SINGLE);
         denetim.commit(SINGLE, { final: false });
-        expect(harita.commit.mock.calls[0][1]).toEqual({ camera: 'rescue', odak: [layerById(singleId)], rest: false });
+        expect(harita.commit.mock.calls[0][1]).toEqual({ camera: 'rescue', odak: [layerById(singleId)], sag: [], rest: false });
         // Let go on the same stop: the map is at rest, its rings may come.
         denetim.commit(SINGLE, { final: true });
-        expect(harita.commit.mock.calls[1][1]).toEqual({ camera: 'auto', odak: [layerById(singleId)] });
+        expect(harita.commit.mock.calls[1][1]).toEqual({ camera: 'auto', odak: [layerById(singleId)], sag: [] });
     });
 
     it('[R2] opens a together year with its whole pile, a take-turns year with one sheet', () => {
@@ -111,16 +111,25 @@ describe('moving along the ruler', () => {
         expect(store.get().index).toBe(Y1939);
     });
 
-    it('fetches every small picture once, the current stop first', () => {
-        const { harita, denetim } = setup();
+    it('fetches the small pictures of the open images and the neighbouring years only', () => {
+        const { store, harita, denetim } = setup();
         denetim.selectSheets([ids1939[1]]);
         denetim.prefetchAll();
         denetim.prefetchAll();
         expect(harita.prefetch).toHaveBeenCalledTimes(1);
         const order = shown(harita.prefetch.mock.calls[0]);
         expect(order[0]).toBe(ids1939[1]);
-        expect(order).toHaveLength(KATALOG.length);
-        expect(new Set(order).size).toBe(KATALOG.length);
+        expect(new Set(order).size).toBe(order.length);
+        expect(order.length).toBeLessThan(KATALOG.length);
+        const { index } = store.get();
+        const allowed = new Set([ids1939[1], ...[index - 1, index + 1]
+            .flatMap(i => (STOPS[i] ? STOPS[i].layers.map(layer => layer.id) : []))]);
+        order.forEach(id => expect(allowed.has(id)).toBe(true));
+
+        // The ruler moves on: the new neighbours are asked for.
+        denetim.commit(index + 1, { final: true });
+        denetim.prefetchAll();
+        expect(harita.prefetch).toHaveBeenCalledTimes(2);
     });
 });
 
@@ -135,7 +144,7 @@ describe('[R2] a year together, or one of its sheets alone', () => {
         expect(birlikte(store.get())).toBe(false);
         expect(harita.commit).toHaveBeenLastCalledWith(
             [layerById(ids1939[1])],
-            { camera: 'auto', odak: [layerById(ids1939[1])] }
+            { camera: 'auto', odak: [layerById(ids1939[1])], sag: [] }
         );
         denetim.preview(TODAY);
         denetim.preview(Y1939);
@@ -152,7 +161,7 @@ describe('[R2] a year together, or one of its sheets alone', () => {
         expect(birlikte(state)).toBe(true);
         const [layers, options] = harita.commit.mock.calls[harita.commit.mock.calls.length - 1];
         expect(layers.map(layer => layer.id)).toEqual(drawnIds(pile1939.map(layerById)));
-        expect(options).toEqual({ camera: 'auto', odak: drawOrder(pile1939.map(layerById)) });
+        expect(options).toEqual({ camera: 'auto', odak: drawOrder(pile1939.map(layerById)), sag: [] });
     });
 
     it('does nothing for "Hepsi birlikte" where a year takes turns or at today', () => {
@@ -174,6 +183,17 @@ describe('[R2] a year together, or one of its sheets alone', () => {
         const ids1928 = STOPS[Y1928].layers.map(layer => layer.id);
         denetim.selectSheets([ids1928[3], ids1928[1]]);
         expect(store.get()).toMatchObject({ index: Y1928, sheets: [ids1928[1]] });
+    });
+
+    it('keeps just some sheets of a together year when asked (kume: the images at a point, E.6)', () => {
+        const { store, denetim } = setup();
+        denetim.selectSheets([ids1939[3], ids1939[1], ids1939[2]], { kume: true, camera: 'never' });
+        expect(store.get()).toMatchObject({ index: Y1939, sheets: [ids1939[1], ids1939[2], ids1939[3]] });
+        expect(store.get().picks['1939']).toEqual([ids1939[1], ids1939[2], ids1939[3]]);
+        // The whole year is still the year together.
+        denetim.selectSheets(ids1939, { kume: true });
+        expect(store.get()).toMatchObject({ index: Y1939, sheets: pile1939 });
+        expect(store.get().picks['1939']).toBeUndefined();
     });
 
     it('ignores lists with no known sheet', () => {
@@ -852,13 +872,15 @@ describe('start', () => {
     it('shows the linked sheets with the camera of the link', async () => {
         const { store, harita, denetim, open } = setup();
         denetim.start(link);
-        expect(store.get()).toMatchObject({ index: Y1939, opacity: 70, compare: true, divider: 30, ready: false });
+        expect(store.get()).toMatchObject({
+            index: Y1939, opak: Object.fromEntries(ids1939.slice(0, 2).map(id => [id, 70])), compare: true, divider: 30, ready: false
+        });
         open();
         await flush();
         // Several sheets of a together year in a link: exactly those sheets, nothing more.
         const listed = ids1939.slice(0, 2);
         expect(shown(harita.commit.mock.calls[0]).sort()).toEqual(listed.slice().sort());
-        expect(harita.commit.mock.calls[0][1]).toEqual({ camera: 'never', odak: drawOrder(listed.map(layerById)) });
+        expect(harita.commit.mock.calls[0][1]).toEqual({ camera: 'never', odak: drawOrder(listed.map(layerById)), sag: [] });
         expect(harita.setOpacity).toHaveBeenCalledWith(
             Object.fromEntries(listed.map(id => [id, 0.7]))
         );
@@ -873,7 +895,7 @@ describe('start', () => {
         open();
         await flush();
         expect(shown(harita.commit.mock.calls[0])).toEqual([singleId]);
-        expect(harita.commit.mock.calls[0][1]).toEqual({ camera: 'auto', odak: [layerById(singleId)] });
+        expect(harita.commit.mock.calls[0][1]).toEqual({ camera: 'auto', odak: [layerById(singleId)], sag: [] });
     });
 
     it('[R2] a link with one sheet of a together year shows it alone and keeps it as the pick', async () => {
@@ -889,7 +911,8 @@ describe('start', () => {
         const turns = setup();
         turns.denetim.start({ ...link, stop: Y1928, sheets: [], opacity: null, divider: null });
         expect(turns.store.get().sheets).toHaveLength(1);
-        expect(year.store.get().opacity).toBe(100);
+        expect(year.store.get().opak).toEqual({});
+        expect(opakOf(year.store.get(), pile1939[0])).toBe(100);
         const plain = setup();
         plain.denetim.start(null);
         expect(plain.store.get().index).toBe(TODAY);
@@ -927,21 +950,21 @@ describe('opening old share links', () => {
     const Y1928 = stopIndexByKey('1928');
     const prefix = '#v=1&m=14/39.93/32.85&';
     const rows = [
-        { name: 'opens today from c=t', suffix: `l=${A}*40&c=t`, stop: TODAY, sheets: [], opacity: 100, compare: false, divider: 50 },
-        { name: 'uses the explicit cl sheet and its opacity in a swipe', suffix: `l=${A}*35,${B}*80&c=s40&cl=${A}`, stop: Y1940, sheets: [A], opacity: 35, compare: true, divider: 40 },
-        { name: 'prefers explicit cl over a matching active year', suffix: `l=${A}*35,${B}*80&y=1950&c=s40&cl=${A}`, stop: Y1940, sheets: [A], opacity: 35, compare: true, divider: 40 },
-        { name: 'ignores unknown cl and uses the top layer year', suffix: `l=${A},${B}&c=s40&cl=unknown`, stop: Y1950, sheets: [B], opacity: 100, compare: true, divider: 40 },
-        { name: 'opens every listed sheet of a take-turns year, with the last listed opacity', suffix: `l=${P}*20,${Q}*80`, stop: Y1928, sheets: [P, Q], opacity: 80, compare: false, divider: 50 },
-        { name: 'keeps catalog order for the listed take-turns sheets', suffix: `l=${Q}*80,${P}*20`, stop: Y1928, sheets: [P, Q], opacity: 20, compare: false, divider: 50 },
-        { name: 'defaults the last listed take-turns sheet opacity to 100', suffix: `l=${P}*20,${Q}`, stop: Y1928, sheets: [P, Q], opacity: 100, compare: false, divider: 50 },
-        { name: 'opens every year of an old multi-year link, the top one on the ruler', lower: [A], suffix: `l=${A}*25,${B}*65`, stop: Y1950, sheets: [B], opacity: 65, compare: false, divider: 50 },
-        { name: 'a two-photo 1939 link opens just those two photographs', suffix: `l=${U}*35,${K}*75`, stop: Y1939, sheets: [U, K], opacity: 75, compare: false, divider: 50 },
-        { name: 'a two-photo 1939 swipe opens just those two photographs', suffix: `l=${U}*35,${K}*75&c=s30`, stop: Y1939, sheets: [U, K], opacity: 75, compare: true, divider: 30 },
-        { name: 'explicit 1939 cl opens only that photograph', suffix: `l=${U}*35,${K}*75&c=s30&cl=${U}`, stop: Y1939, sheets: [U], opacity: 35, compare: true, divider: 30 },
-        { name: 'reads a short name with opacity in a swipe', suffix: 'l=1940*70&c=s45', stop: Y1940, sheets: [A], opacity: 70, compare: true, divider: 45 },
-        { name: 'reads a short name of one sheet in a together year', suffix: 'l=1939-kizilay', stop: Y1939, sheets: [K], opacity: 100, compare: false, divider: 50 },
-        { name: 'keeps year-only opacity, swipe divider and together year', suffix: 'y=1939&o=65&c=s72', stop: Y1939, sheets: pile1939, opacity: 65, compare: true, divider: 72 },
-        { name: 'reads c=o as opacity comparison without a swipe', suffix: `l=${A}*80&c=o`, stop: Y1940, sheets: [A], opacity: 80, compare: false, divider: 50 }
+        { name: 'opens today from c=t', suffix: `l=${A}*40&c=t`, stop: TODAY, sheets: [], opak: {}, compare: false, divider: 50 },
+        { name: 'uses the explicit cl sheet and its opacity in a swipe', suffix: `l=${A}*35,${B}*80&c=s40&cl=${A}`, stop: Y1940, sheets: [A], opak: { [A]: 35 }, compare: true, divider: 40 },
+        { name: 'prefers explicit cl over a matching active year', suffix: `l=${A}*35,${B}*80&y=1950&c=s40&cl=${A}`, stop: Y1940, sheets: [A], opak: { [A]: 35 }, compare: true, divider: 40 },
+        { name: 'ignores unknown cl and uses the top layer year', suffix: `l=${A},${B}&c=s40&cl=unknown`, stop: Y1950, sheets: [B], opak: { [B]: 100 }, compare: true, divider: 40 },
+        { name: 'opens every listed sheet of a take-turns year, each with its own opacity', suffix: `l=${P}*20,${Q}*80`, stop: Y1928, sheets: [P, Q], opak: { [P]: 20, [Q]: 80 }, compare: false, divider: 50 },
+        { name: 'keeps catalog order for the listed take-turns sheets', suffix: `l=${Q}*80,${P}*20`, stop: Y1928, sheets: [P, Q], opak: { [P]: 20, [Q]: 80 }, compare: false, divider: 50 },
+        { name: 'defaults a listed take-turns sheet without opacity to 100', suffix: `l=${P}*20,${Q}`, stop: Y1928, sheets: [P, Q], opak: { [P]: 20, [Q]: 100 }, compare: false, divider: 50 },
+        { name: 'opens every year of an old multi-year link, the top one on the ruler', lower: [A], suffix: `l=${A}*25,${B}*65`, stop: Y1950, sheets: [B], opak: { [A]: 25, [B]: 65 }, compare: false, divider: 50 },
+        { name: 'a two-photo 1939 link opens just those two photographs', suffix: `l=${U}*35,${K}*75`, stop: Y1939, sheets: [U, K], opak: { [U]: 35, [K]: 75 }, compare: false, divider: 50 },
+        { name: 'a two-photo 1939 swipe opens just those two photographs', suffix: `l=${U}*35,${K}*75&c=s30`, stop: Y1939, sheets: [U, K], opak: { [U]: 35, [K]: 75 }, compare: true, divider: 30 },
+        { name: 'explicit 1939 cl opens only that photograph', suffix: `l=${U}*35,${K}*75&c=s30&cl=${U}`, stop: Y1939, sheets: [U], opak: { [U]: 35 }, compare: true, divider: 30 },
+        { name: 'reads a short name with opacity in a swipe', suffix: 'l=1940*70&c=s45', stop: Y1940, sheets: [A], opak: { [A]: 70 }, compare: true, divider: 45 },
+        { name: 'reads a short name of one sheet in a together year', suffix: 'l=1939-kizilay', stop: Y1939, sheets: [K], opak: { [K]: 100 }, compare: false, divider: 50 },
+        { name: 'keeps year-only opacity, swipe divider and together year', suffix: 'y=1939&o=65&c=s72', stop: Y1939, sheets: pile1939, opak: Object.fromEntries(pile1939.map(id => [id, 65])), compare: true, divider: 72 },
+        { name: 'reads c=o as opacity comparison without a swipe', suffix: `l=${A}*80&c=o`, stop: Y1940, sheets: [A], opak: { [A]: 80 }, compare: false, divider: 50 }
     ];
 
     rows.forEach(row => {
@@ -953,7 +976,7 @@ describe('opening old share links', () => {
             const state = store.get();
             expect(state.index).toBe(row.stop);
             expect(state.sheets).toEqual(row.sheets);
-            expect(state.opacity).toBe(row.opacity);
+            Object.keys(row.opak).forEach(id => expect(opakOf(state, id)).toBe(row.opak[id]));
             expect(state.compare).toBe(row.compare);
             expect(state.divider).toBe(row.divider);
             expect(state.ready).toBe(true);
@@ -965,7 +988,7 @@ describe('opening old share links', () => {
             const [layers, options] = harita.commit.mock.calls[0];
             const lower = (row.lower || []).map(layerById);
             expect(layers).toEqual([...lower, ...drawOrder(row.sheets.map(layerById))]);
-            expect(options).toEqual({ camera: 'never', odak: drawOrder(row.sheets.map(layerById)) });
+            expect(options).toEqual({ camera: 'never', odak: drawOrder(row.sheets.map(layerById)), sag: [] });
         });
     });
 });
@@ -1006,13 +1029,14 @@ describe('several years at once', () => {
         denetim.toggleSheet(A1950);
         expect(drawnIds(store.get())).toEqual([A1940, A1950]);
         expect(shown(lastCall(harita.commit))).toEqual([A1940, A1950]);
-        expect(lastCall(harita.commit)[1]).toEqual({ camera: 'rescue', odak: [layerById(A1950)] });
+        expect(lastCall(harita.commit)[1]).toEqual({ camera: 'rescue', odak: [layerById(A1950)], sag: [] });
 
         denetim.preview(Y1939);
         const state = store.get();
         expect(shown(lastCall(harita.preview))).toEqual(drawnIds(state));
         expect(lastCall(harita.preview)[1]).toEqual({
-            odak: drawOrder(state.sheets.map(layerById).filter(Boolean))
+            odak: drawOrder(state.sheets.map(layerById).filter(Boolean)),
+            sag: []
         });
 
         denetim.showSheets();
@@ -1088,14 +1112,14 @@ describe('several years at once', () => {
     it('keeps lower years while the ruler passes over them and over today, and restores them on leaving', () => {
         const { store, denetim } = withTwo();
         const lower = store.get().altta[0];
-        expect(lower).toEqual({ index: Y1940, sheets: [A1940], opacity: 100 });
+        expect(lower).toEqual({ index: Y1940, sheets: [A1940] });
 
         denetim.preview(Y1940);
         expect(store.get().altta).toEqual([lower]);
         expect(secimler(store.get()).map(secim => secim.index)).toEqual([Y1940]);
 
         denetim.preview(Y1950);
-        expect(secimler(store.get()).map(secim => [secim.index, secim.opacity]))
+        expect(secimler(store.get()).map(secim => [secim.index, opakOf(store.get(), secim.sheets[0])]))
             .toEqual([[Y1940, 100], [Y1950, 50]]);
 
         denetim.preview(TODAY);
@@ -1103,7 +1127,7 @@ describe('several years at once', () => {
         expect(secimler(store.get())).toEqual([]);
 
         denetim.preview(Y1950);
-        expect(secimler(store.get()).map(secim => [secim.index, secim.opacity]))
+        expect(secimler(store.get()).map(secim => [secim.index, opakOf(store.get(), secim.sheets[0])]))
             .toEqual([[Y1940, 100], [Y1950, 50]]);
     });
 
@@ -1111,20 +1135,20 @@ describe('several years at once', () => {
         const multi = withTwo();
         multi.harita.commit.mockClear();
         multi.denetim.commit(Y1950, { final: true });
-        expect(lastCall(multi.harita.commit)[1]).toEqual({ camera: 'rescue', odak: [layerById(A1950)] });
+        expect(lastCall(multi.harita.commit)[1]).toEqual({ camera: 'rescue', odak: [layerById(A1950)], sag: [] });
 
         multi.denetim.preview(TODAY);
         multi.denetim.commit(TODAY, { final: false });
-        expect(multi.store.get().altta).toEqual([{ index: Y1940, sheets: [A1940], opacity: 100 }]);
+        expect(multi.store.get().altta).toEqual([{ index: Y1940, sheets: [A1940] }]);
 
         multi.denetim.commit(TODAY, { final: true });
         expect(multi.store.get().altta).toEqual([]);
-        expect(multi.store.get().opacity).toBe(100);
+        // Strengths belong to the images and last the whole visit.
+        expect(opakOf(multi.store.get(), A1950)).toBe(50);
 
         const direct = withTwo();
         direct.denetim.commit(TODAY, { final: true });
         expect(direct.store.get().altta).toEqual([]);
-        expect(direct.store.get().opacity).toBe(100);
 
         const noLower = setup();
         noLower.denetim.selectSheets([singleId]);
@@ -1132,7 +1156,7 @@ describe('several years at once', () => {
         noLower.denetim.preview(TODAY);
         noLower.denetim.commit(TODAY, { final: true });
         expect(noLower.store.get().altta).toEqual([]);
-        expect(noLower.store.get().opacity).toBe(60);
+        expect(opakOf(noLower.store.get(), singleId)).toBe(60);
     });
 
     it('keeps lower years for the chooser and for a whole year together, and clears them when alone', () => {
@@ -1147,14 +1171,14 @@ describe('several years at once', () => {
         together.denetim.selectTogether(Y1939);
         expect(together.store.get().index).toBe(Y1939);
         expect(together.store.get().sheets).toEqual(pile1939);
-        expect(together.store.get().altta).toEqual([{ index: Y1940, sheets: [A1940], opacity: 100 }]);
+        expect(together.store.get().altta).toEqual([{ index: Y1940, sheets: [A1940] }]);
 
         const alone = withTwo();
         alone.denetim.selectSheets([firstOf(Y1928)], { alone: true });
         expect(alone.store.get().index).toBe(Y1928);
         expect(alone.store.get().sheets).toEqual([firstOf(Y1928)]);
         expect(alone.store.get().altta).toEqual([]);
-        expect(alone.store.get().opacity).toBe(100);
+        expect(opakOf(alone.store.get(), firstOf(Y1928))).toBe(100);
         expect(shown(lastCall(alone.harita.commit))).toEqual([firstOf(Y1928)]);
 
         const aloneYear = withTwo();
@@ -1162,14 +1186,15 @@ describe('several years at once', () => {
         expect(aloneYear.store.get().index).toBe(Y1939);
         expect(aloneYear.store.get().sheets).toEqual(pile1939);
         expect(aloneYear.store.get().altta).toEqual([]);
-        expect(aloneYear.store.get().opacity).toBe(100);
+        expect(pile1939.map(id => opakOf(aloneYear.store.get(), id))).toEqual(pile1939.map(() => 100));
 
         const noLower = setup();
         noLower.denetim.selectSheets([A1940]);
         noLower.denetim.setOpacity(40);
         noLower.denetim.selectSheets([A1950], { alone: true });
         expect(noLower.store.get().altta).toEqual([]);
-        expect(noLower.store.get().opacity).toBe(40);
+        expect(opakOf(noLower.store.get(), A1950)).toBe(100);
+        expect(opakOf(noLower.store.get(), A1940)).toBe(40);
     });
 
     it('changes one selection opacity per slider step with one store change, one map call and one link update', () => {
@@ -1189,12 +1214,9 @@ describe('several years at once', () => {
 
         denetim.setOpacity(35, Y1940);
         const state = store.get();
-        expect(state.opacity).toBe(50);
-        expect(state.altta[0]).toEqual({ index: Y1940, sheets: [A1940], opacity: 35 });
-        expect(state.altta[1]).toBe(beforeAltta[1]);
-        expect(beforeAltta[0].opacity).toBe(80);
-        expect(state.altta).not.toBe(beforeAltta);
-        expect(state.altta[0]).not.toBe(beforeAltta[0]);
+        expect(opakOf(state, A1940)).toBe(35);
+        expect(opakOf(state, firstOf(Y1928))).toBe(50);
+        expect(state.altta).toBe(beforeAltta);
         expect(heard).toHaveBeenCalledTimes(1);
         expect(harita.setOpacity).toHaveBeenCalledTimes(1);
         expect(harita.setOpacity).toHaveBeenCalledWith(saydamliklar(state));
@@ -1205,12 +1227,19 @@ describe('several years at once', () => {
         onLinkChange.mockClear();
         heard.mockClear();
         denetim.setOpacity(65);
-        expect(store.get().opacity).toBe(65);
-        expect(store.get().altta[0].opacity).toBe(35);
+        expect(opakOf(store.get(), firstOf(Y1928))).toBe(65);
+        expect(opakOf(store.get(), A1940)).toBe(35);
         expect(heard).toHaveBeenCalledTimes(1);
         expect(harita.setOpacity).toHaveBeenCalledTimes(1);
         expect(harita.setOpacity).toHaveBeenCalledWith(saydamliklar(store.get()));
         expect(onLinkChange).toHaveBeenCalledTimes(1);
+
+        // By id: one image of a year, the others of that year stay; the same value is no change.
+        heard.mockClear();
+        denetim.setOpacity(20, A1950);
+        expect(opakOf(store.get(), A1950)).toBe(20);
+        denetim.setOpacity(20, A1950);
+        expect(heard).toHaveBeenCalledTimes(1);
     });
 
     it('keeps the failed sheet ids with the map status', () => {
@@ -1275,15 +1304,17 @@ describe('several years at once', () => {
         const state = store.get();
         expect(state.index).toBe(Y1940);
         expect(state.sheets).toEqual([A1940]);
-        expect(state.opacity).toBe(70);
+        expect(opakOf(state, A1940)).toBe(70);
         expect(state.picks).toEqual({ 1940: [A1940] });
         expect(state.altta).toEqual([
-            { index: Y1950, sheets: [A1950], opacity: 45 },
-            { index: Y1939, sheets: [ids1939[0]], opacity: 30 }
+            { index: Y1950, sheets: [A1950] },
+            { index: Y1939, sheets: [ids1939[0]] }
         ]);
+        expect(opakOf(state, A1950)).toBe(45);
+        expect(opakOf(state, ids1939[0])).toBe(30);
         expect(drawnIds(state)).toEqual([A1950, ids1939[0], A1940]);
         expect(shown(lastCall(harita.commit))).toEqual([A1950, ids1939[0], A1940]);
-        expect(lastCall(harita.commit)[1]).toEqual({ camera: 'never', odak: [layerById(A1940)] });
+        expect(lastCall(harita.commit)[1]).toEqual({ camera: 'never', odak: [layerById(A1940)], sag: [] });
         expect(lastCall(harita.setOpacity)[0]).toEqual(saydamliklar(state));
         expect(calledBefore(harita.setOpacity, harita.commit)).toBe(true);
 
@@ -1323,7 +1354,8 @@ describe('several years at once', () => {
         denetim.openSurface('tumu');
         denetim.toggleSheet(A1950);
         expect(secimler(store.get())).toHaveLength(2);
-        expect(store.get()).toMatchObject({ surface: 'tumu', opacity: 100 });
+        expect(store.get().surface).toBe('tumu');
+        expect(opakOf(store.get(), A1950)).toBe(100);
         denetim.toggleSheet(firstOf(Y1928));
         expect(secimler(store.get())).toHaveLength(EN_COK);
         expect(store.get().surface).toBe('tumu');
@@ -1347,22 +1379,24 @@ describe('several years at once', () => {
         expect(state.compare).toBe(true);
         expect(state.surface).toBe('tumu');
         const view = linkBase.view;
-        const opened = okuBaglanti(yazBaglanti({
+        const yaz = st => okuBaglanti(yazBaglanti({
             view,
-            stop: state.index,
-            sheets: state.sheets,
-            opacity: state.opacity,
-            altta: state.altta,
-            compare: state.compare,
-            divider: state.divider
+            stop: st.index,
+            sheets: st.sheets,
+            opak: st.opak,
+            altta: st.altta,
+            compare: st.compare,
+            divider: st.divider,
+            sag: st.sag
         }));
+        const opened = yaz(state);
         expect(opened.stop).toBe(Y1940);
         expect(opened.sheets).toEqual([A1940]);
-        expect(opened.opacity).toBe(80);
-        expect(opened.altta).toEqual([
-            { index: Y1928, sheets: [firstOf(Y1928)], opacity: 30 },
-            { index: Y1950, sheets: [A1950], opacity: 50 }
+        expect(opened.altta.map(({ index, sheets }) => ({ index, sheets }))).toEqual([
+            { index: Y1928, sheets: [firstOf(Y1928)] },
+            { index: Y1950, sheets: [A1950] }
         ]);
+        expect(opened.opak).toMatchObject({ [firstOf(Y1928)]: 30, [A1950]: 50, [A1940]: 80 });
         expect(opened.divider).toBe(35);
         expect(opened.view).toEqual(view);
 
@@ -1373,20 +1407,13 @@ describe('several years at once', () => {
         full.denetim.toggleSheet(A1940);
         expect(full.onLinkChange).toHaveBeenCalledTimes(1);
         const fullState = full.store.get();
-        expect(fullState.opacity).toBe(100);
-        const reopened = okuBaglanti(yazBaglanti({
-            view,
-            stop: fullState.index,
-            sheets: fullState.sheets,
-            opacity: fullState.opacity,
-            altta: fullState.altta,
-            compare: fullState.compare,
-            divider: fullState.divider
-        }));
+        expect(opakOf(fullState, A1940)).toBe(100);
+        const reopened = yaz(fullState);
         expect(reopened.stop).toBe(Y1940);
         expect(reopened.sheets).toEqual([A1940]);
-        expect(reopened.opacity).toBeNull();
-        expect(reopened.altta).toEqual([{ index: Y1950, sheets: [A1950], opacity: 50 }]);
+        expect(opakOf(reopened, A1940)).toBe(100);
+        expect(reopened.altta.map(({ index, sheets }) => ({ index, sheets }))).toEqual([{ index: Y1950, sheets: [A1950] }]);
+        expect(reopened.opak[A1950]).toBe(50);
         expect(reopened.divider).toBeNull();
     });
 });
@@ -1406,7 +1433,7 @@ describe('the layer boxes', () => {
     it('puts the first box on the map alone and takes it off again back to today', () => {
         const { store, harita, denetim } = setup();
         denetim.toggleSheet(A1940);
-        expect(store.get()).toMatchObject({ index: Y1940, sheets: [A1940], opacity: 100, altta: [] });
+        expect(store.get()).toMatchObject({ index: Y1940, sheets: [A1940], opak: {}, altta: [] });
         expect(lastCall(harita.commit)[1]).toMatchObject({ camera: 'auto' });
         denetim.toggleSheet(A1940);
         expect(store.get()).toMatchObject({ index: TODAY, sheets: [], altta: [] });
@@ -1422,7 +1449,8 @@ describe('the layer boxes', () => {
             { index: Y1940, sheets: [A1940] },
             { index: Y1950, sheets: [A1950] }
         ]);
-        expect(store.get()).toMatchObject({ index: Y1950, opacity: 100, altta: [{ index: Y1940, opacity: 60 }] });
+        expect(store.get()).toMatchObject({ index: Y1950, opak: { [A1940]: 60 }, altta: [{ index: Y1940 }] });
+        expect(opakOf(store.get(), A1950)).toBe(100);
         expect(lastCall(harita.commit)[1]).toMatchObject({ camera: 'rescue' });
     });
 
@@ -1457,7 +1485,7 @@ describe('the layer boxes', () => {
         denetim.toggleSheet(A1950);
         denetim.toggleSheet(ids1928[0]);
         expect(years(store.get()).map(year => year.index)).toEqual([Y1940, Y1950, Y1928]);
-        expect(store.get().toast.metin).toBe(`En çok ${EN_COK} yıl birlikte açılır; ${STOPS[Y1924].label} kapandı.`);
+        expect(store.get().toast.metin).toBe(`En fazla ${EN_COK} yıl birlikte açılabilir. ${STOPS[Y1924].label} kapatıldı.`);
     });
 
     it('ignores unknown sheets', () => {
@@ -1473,7 +1501,7 @@ describe('the layer boxes', () => {
         denetim.toggleSheet(A1940);
         denetim.toggleSheet(A1950);
         denetim.clearSheets();
-        expect(store.get()).toMatchObject({ index: TODAY, sheets: [], altta: [], opacity: 100 });
+        expect(store.get()).toMatchObject({ index: TODAY, sheets: [], altta: [] });
     });
 
     it('brings one sheet into view', () => {
@@ -1482,5 +1510,127 @@ describe('the layer boxes', () => {
         denetim.showSheet(A1940);
         expect(harita.fit).toHaveBeenCalledWith([layerById(A1940)]);
         expect(store.get().offscreen).toBe(false);
+    });
+});
+
+describe('R3: two old images side by side', () => {
+    const Y1924 = stopIndexByKey('1924');
+    const [turkce, osmanlica] = STOPS[Y1924].layers.map(layer => layer.id);
+    const Y1940 = stopIndexByKey('1940');
+    const A1940 = STOPS[Y1940].layers[0].id;
+    const lastCall = mock => mock.mock.calls[mock.mock.calls.length - 1];
+
+    const ikiHarita = () => {
+        const ctx = setup();
+        ctx.denetim.selectSheets([turkce]);
+        ctx.denetim.compareWith(osmanlica);
+        return ctx;
+    };
+
+    it('"Karşılaştır" opens the divider with the other 1924 map on the right', () => {
+        const { store, harita, denetim } = ikiHarita();
+        const state = store.get();
+        expect(state).toMatchObject({
+            compare: true, index: Y1924, sheets: [turkce], sag: { index: Y1924, sheets: [osmanlica] }, taraf: 'sag'
+        });
+        expect(state.onceki).toMatchObject({ index: Y1924, sheets: [turkce] });
+        const [left, options] = lastCall(harita.commit);
+        expect(left.map(layer => layer.id)).toEqual([turkce]);
+        expect(options.sag.map(layer => layer.id)).toEqual([osmanlica]);
+        expect(harita.setCompare).toHaveBeenLastCalledWith(true);
+        expect(denetim).toBeTruthy();
+    });
+
+    it('moves the side being edited and the ruler with it, and keeps the other side', () => {
+        const { store, denetim } = ikiHarita();
+        denetim.setTaraf('sol');
+        expect(store.get().taraf).toBe('sol');
+        denetim.preview(Y1940);
+        denetim.commit(Y1940, { final: true });
+        expect(store.get()).toMatchObject({ index: Y1940, sheets: [A1940], sag: { index: Y1924, sheets: [osmanlica] } });
+        denetim.setTaraf('sag');
+        denetim.preview(SINGLE);
+        expect(store.get()).toMatchObject({ index: Y1940, sag: { index: SINGLE, sheets: [singleId] } });
+        // The ruler on today for the right side is "Bugün" again.
+        denetim.commit(TODAY, { final: true });
+        expect(store.get()).toMatchObject({ index: Y1940, sag: null });
+    });
+
+    it('takes the right side back to today with "Bugün’e dön" and closes its surface', () => {
+        const { store, denetim } = ikiHarita();
+        denetim.openSurface('buguneDon');
+        denetim.buguneDon();
+        expect(store.get()).toMatchObject({ compare: true, sag: null, surface: null, sheets: [turkce] });
+        denetim.openSurface('buguneDon');
+        denetim.buguneDon();
+        expect(store.get().surface).toBe(null);
+    });
+
+    it('keeps each image its own strength on both sides, across a year change and back', () => {
+        const { store, harita, denetim } = ikiHarita();
+        denetim.setOpacity(35, turkce);
+        expect(lastCall(harita.setOpacity)[0]).toEqual({ [turkce]: 0.35, [osmanlica]: 1 });
+        denetim.setTaraf('sol');
+        denetim.preview(Y1940);
+        denetim.commit(Y1940, { final: true });
+        denetim.preview(Y1924);
+        denetim.commit(Y1924, { final: true });
+        expect(store.get().sheets).toEqual([turkce]);
+        expect(opakOf(store.get(), turkce)).toBe(35);
+        expect(opakOf(store.get(), osmanlica)).toBe(100);
+        expect(saydamliklar(store.get())).toEqual({ [turkce]: 0.35, [osmanlica]: 1 });
+    });
+
+    it('puts back the layout from before the comparison when the divider closes', () => {
+        const { store, denetim } = setup();
+        denetim.toggleSheet(A1940);
+        denetim.toggleSheet(turkce);
+        denetim.setOpacity(60, A1940);
+        const before = secimler(store.get()).map(secim => secim.index);
+        denetim.compareWith(osmanlica);
+        expect(store.get().altta).toEqual([{ index: Y1940, sheets: [A1940] }]);
+        denetim.setTaraf('sol');
+        denetim.selectSheets([singleId], { alone: true });
+        expect(store.get().altta).toEqual([]);
+        denetim.toggleCompare();
+        const after = store.get();
+        expect(after).toMatchObject({ compare: false, sag: null, onceki: null, taraf: 'sol' });
+        expect(secimler(after).map(secim => secim.index)).toEqual(before);
+        expect(opakOf(after, A1940)).toBe(60);
+    });
+
+    it('selects a picture of the right side from the selector without touching the left', () => {
+        const { store, denetim } = ikiHarita();
+        denetim.selectSheets([turkce], { camera: 'never' });
+        // The Türkçe map is now on both sides: the right shows it, the left keeps its own.
+        expect(store.get()).toMatchObject({ sheets: [turkce], sag: { index: Y1924, sheets: [turkce] } });
+        expect(store.get().sagPicks['1924']).toEqual([turkce]);
+        expect(store.get().picks['1924']).toEqual([turkce]);
+    });
+
+    it('writes and reads both sides, their strengths and the divider in the link', async () => {
+        const { store, denetim } = ikiHarita();
+        denetim.setOpacity(35, turkce);
+        denetim.setDivider(42);
+        const state = store.get();
+        const link = okuBaglanti(yazBaglanti({
+            view: { center: [32.85, 39.93], zoom: 14 },
+            stop: state.index,
+            sheets: state.sheets,
+            altta: state.altta,
+            opak: state.opak,
+            compare: state.compare,
+            divider: state.divider,
+            sag: state.sag
+        }));
+        const reopened = setup();
+        const pending = reopened.denetim.start(link);
+        reopened.open();
+        await pending;
+        expect(reopened.store.get()).toMatchObject({
+            index: Y1924, sheets: [turkce], sag: { index: Y1924, sheets: [osmanlica] }, compare: true, divider: 42
+        });
+        expect(opakOf(reopened.store.get(), turkce)).toBe(35);
+        expect(opakOf(reopened.store.get(), osmanlica)).toBe(100);
     });
 });

@@ -163,7 +163,8 @@ function mountRuler({
     trackLeft = 0,
     onPreview,
     onCommit,
-    onEngage
+    onEngage,
+    onOpen
 } = {}) {
     const root = makeElement('div');
     const track = makeElement('div');
@@ -186,7 +187,7 @@ function mountRuler({
         createElementNS: (namespace, tag) => makeElement(tag)
     };
     vi.stubGlobal('document', document);
-    const api = createCetvel(root, { stops, thisYear: 2026, index, onPreview, onCommit, onEngage });
+    const api = createCetvel(root, { stops, thisYear: 2026, index, onPreview, onCommit, onEngage, onOpen });
     const handle = track.children.find(child => child.classList.contains('cetvel__tutamak'));
     const needle = track.children.find(child => child.classList.contains('cetvel__igne'));
     const handleText = handle.children.find(child => child.classList.contains('cetvel__tutamak-yazi'));
@@ -661,5 +662,72 @@ describe('ruler pointer interaction', () => {
         env.api.setAltta([]);
         env.api.set(6);
         expect(group(unnamed).classList.contains('altta')).toBe(false);
+    });
+});
+
+describe('R3: a year with several images', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.stubGlobal('window', globalThis);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    });
+
+    // Stop 3 (1922) has two images, the others one.
+    const multiStops = () => makeStops().map((stop, i) => (i === 3 ? { ...stop, count: 2 } : stop));
+
+    it('opens the selector on a tap on the active handle, without stepping', () => {
+        const onOpen = vi.fn();
+        const onCommit = vi.fn();
+        const env = mountRuler({ stops: multiStops(), index: 3, onOpen, onCommit });
+        expect(env.handle.classList.contains('cetvel__tutamak--secilebilir')).toBe(true);
+        env.setHandleRect({ left: 100, right: 164, top: 40, bottom: 64 });
+        env.send('pointerdown', { x: 150, y: 50, time: 1000 });
+        env.send('pointerup', { x: 150, y: 50, time: 1000 });
+        expect(onOpen).toHaveBeenCalledTimes(1);
+        expect(onCommit).not.toHaveBeenCalled();
+        expect(env.api.index).toBe(3);
+    });
+
+    it('never opens it during a drag or while quick taps step through the years', () => {
+        const onOpen = vi.fn();
+        const drag = mountRuler({ stops: multiStops(), index: 1, onOpen });
+        drag.setHandleRect({ left: 100, right: 164, top: 40, bottom: 64 });
+        drag.send('pointerdown', { x: 150, y: 50, time: 1000 });
+        [170, 220, 260, 300, 340].forEach((x, i) => drag.send('pointermove', { x, y: 50, time: 1010 + i * 10 }));
+        drag.send('pointerup', { x: 340, y: 50, time: 1100 });
+        expect(onOpen).not.toHaveBeenCalled();
+
+        // Stepping right from 1921 lands on 1922; the next quick tap keeps stepping.
+        const steps = mountRuler({ stops: multiStops(), index: 2, onOpen });
+        steps.setHandleRect({ left: 100, right: 164, top: 40, bottom: 64 });
+        steps.send('pointerdown', { x: 150, y: 50, time: 1000 });
+        steps.send('pointerup', { x: 150, y: 50, time: 1000 });
+        expect(steps.api.index).toBe(3);
+        steps.send('pointerdown', { x: 150, y: 50, time: 1300 });
+        steps.send('pointerup', { x: 150, y: 50, time: 1300 });
+        expect(steps.api.index).toBe(4);
+        expect(onOpen).not.toHaveBeenCalled();
+    });
+
+    it('opens on Enter or Space only where there is something to choose', () => {
+        const onOpen = vi.fn();
+        const env = mountRuler({ stops: multiStops(), index: 3, onOpen });
+        env.input.dispatch('keydown', { key: 'Enter', preventDefault: vi.fn() });
+        env.input.dispatch('keydown', { key: ' ', preventDefault: vi.fn() });
+        expect(onOpen).toHaveBeenCalledTimes(2);
+        const single = mountRuler({ stops: multiStops(), index: 4, onOpen: vi.fn() });
+        single.input.dispatch('keydown', { key: 'Enter', preventDefault: vi.fn() });
+        expect(single.api.index).toBe(4);
+        expect(single.handle.classList.contains('cetvel__tutamak--secilebilir')).toBe(false);
+    });
+
+    it('takes the range name it is given', () => {
+        const env = mountRuler({ stops: multiStops(), index: 3 });
+        env.api.setLabel('Zaman cetveli, sağ taraf');
+        expect(env.input.attributes['aria-label']).toBe('Zaman cetveli, sağ taraf');
     });
 });

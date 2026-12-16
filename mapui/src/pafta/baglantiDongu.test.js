@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { okuBaglanti, yazBaglanti } from './baglanti';
 import { createDenetim } from './denetim';
-import { createStore } from './durum';
+import { createStore, opakOf } from './durum';
 import { STOPS, TODAY, stopIndexByKey } from './katalog';
 
 const view = { center: [32.85, 39.93], zoom: 14 };
@@ -44,12 +44,15 @@ async function expectRoundTrip(input) {
     const state = ctx.store.get();
     expect(state.index).toBe(input.stop);
     expect(state.sheets).toEqual(input.sheets);
-    expect(state.opacity).toBe(input.opacity === undefined ? 100 : input.opacity);
+    // Every sheet keeps the strength its year had.
+    const strength = value => (value === undefined ? 100 : value);
+    input.sheets.forEach(id => expect(opakOf(state, id)).toBe(strength(input.opacity)));
     expect(state.altta).toEqual((input.altta || []).map(entry => ({
         index: entry.index,
-        sheets: entry.sheets,
-        opacity: entry.opacity === undefined ? 100 : entry.opacity
+        sheets: entry.sheets
     })));
+    (input.altta || []).forEach(entry => entry.sheets
+        .forEach(id => expect(opakOf(state, id)).toBe(strength(entry.opacity))));
     const compared = Boolean(input.compare && input.sheets.length);
     expect(state.compare).toBe(compared);
     expect(state.divider).toBe(compared ? Math.round(input.divider === undefined ? 50 : input.divider) : 50);

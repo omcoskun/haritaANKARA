@@ -5,7 +5,12 @@ import { KATALOG, STOPS, stopIndexByKey, stopIndexOf } from './katalog';
 import {
     PLAN_KISA,
     alttaMetni,
+    araclarBilgisi,
+    ayracBilgisi,
     baslikMetni,
+    iyelik,
+    katmanBasligi,
+    seciciBilgisi,
     cetvelMetni,
     katmanGruplari,
     kunyeBilgisi,
@@ -16,10 +21,10 @@ import {
 const showing = (...layers) => ({ ...ILK_DURUM, index: stopIndexOf(layers[0]), sheets: layers.map(layer => layer.id) });
 const of1939 = STOPS[stopIndexByKey('1939')].layers;
 const stopByKey = key => STOPS[stopIndexByKey(key)];
-const secim = (key, opacity, layers = [stopByKey(key).layers[0]]) => ({
+// The second argument was a year's strength; strengths now belong to images (state.opak).
+const secim = (key, _unused, layers = [stopByKey(key).layers[0]]) => ({
     index: stopIndexByKey(key),
-    sheets: layers.map(layer => layer.id),
-    opacity
+    sheets: layers.map(layer => layer.id)
 });
 const ucYil = () => ({
     ...ILK_DURUM,
@@ -30,7 +35,7 @@ const ucYil = () => ({
 describe('caption', () => {
     it('speaks of the satellite picture for today', () => {
         expect(kunyeBilgisi(ILK_DURUM)).toEqual({
-            yil: 'Bugün', ad: 'Uydu görüntüsü', alt: 'Günümüz Ankara’sı', secilebilir: false
+            yil: 'Bugün', ad: 'Uydu görüntüsü', alt: 'Günümüz Ankara’sı', secilebilir: false, taraf: '', etiket: ''
         });
         expect(yilMetni(ILK_DURUM)).toBe('');
         expect(baslikMetni(ILK_DURUM)).toBe('Harita Ankara');
@@ -38,20 +43,26 @@ describe('caption', () => {
 
     it('names one sheet and its place in the year', () => {
         const view = kunyeBilgisi(showing(of1939[1]));
-        expect(view).toMatchObject({ yil: '1939', secilebilir: true, sayi: `2/${of1939.length}` });
-        expect(view.etiket).toBe(`1939, ${view.ad}. ${of1939.length} görüntüden 2. Başka görüntü seç`);
+        expect(view).toMatchObject({ yil: '1939', ad: 'Yenişehir', secilebilir: true, taraf: '' });
+        expect(view.etiket).toBe('1939, Yenişehir. 5 görüntüden 1’i açık. Görüntü seç.');
+        expect(kunyeBilgisi(showing(stopByKey('1924').layers[0])).etiket)
+            .toBe('1924, Ankara Şehir Haritası. 2 görüntüden 1’i açık. Görüntü seç.');
     });
 
-    it('[R2] a year together: composition, names, chip "Hepsi"', () => {
+    it('[R2] a year together: composition, names and how many are open', () => {
         const view = kunyeBilgisi(showing(...of1939));
         expect(view).toEqual({
             yil: '1939',
             ad: '5 hava fotoğrafı',
             alt: 'Ulus · Yenişehir · Kızılay · Gar · Kale',
             secilebilir: true,
-            sayi: 'Hepsi',
-            etiket: '1939, 5 hava fotoğrafı birlikte gösteriliyor. Görüntü seç'
+            taraf: '',
+            etiket: '1939, 5 hava fotoğrafı. 5 görüntüden 5’i açık. Görüntü seç.'
         });
+        // One photograph closed: four everywhere.
+        const four = kunyeBilgisi(showing(...of1939.slice(0, 4)));
+        expect(four).toMatchObject({ ad: '4 hava fotoğrafı', alt: 'Ulus · Yenişehir · Kızılay · Gar' });
+        expect(four.etiket).toBe('1939, 4 hava fotoğrafı. 5 görüntüden 4’ü açık. Görüntü seç.');
         const mixed = STOPS[stopIndexByKey('1934')];
         expect(kunyeBilgisi(showing(...mixed.layers)).ad).toBe('Harita ve hava fotoğrafı');
         expect(kunyeBilgisi(showing(...STOPS[stopIndexByKey('1936')].layers)).ad).toBe('2 plan');
@@ -109,8 +120,8 @@ describe('several years: caption and ruler', () => {
             ad: 'İnönü Ansiklopedisi planı',
             alt: 'Altta 1939 ve 1924',
             secilebilir: false,
-            sayi: '1/1',
-            etiket: '1940, İnönü Ansiklopedisi planı. 1 görüntüden 1. Başka görüntü seç. Altta 1939 ve 1924.'
+            taraf: '',
+            etiket: '1940, İnönü Ansiklopedisi planı. Altta 1939 ve 1924.'
         });
         const whole = kunyeBilgisi({
             ...ILK_DURUM,
@@ -122,20 +133,21 @@ describe('several years: caption and ruler', () => {
             ad: '5 hava fotoğrafı',
             alt: 'Altta 1940 ve 1924',
             secilebilir: true,
-            sayi: 'Hepsi',
-            etiket: '1939, 5 hava fotoğrafı birlikte gösteriliyor. Görüntü seç. Altta 1940 ve 1924.'
+            taraf: '',
+            etiket: '1939, 5 hava fotoğrafı. 5 görüntüden 5’i açık. Görüntü seç. Altta 1940 ve 1924.'
         });
     });
 
     it('gives the ruler the spoken value with exactly one full stop before the lower years', () => {
         expect(cetvelMetni(showing(stopByKey('1940').layers[0]))).toBe('1940, Harita: İnönü Ansiklopedisi planı');
-        expect(cetvelMetni(showing(...of1939))).toBe('1939, 5 hava fotoğrafı birlikte.');
+        expect(cetvelMetni(showing(...of1939))).toBe('1939, 5 hava fotoğrafı. 5 görüntüden 5’i açık.');
+        expect(cetvelMetni(showing(...of1939.slice(0, 4)))).toBe('1939, 4 hava fotoğrafı. 5 görüntüden 4’ü açık.');
         expect(cetvelMetni(ILK_DURUM)).toBe('Bugün, uydu görüntüsü');
         expect(cetvelMetni(ucYil())).toBe('1940, Harita: İnönü Ansiklopedisi planı. Altta 1939 ve 1924.');
         expect(cetvelMetni({ ...ILK_DURUM, ...secim('1924', 100), altta: [secim('1939', 60, of1939)] }))
-            .toBe('1924, Harita: Ankara Şehir Haritası, 2 görüntüden 1. Altta 1939.');
+            .toBe('1924, Ankara Şehir Haritası. 2 görüntüden 1’i açık. Altta 1939.');
         expect(cetvelMetni({ ...ILK_DURUM, ...secim('1939', 60, of1939), altta: [secim('1940', 50)] }))
-            .toBe('1939, 5 hava fotoğrafı birlikte. Altta 1940.');
+            .toBe('1939, 5 hava fotoğrafı. 5 görüntüden 5’i açık. Altta 1940.');
         expect(cetvelMetni({ ...ILK_DURUM, ...secim('1940', 50), altta: [secim('1930', 40)] }))
             .toBe('1940, Harita: İnönü Ansiklopedisi planı. Altta yaklaşık 1930.');
         expect(cetvelMetni({ ...ILK_DURUM, ...secim('1940', 50), altta: [secim('1924', 40)] }))
@@ -229,7 +241,11 @@ describe('single selection stays exactly as before', () => {
             };
         });
         const frozen = createHash('sha256').update(stable(snapshot)).digest('hex');
-        expect(frozen).toBe('1b9f1d488305be606e301f4e56bd4f8e55be63c2929e559835f440a3c01f5bc6');
+        // R3: the caption lost the "2/5" chip and speaks "5 görüntüden 1’i açık" instead;
+        // titles and year texts are unchanged.
+        expect(snapshot.s1939one.baslikMetni).toBe('1939 · Kızılay — Harita Ankara');
+        expect(snapshot.s1930.kunyeBilgisi.etiket).toBe('yaklaşık 1930, Umumi İnşaat Planı.');
+        expect(frozen).toBe('761f2ca4b8a196d2533ed68eeb44454db4c5af18aa2e46c4556a2f58bf77589e');
     });
 });
 
@@ -262,13 +278,13 @@ describe('layer groups', () => {
         });
     });
 
-    it('ticks the sheets on the map with the strength of their year', () => {
+    it('ticks the sheets on the map, each with its own strength', () => {
         const state = {
             ...ILK_DURUM,
             index: Y1940,
             sheets: [first(Y1940).id],
-            opacity: 40,
-            altta: [{ index: Y1924, sheets: [first(Y1924).id], opacity: 100 }]
+            opak: { [first(Y1940).id]: 40 },
+            altta: [{ index: Y1924, sheets: [first(Y1924).id] }]
         };
         const rows = all(katmanGruplari(state)).filter(row => row.secili);
         expect(rows.map(row => [row.id, row.opak, row.index])).toEqual(expect.arrayContaining([
@@ -276,5 +292,131 @@ describe('layer groups', () => {
             [first(Y1924).id, 100, Y1924]
         ]));
         expect(rows.length).toBe(2);
+    });
+});
+
+describe('R3: counts, selector, the two sides', () => {
+    const Y1924 = stopByKey('1924');
+    const I1924 = stopIndexByKey('1924');
+    const [turkce, osmanlica] = Y1924.layers;
+    const kiyas = (sol, sag, taraf = 'sol') => ({
+        ...ILK_DURUM,
+        index: stopIndexOf(sol[0]),
+        sheets: sol.map(layer => layer.id),
+        compare: true,
+        sag: sag.length ? { index: stopIndexOf(sag[0]), sheets: sag.map(layer => layer.id) } : null,
+        taraf
+    });
+
+    it('names the open photos of a year in catalogue order, whatever order they are drawn in', () => {
+        const Y1939 = stopByKey('1939');
+        const ters = { ...ILK_DURUM, index: stopIndexByKey('1939'), sheets: Y1939.layers.map(layer => layer.id).reverse() };
+        expect(kunyeBilgisi(ters).alt).toBe('Ulus · Yenişehir · Kızılay · Gar · Kale');
+        const dort = { ...ters, sheets: Y1939.layers.slice(1).map(layer => layer.id).reverse() };
+        expect(kunyeBilgisi(dort).alt).toBe('Yenişehir · Kızılay · Gar · Kale');
+    });
+
+    it('gives a number its Turkish possessive', () => {
+        expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 12].map(iyelik)).toEqual([
+            '1’i', '2’si', '3’ü', '4’ü', '5’i', '6’sı', '7’si', '8’i', '9’u', '10’u',
+            '20’si', '30’u', '40’ı', '50’si', '60’ı', '70’i', '80’i', '90’ı', '100’ü', '12’si'
+        ]);
+    });
+
+    it('lists the two 1924 maps with their short names and the selected one', () => {
+        const bilgi = seciciBilgisi(showing(turkce));
+        expect(bilgi).toMatchObject({ index: I1924, baslik: Y1924.label, sayac: '2 görüntüden 1’i açık', tumu: null, bugun: false });
+        expect(bilgi.satirlar.map(row => [row.ad, row.secili])).toEqual([
+            ['Ankara Şehir Haritası', true], ['Osmanlıca aslı', false]
+        ]);
+        expect(bilgi.satirlar[1].kiyas).toEqual({ metin: 'Karşılaştır', pasif: false });
+        expect(bilgi.satirlar[0].kiyas).toBe(null);
+        // A single-image year has no selector.
+        expect(seciciBilgisi(showing(stopByKey('1940').layers[0]))).toBe(null);
+        expect(seciciBilgisi(ILK_DURUM)).toBe(null);
+    });
+
+    it('offers "Tümünü göster" for a year shown together and counts what is open', () => {
+        const bilgi = seciciBilgisi(showing(...of1939.slice(0, 4)));
+        expect(bilgi.tumu).toEqual({ acik: false, ids: null });
+        expect(bilgi.sayac).toBe('5 görüntüden 4’ü açık');
+        expect(bilgi.satirlar.filter(row => row.secili).length).toBe(4);
+        expect(seciciBilgisi(showing(...of1939)).tumu).toEqual({ acik: true, ids: null });
+        expect(seciciBilgisi(showing(of1939[0]), { disarida: layer => layer.id === of1939[4].id })
+            .satirlar.map(row => row.disarida)).toEqual([false, false, false, false, true]);
+    });
+
+    it('offers only the images that hold the point while a point query is open (E.6)', () => {
+        const nokta = idler => ({ lng: 32.85, lat: 39.93, idler });
+        // Three of the five 1939 photos hold the point: three rows, counted of three.
+        const uc = of1939.slice(1, 4).map(layer => layer.id);
+        const bilgi = seciciBilgisi({ ...showing(of1939[1]), nokta: nokta(uc) });
+        expect(bilgi.satirlar.map(row => row.id)).toEqual(uc);
+        expect(bilgi.sayac).toBe('3 görüntüden 1’i açık');
+        expect(bilgi.tumu).toEqual({ acik: false, ids: uc });
+        expect(seciciBilgisi({ ...showing(...of1939.slice(1, 4)), nokta: nokta(uc) }).tumu).toEqual({ acik: true, ids: uc });
+        expect(kunyeBilgisi({ ...showing(of1939[1]), nokta: nokta(uc) }).etiket).toContain('3 görüntüden 1’i açık. Görüntü seç.');
+        // An open image the point misses is not counted and not listed.
+        const disarda = seciciBilgisi({ ...showing(of1939[0]), nokta: nokta(uc) });
+        expect(disarda.sayac).toBe('3 görüntüden 0’ı açık');
+        expect(disarda.satirlar.some(row => row.secili)).toBe(false);
+        // One match: nothing to choose, no selector; the caption offers none either.
+        const tek = { ...showing(turkce), nokta: nokta([turkce.id]) };
+        expect(seciciBilgisi(tek)).toBe(null);
+        expect(kunyeBilgisi(tek).secilebilir).toBe(false);
+        // The query closed: the whole year again.
+        expect(seciciBilgisi({ ...showing(of1939[1]), nokta: null }).satirlar.length).toBe(of1939.length);
+    });
+
+    it('lists the five Jansen plans of 1928', () => {
+        const stop = stopByKey('1928');
+        const bilgi = seciciBilgisi(showing(stop.layers[0]));
+        expect(bilgi.satirlar.length).toBe(stop.count);
+        expect(bilgi.sayac).toBe(`${stop.count} görüntüden 1’i açık`);
+    });
+
+    it('names the same year on both sides by language', () => {
+        const state = kiyas([turkce], [osmanlica]);
+        const bilgi = ayracBilgisi(state);
+        expect(bilgi.sol.kisa).toBe(`${Y1924.label} · Türkçe`);
+        expect(bilgi.sag.kisa).toBe(`${Y1924.label} · Osmanlıca`);
+        expect(bilgi.sag.bugun).toBe(false);
+        expect(bilgi.taraf).toBe('sol');
+        expect(bilgi.degerMetni(35)).toBe('Sol 1924 Türkçe yüzde 35, sağ 1924 Osmanlıca yüzde 65');
+        expect(bilgi.sol.etiket).toMatch(/^Sol taraf, 1924, Ankara Şehir Haritası\. Cetvel bu tarafı değiştiriyor\.$/);
+        expect(baslikMetni(state)).toBe('1924 Türkçe ↔ 1924 Osmanlıca — Harita Ankara');
+    });
+
+    it('keeps "Bugün" on the right by default', () => {
+        const bilgi = ayracBilgisi(kiyas([turkce], []));
+        expect(bilgi.sol.kisa).toBe(Y1924.label);
+        expect(bilgi.sag).toMatchObject({ kisa: 'Bugün', bugun: true });
+    });
+
+    it('marks the images open on the other side in the selector and the list', () => {
+        const state = kiyas([turkce], [osmanlica], 'sag');
+        const bilgi = seciciBilgisi(state);
+        expect(bilgi.baslik).toBe(`${Y1924.label} · Sağ taraf`);
+        expect(bilgi.bugun).toBe(true);
+        expect(bilgi.satirlar[0].kiyas).toEqual({ metin: 'Solda açık', pasif: true });
+        expect(bilgi.satirlar[1].secili).toBe(true);
+        expect(katmanBasligi(state).taraf).toBe('Sağ taraf');
+        const rows = katmanGruplari(state).flatMap(group => group.satirlar);
+        expect(rows.find(row => row.id === osmanlica.id).secili).toBe(true);
+        expect(rows.find(row => row.id === turkce.id)).toMatchObject({ secili: false });
+        expect(kunyeBilgisi(state)).toMatchObject({ taraf: 'Sağ', ad: 'Osmanlıca aslı' });
+    });
+
+    it('counts the images of both sides on the layers button', () => {
+        expect(araclarBilgisi(ILK_DURUM)).toEqual({ sayi: 0, etiket: 'Katmanlar' });
+        expect(araclarBilgisi(showing(...of1939.slice(0, 4)))).toEqual({ sayi: 4, etiket: 'Katmanlar, 4 görüntü açık.' });
+        expect(araclarBilgisi(kiyas([turkce], [osmanlica]))).toEqual({
+            sayi: 2, etiket: 'Katmanlar, toplam 2 görüntü açık. Sol tarafı düzenle.'
+        });
+    });
+
+    it('says when the three-year limit is reached', () => {
+        expect(katmanBasligi(showing(turkce))).toEqual({ taraf: '', alt: 'Birden fazla görüntü açabilirsiniz.' });
+        expect(katmanBasligi(ucYil()).alt).toBe('En fazla 3 yıl birlikte açılabilir.');
     });
 });

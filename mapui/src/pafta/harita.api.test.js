@@ -92,6 +92,20 @@ const h = vi.hoisted(() => {
         getCanvas() {
             return this.canvas;
         }
+
+        // The style layers of the satellite under an old right side.
+        getLayer(id) {
+            return ['background', 'satellite'].includes(id) ? { id } : undefined;
+        }
+
+        getLayoutProperty(id, name) {
+            return ((this.layout || {})[id] || {})[name] || 'none';
+        }
+
+        setLayoutProperty(id, name, value) {
+            this.layout = this.layout || {};
+            this.layout[id] = { ...(this.layout[id] || {}), [name]: value };
+        }
     }
 
     class FakeMarker {
@@ -641,8 +655,9 @@ describe('createHarita', () => {
         expect(stacks).toHaveLength(2);
         expect(stacks[1].setEnabled).toHaveBeenLastCalledWith(true);
         expect(stacks[1].enabled).toBe(true);
-        expect(stacks[0].setEnabled).toHaveBeenLastCalledWith(false);
-        expect(stacks[0].enabled).toBe(false);
+        // R3: the main map stays on; it holds the right side (today: nothing).
+        expect(stacks[0].setEnabled).not.toHaveBeenCalledWith(false);
+        expect(stacks[0].enabled).toBe(true);
         // The overlay was made in a hidden container (0 x 0): it takes its size the moment it is shown,
         // as the prototype does, before it is moved into place.
         expect(maps[1].resize).toHaveBeenCalledTimes(1);
@@ -678,7 +693,7 @@ describe('createHarita', () => {
         await flush();
         await Promise.all([off, on]);
         expect(overlayContainer.hidden).toBe(false);
-        expect(stacks[0].enabled).toBe(false);
+        expect(stacks[0].enabled).toBe(true);
         expect(stacks[1].enabled).toBe(true);
     });
 
@@ -696,7 +711,7 @@ describe('createHarita', () => {
         await Promise.all([first, second]);
         expect(maps).toHaveLength(2);
         expect(overlayContainer.hidden).toBe(false);
-        expect(stacks[0].enabled).toBe(false);
+        expect(stacks[0].enabled).toBe(true);
         expect(stacks[1].enabled).toBe(true);
     });
 
@@ -783,13 +798,22 @@ describe('createHarita', () => {
         });
     });
 
-    it('forwards status only from the stack that holds the sheets', async () => {
+    it('reports one status for the stacks that hold sheets, both sides while comparing', async () => {
         const onStatus = vi.fn();
         const h2 = make({ onStatus });
         loadMain();
         await flush();
-        stacks[0].onStatus({ loading: true, error: false });
-        expect(onStatus).toHaveBeenLastCalledWith({ loading: true, error: false });
+        const IDLE = { loading: false, error: false, failed: 0, failedIds: [] };
+        const set = (stack, status) => {
+            stack.status = { loading: false, error: false, failed: 0, failedIds: [], ...status };
+            stack.onStatus(stack.status);
+        };
+        // Nothing on the map: nothing to wait for.
+        set(stacks[0], { loading: true });
+        expect(onStatus).toHaveBeenLastCalledWith(IDLE);
+        h2.commit([A], { camera: 'never' });
+        set(stacks[0], { loading: true });
+        expect(onStatus).toHaveBeenLastCalledWith({ ...IDLE, loading: true });
 
         const turning = h2.setCompare(true);
         await flush();
@@ -797,20 +821,29 @@ describe('createHarita', () => {
         await flush();
         await turning;
 
-        onStatus.mockClear();
-        stacks[1].onStatus({ loading: true, error: false });
-        expect(onStatus).toHaveBeenLastCalledWith({ loading: true, error: false });
-        onStatus.mockClear();
-        stacks[0].onStatus({ loading: false, error: true });
-        expect(onStatus).not.toHaveBeenCalled();
+        // The left side lies on the overlay; today on the right has no say.
+        set(stacks[1], { loading: true });
+        expect(onStatus).toHaveBeenLastCalledWith({ ...IDLE, loading: true });
+        set(stacks[0], { error: true, failed: 1, failedIds: ['x'] });
+        expect(onStatus).toHaveBeenLastCalledWith({ ...IDLE, loading: true });
+
+        // An old right side on the main map: its failure counts too.
+        h2.commit([A], { camera: 'never', sag: [B] });
+        expect(stacks[0].show).toHaveBeenLastCalledWith([B]);
+        expect(stacks[1].show).toHaveBeenLastCalledWith([A]);
+        // Under an old right side the overlay brings its own satellite, so nothing bleeds through.
+        expect(maps[1].getLayoutProperty('satellite', 'visibility')).toBe('visible');
+        set(stacks[0], { error: true, failed: 1, failedIds: ['b'] });
+        expect(onStatus).toHaveBeenLastCalledWith({ loading: false, error: true, failed: 1, failedIds: ['b'] });
+        set(stacks[0], {});
+        set(stacks[1], {});
+        expect(onStatus).toHaveBeenLastCalledWith(IDLE);
 
         await h2.setCompare(false);
-        onStatus.mockClear();
-        stacks[0].onStatus({ loading: false, error: true });
-        expect(onStatus).toHaveBeenLastCalledWith({ loading: false, error: true });
-        onStatus.mockClear();
-        stacks[1].onStatus({ loading: true, error: false });
-        expect(onStatus).not.toHaveBeenCalled();
+        set(stacks[0], { loading: true });
+        expect(onStatus).toHaveBeenLastCalledWith({ ...IDLE, loading: true });
+        set(stacks[1], { error: true, failed: 1, failedIds: ['a'] });
+        expect(onStatus).toHaveBeenLastCalledWith({ ...IDLE, loading: true });
     });
 
     it('setOpacity reaches every existing stack before and after compare', async () => {

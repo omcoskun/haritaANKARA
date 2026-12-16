@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Ikon from './Ikon';
+import Onizleme from './Onizleme';
+import { layerById } from './katalog';
 
 /*
  * The list of layers, as the first Harita Ankara had it: three groups, one box per sheet, now
@@ -9,15 +11,20 @@ import Ikon from './Ikon';
  * On a phone the list is a sheet over the bottom of the map: drag its top down to put it away,
  * up to give it the whole height (the grip does the same with a tap or the keyboard).
  *
- *   gruplar  [{ id, ad, not?, satirlar: [{ id, yil, ad, secili, opak, index }] }]
- *   onDegistir(id)        tick or untick a sheet
- *   onOpak(index, value)  strength of the year the sheet belongs to (0-100)
- *   onGit(id)             bring the sheet into view
+ *   gruplar  [{ id, ad, not?, satirlar: [{ id, yil, ad, secili, opak, index, etkin, digerTaraf }] }]
+ *   baslik   { taraf, alt }: the side being edited while comparing, and the line under the title
+ *   onDegistir(id)     tick or untick a sheet
+ *   onOpak(id, value)  strength of that one image (10-100)
+ *   onGit(id)          bring the sheet into view
+ *
+ * Every time the list opens, the topmost open image's row and its slider are scrolled into the
+ * middle of the list (the list alone scrolls, once per opening).
  */
 
 const GRUP_IKONU = { map: 'harita', plan: 'plan', aerialPhoto: 'hava' };
 
-// Where the build put the small pictures (scripts/build-thumbnails.mjs): thumbs/<id>.webp.
+// Where the build put the small pictures (scripts/build-thumbnails.mjs): thumbs/<id>.webp. The
+// rows themselves load them through Onizleme.jsx, once per visit and only when seen.
 const kok = () => {
     const env = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env.BASE_URL : './';
     const value = env || './';
@@ -45,7 +52,17 @@ export function suruklemeSonu(dy, vy, tam) {
 const telefonda = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
 const azHareket = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export default function Katmanlar({ acik, gruplar, onDegistir, onOpak, onGit, onHepsiniKapat, onKapat }) {
+// Scroll the list so the row and its slider sit in its middle; nothing else moves.
+export function satiriOrtala(liste, satir) {
+    if (!liste || !satir) return;
+    const ust = satir.getBoundingClientRect().top - liste.getBoundingClientRect().top + liste.scrollTop;
+    const hedef = ust + satir.offsetHeight / 2 - liste.clientHeight / 2;
+    liste.scrollTop = Math.max(0, Math.round(hedef));
+}
+
+const BOS_BASLIK = { taraf: '', alt: 'Birden fazla görüntü açabilirsiniz.' };
+
+export default function Katmanlar({ acik, gruplar, baslik = BOS_BASLIK, onDegistir, onOpak, onGit, onHepsiniKapat, onKapat }) {
     // Groups opened or closed by hand; until then, the groups with a ticked sheet are open
     // (or the first group when nothing is ticked). Forgotten every time the list closes.
     const [elle, setElle] = useState(null);
@@ -53,6 +70,13 @@ export default function Katmanlar({ acik, gruplar, onDegistir, onOpak, onGit, on
     const panel = useRef(null);
     const surukleme = useRef(null);
     const tiklamayiYut = useRef(false);
+    const liste = useRef(null);
+
+    // Once per opening: the active row in the middle of the list.
+    useEffect(() => {
+        if (!acik || !liste.current) return;
+        satiriOrtala(liste.current, liste.current.querySelector('.ksatir--etkin'));
+    }, [acik]);
 
     useEffect(() => {
         if (acik) return;
@@ -163,16 +187,19 @@ export default function Katmanlar({ acik, gruplar, onDegistir, onOpak, onGit, on
                 />
                 <header className="tumu__ust">
                     <div className="tumu__baslik-blok">
-                        <h2 className="tumu__baslik" id="tumu-baslik">Katmanlar</h2>
-                        <p className="kpanel__giris">Açmak istediğiniz görüntüyü işaretleyin; birkaçı üst üste açılabilir.</p>
+                        <h2 className="tumu__baslik" id="tumu-baslik">
+                            Katmanlar
+                            {baslik.taraf ? <span className="kpanel__taraf"> · {baslik.taraf}</span> : null}
+                        </h2>
+                        <p className="kpanel__giris">{baslik.alt}</p>
                     </div>
                     <span className="tumu__sayi" id="tumu-sayi" aria-live="polite">{toplam ? `${toplam} açık` : ''}</span>
-                    <button type="button" className="dugme-ikon kpanel__kapat-x" aria-label="Kapat" onClick={onKapat}>
+                    <button type="button" className="dugme-ikon kpanel__kapat-x" aria-label="Katmanları kapat" onClick={onKapat}>
                         <Ikon ad="kapat" />
                     </button>
                 </header>
             </div>
-            <div className="kpanel__liste" id="tumu-liste">
+            <div className="kpanel__liste" id="tumu-liste" ref={liste}>
                 {gruplar.map(grup => {
                     const grupAcik = aciklar.has(grup.id);
                     const sayi = seciliSayi(grup);
@@ -221,12 +248,13 @@ export default function Katmanlar({ acik, gruplar, onDegistir, onOpak, onGit, on
     );
 }
 
-export function KatmanSatiri({ id, yil, ad, secili, opak, index, onDegistir, onOpak, onGit }) {
+export function KatmanSatiri({ id, yil, ad, secili, opak, etkin, digerTaraf, onDegistir, onOpak, onGit }) {
     const kutu = `k-${id}`;
     const adi = yil ? `${yil} ${ad}` : ad;
-    const [resimYok, setResimYok] = useState(false);
+    let sinif = secili ? 'ksatir ksatir--acik' : 'ksatir';
+    if (etkin) sinif += ' ksatir--etkin';
     return (
-        <li className={secili ? 'ksatir ksatir--acik' : 'ksatir'} data-id={id}>
+        <li className={sinif} data-id={id}>
             <input
                 type="checkbox"
                 className="ksatir__girdi"
@@ -238,14 +266,11 @@ export function KatmanSatiri({ id, yil, ad, secili, opak, index, onDegistir, onO
                 <span className="ksatir__kutu" aria-hidden="true">
                     <Ikon ad="tik" />
                 </span>
-                <span className={resimYok ? 'ksatir__resim ksatir__resim--yok' : 'ksatir__resim'} aria-hidden="true">
-                    {resimYok ? null : (
-                        <img src={kucukResimAdresi(id)} alt="" loading="lazy" decoding="async" onError={() => setResimYok(true)} />
-                    )}
-                </span>
+                <Onizleme layer={layerById(id)} className="ksatir__resim" />
                 <span className="ksatir__metin">
                     {yil ? <span className="ksatir__yil">{yil}</span> : null}
                     <span className="ksatir__ad">{ad}</span>
+                    {digerTaraf ? <span className="ksatir__diger-taraf">{digerTaraf}</span> : null}
                 </span>
             </label>
             {secili ? (
@@ -260,8 +285,8 @@ export function KatmanSatiri({ id, yil, ad, secili, opak, index, onDegistir, onO
                         value={opak}
                         style={{ '--oran': `${((opak - 10) / 90) * 100}%` }}
                         aria-label={`${adi} görünürlüğü`}
-                        aria-valuetext={`%${opak}`}
-                        onChange={event => onOpak(index, Number(event.target.value))}
+                        aria-valuetext={`Yüzde ${opak}`}
+                        onChange={event => onOpak(id, Number(event.target.value))}
                     />
                     <span className="ksatir__deger" aria-hidden="true">%{opak}</span>
                     <button

@@ -3,7 +3,7 @@ import { YUZEYLER, odakHedefi, odaklan, disariBasildi, kapatilanAlan } from './y
 
 describe('YUZEYLER', () => {
     it('maps every surface name to element ids', () => {
-        expect(Object.keys(YUZEYLER)).toEqual(['menu', 'arama', 'tumu', 'kaynak']);
+        expect(Object.keys(YUZEYLER)).toEqual(expect.arrayContaining(['menu', 'arama', 'tumu', 'kaynak', 'secici', 'buguneDon', 'nokta']));
         Object.values(YUZEYLER).forEach(ids => {
             expect(typeof ids.node).toBe('string');
             expect(typeof ids.trigger).toBe('string');
@@ -17,6 +17,32 @@ describe('YUZEYLER', () => {
         expect(YUZEYLER.arama).toEqual({ node: 'arama', trigger: 'ara-dugme' });
         expect(YUZEYLER.tumu).toEqual({ node: 'tumu', trigger: 'katman-dugme' });
         expect(YUZEYLER.kaynak).toEqual({ node: 'kaynak', trigger: 'kaynak-dugme' });
+        expect(YUZEYLER.nokta).toEqual({ node: 'nokta', trigger: 'nokta-filtre-ac' });
+        expect(YUZEYLER.secici).toEqual({ node: 'secici', trigger: 'kunye-sec', alan: 'bant' });
+        expect(YUZEYLER.buguneDon).toEqual({ node: 'ayrac-bugun', trigger: 'ayrac-sag' });
+    });
+});
+
+describe('the image picker and the "Bugün’e dön" action', () => {
+    it('focuses the ticked row of the picker, else its first button', () => {
+        const row = { id: 'row' };
+        const first = { id: 'first' };
+        const node = { querySelector: vi.fn(sel => (sel === '[aria-pressed="true"]' ? row : first)) };
+        expect(odakHedefi('secici', node)).toBe(row);
+        const none = { querySelector: vi.fn(sel => (sel === 'button' ? first : null)) };
+        expect(odakHedefi('secici', none)).toBe(first);
+    });
+
+    it('focuses the action itself', () => {
+        const node = { querySelector: vi.fn() };
+        expect(odakHedefi('buguneDon', node)).toBe(node);
+    });
+
+    it('keeps the picker open for presses on the band', () => {
+        const inside = target => ({ contains: t => t === target });
+        const bant = inside('cetvel');
+        expect(disariBasildi('secici', 'cetvel', { node: inside('x'), trigger: inside('y'), alan: bant })).toBe(false);
+        expect(disariBasildi('secici', 'harita', { node: inside('x'), trigger: inside('y'), alan: bant })).toBe(true);
     });
 });
 
@@ -44,9 +70,24 @@ describe('odakHedefi', () => {
     it('falls back to button, a, input when there is no current item', () => {
         const fallback = { id: 'fallback' };
         const node = { querySelector: vi.fn(sel => (sel === 'button, a, input' ? fallback : null)) };
-        expect(odakHedefi('tumu', node)).toBe(fallback);
+        expect(odakHedefi('menu', node)).toBe(fallback);
         expect(node.querySelector).toHaveBeenCalledWith('button, a, input');
         expect(node.querySelector).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens the layers on the checkbox of the topmost open image, else on the first control', () => {
+        const kutu = { id: 'kutu' };
+        const fallback = { id: 'fallback' };
+        const node = { querySelector: vi.fn(sel => (sel === '.ksatir--etkin .ksatir__girdi' ? kutu : fallback)) };
+        expect(odakHedefi('tumu', node)).toBe(kutu);
+        const bos = { querySelector: vi.fn(sel => (sel === 'button, a, input' ? fallback : null)) };
+        expect(odakHedefi('tumu', bos)).toBe(fallback);
+    });
+
+    it('focuses the heading of the point results', () => {
+        const heading = { id: 'nokta-baslik' };
+        const node = { querySelector: vi.fn(sel => (sel === 'h2' ? heading : null)) };
+        expect(odakHedefi('nokta', node)).toBe(heading);
     });
 
     it('returns null when the query finds nothing', () => {

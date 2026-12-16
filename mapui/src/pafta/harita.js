@@ -1,7 +1,9 @@
 // The map behind the "Pafta" interface.
 //
-// One main map (satellite) and, only while comparing, a second transparent
-// map on top that holds the historical sheets and is clipped by CSS at the divider.
+// One main map (satellite) and, only while comparing, a second map on top that holds the
+// left side's sheets and is clipped by CSS at the divider. The main map then shows the right
+// side: today, or the sheets of another year. Under an old right side the top map draws the
+// satellite too, so nothing of the right side shows through a transparent left sheet.
 //
 // The sheets of the current ruler stop (one or several) are drawn in two steps, so that a fast
 // drag on the ruler never waits for the network:
@@ -77,9 +79,10 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
     let mainStack = null;
     let overlayStack = null;
     let current = [];
+    let right = []; // the right side's sheets while comparing
     let compare = false;
     let compareToken = 0;
-    let opacity = 1;
+    let opacity = 1; // a number for every sheet, or a fraction by sheet id
     let ringed = []; // sheets that get a ring while they are too small to see
     let ringsLater = null; // sheets whose rings wait for the end of our own camera move
     const rings = [];
@@ -94,13 +97,33 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
     const status = next => {
         if (onStatus) onStatus(next);
     };
+    const IDLE = { loading: false, error: false, failed: 0, failedIds: [] };
+
+    // One status for everything on the map: both sides while comparing.
+    function report() {
+        if (destroyed) return;
+        const parts = [];
+        if (compare) {
+            if (overlayStack && current.length) parts.push(overlayStack.status);
+            if (mainStack && right.length) parts.push(mainStack.status);
+        } else if (mainStack && current.length) {
+            parts.push(mainStack.status);
+        }
+        if (!parts.length) {
+            status(IDLE);
+            return;
+        }
+        const failedIds = parts.flatMap(part => part.failedIds);
+        const failed = failedIds.length;
+        status({ loading: !failed && parts.some(part => part.loading), error: failed > 0, failed, failedIds });
+    }
 
     let finishReady = null;
     const ready = new Promise(resolve => { finishReady = resolve; });
     const onMainLoad = () => {
         map.off('load', onMainLoad);
         if (destroyed) return;
-        mainStack = new Yigin(map, { fadeMs, onStatus: s => { if (!compare) status(s); } });
+        mainStack = new Yigin(map, { fadeMs, onStatus: report });
         applyOpacity(mainStack);
         if (finishReady) finishReady();
         finishReady = null;
@@ -126,6 +149,27 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
     });
 
     const activeStack = () => (compare ? overlayStack : mainStack);
+    const rightSide = sag => (sag || []).filter(Boolean);
+
+    // The satellite of the top map: only under an old right side.
+    function overlayBase() {
+        if (!overlay || !overlayStack) return;
+        const visibility = compare && right.length ? 'visible' : 'none';
+        ['background', 'satellite'].forEach(id => {
+            if (overlay.getLayer(id) && overlay.getLayoutProperty(id, 'visibility') !== visibility) {
+                overlay.setLayoutProperty(id, 'visibility', visibility);
+            }
+        });
+    }
+
+    // The right side's sheets go to the main map; outside a comparison it has none.
+    function showRight({ commit: full, focus, hold }) {
+        if (!compare || !mainStack) return;
+        overlayBase();
+        mainStack.show(right);
+        if (focus) mainStack.frame(focus, { hold });
+        if (full) mainStack.commit(right);
+    }
 
     // The whole camera, so the divider's map turns and tilts with the main one.
     function camera() {
@@ -140,9 +184,11 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
 
     function ensureOverlay() {
         if (overlayReady) return overlayReady;
+        const base = satelliteStyle(getMapboxToken());
+        base.layers = base.layers.map(layer => ({ ...layer, layout: { visibility: 'none' } }));
         overlay = new maplibregl.Map({
             container: overlayContainer,
-            style: { version: 8, sources: {}, layers: [] },
+            style: base,
             ...common,
             center: map.getCenter(),
             zoom: map.getZoom(),
@@ -159,7 +205,7 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
                     resolve();
                     return;
                 }
-                overlayStack = new Yigin(overlay, { fadeMs, onStatus: s => { if (compare) status(s); } });
+                overlayStack = new Yigin(overlay, { fadeMs, onStatus: report });
                 overlayStack.enabled = false;
                 applyOpacity(overlayStack);
                 resolve();
@@ -324,15 +370,18 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
         ready,
 
         // Instant feedback while the needle moves.
-        preview(layers, { odak } = {}) {
+        preview(layers, { odak, sag } = {}) {
             if (destroyed) return;
             current = (layers || []).filter(Boolean);
+            right = rightSide(sag);
             if (!mainStack) return;
             const stack = activeStack();
             if (!stack) return;
             const focus = (odak || current).filter(Boolean);
+            const rightFocus = focus.filter(layer => right.includes(layer));
             stack.show(current);
-            stack.frame(focus, { hold: true });
+            stack.frame(focus.filter(layer => !rightFocus.includes(layer) || !compare), { hold: true });
+            showRight({ commit: false, focus: rightFocus, hold: true });
             // The outline is enough here: a ring would jump about under a moving needle.
             setRings([]);
         },
@@ -340,28 +389,32 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
         // Full resolution, and a move of the camera if the sheets would not be seen otherwise.
         // camera: 'auto' | 'rescue' | 'always' | 'never' (see kamera.js). Returns true if it moved.
         // rest: false while the visitor still drags the ruler.
-        commit(layers, { camera = 'auto', odak, rest = true } = {}) {
+        commit(layers, { camera = 'auto', odak, rest = true, sag } = {}) {
             if (destroyed) return false;
             current = (layers || []).filter(Boolean);
+            right = rightSide(sag);
             if (!mainStack) return false;
             const stack = activeStack();
             if (!stack) return false;
             const focus = (odak || current).filter(Boolean);
-            const moved = current.length > 0 && focus.length > 0 && cameraWanted(camera, coverage(focus));
+            const rightFocus = compare ? focus.filter(layer => right.includes(layer)) : [];
+            const moved = (current.length > 0 || rightFocus.length > 0) && focus.length > 0 && cameraWanted(camera, coverage(focus));
             if (moved) fit(focus);
             stack.show(current);
-            stack.frame(focus);
+            stack.frame(focus.filter(layer => !rightFocus.includes(layer)));
+            showRight({ commit: true, focus: rightFocus });
             // Rings are for sheets that are still too small at rest, so they wait for our own move.
+            const ringing = compare ? [...current, ...right] : current;
             if (!rest) {
                 setRings([]);
             } else if (moved && map.isMoving()) {
                 setRings([]);
-                ringsLater = current;
+                ringsLater = ringing;
             } else {
-                setRings(current);
+                setRings(ringing);
             }
             stack.commit(current);
-            if (!current.length) status({ loading: false, error: false, failed: 0, failedIds: [] });
+            report();
             return moved;
         },
 
@@ -379,6 +432,7 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
             if (destroyed) return;
             const stack = activeStack();
             if (stack) stack.retry();
+            if (compare && right.length && mainStack) mainStack.retry();
         },
 
         fit,
@@ -395,7 +449,8 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
             if ((opacity === 0) !== wasHidden) placeRings();
         },
 
-        // The divider: the sheets move to the clipped map on top; the main map shows today.
+        // The divider: the left sheets move to the clipped map on top; the main map shows the
+        // right side.
         async setCompare(on) {
             if (destroyed) return;
             const token = ++compareToken;
@@ -416,12 +471,15 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
                 overlayStack.setEnabled(on);
             }
             applyOpacity(mainStack);
-            mainStack.setEnabled(!on);
+            overlayBase();
             const stack = activeStack();
             stack.show(current);
             stack.commit(current);
-            if (!current.length) status({ loading: false, error: false, failed: 0, failedIds: [] });
-            else status(stack.status);
+            if (on) {
+                mainStack.show(right);
+                mainStack.commit(right);
+            }
+            report();
         },
 
         setPin(place) {

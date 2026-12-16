@@ -67,6 +67,7 @@ describe('Menu', () => {
         const texts = [
             'Katmanlar',
             'Konumuma git',
+            'Merkezdeki yılları göster',
             'Bütün şehir',
             'Tam ekran',
             'Yakınlık',
@@ -79,6 +80,14 @@ describe('Menu', () => {
         for (let i = 1; i < indices.length; i++) {
             expect(indices[i]).toBeGreaterThan(indices[i - 1]);
         }
+    });
+
+    it('asks about the map centre from the row under the location (E.1)', () => {
+        const markup = renderToStaticMarkup(<Menu {...menuProps({ acik: true })} />);
+        expect(markup).toContain('id="m-merkez" aria-label="Harita merkezini hangi yıllarda görebilirim?"');
+        const row = markup.slice(markup.indexOf('id="m-merkez"'));
+        expect(row.indexOf('href="#i-cerceve"')).toBeGreaterThan(-1);
+        expect(row.indexOf('href="#i-cerceve"')).toBeLessThan(row.indexOf('</button>'));
     });
 
     it('places the zoom out button before the zoom in button', () => {
@@ -95,6 +104,7 @@ describe('Menu', () => {
     it('wires all click handlers', () => {
         const onTumu = vi.fn();
         const onKonum = vi.fn();
+        const onMerkez = vi.fn();
         const onUzaklastir = vi.fn();
         const onYakinlastir = vi.fn();
         const onHakkinda = vi.fn();
@@ -103,6 +113,7 @@ describe('Menu', () => {
             sayi: 37,
             onTumu,
             onKonum,
+            onMerkez,
             onUzaklastir,
             onYakinlastir,
             onHakkinda,
@@ -113,6 +124,9 @@ describe('Menu', () => {
 
         findById(tree, 'm-konum').props.onClick();
         expect(onKonum).toHaveBeenCalledTimes(1);
+
+        findById(tree, 'm-merkez').props.onClick();
+        expect(onMerkez).toHaveBeenCalledTimes(1);
 
         findById(tree, 'm-eksi').props.onClick();
         expect(onUzaklastir).toHaveBeenCalledTimes(1);

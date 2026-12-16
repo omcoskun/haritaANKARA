@@ -63,6 +63,7 @@ export const typeName = layer => categoryShortLabel(layer.category);
 // name read off the sheet itself (`ad` in data/layers.js) comes first.
 export function ownName(layer) {
     if (layer.ad) return layer.ad;
+    if (layer.kisaAd) return layer.kisaAd;
     const display = String(layer.displayName || '');
     if (/\d{4}'lar/.test(display)) return display.replace("'", '’');
     const name = candidateDisplayName(layer);
@@ -100,8 +101,9 @@ export function groupText(layers) {
     return capital(`${words.slice(0, -1).join(', ')} ve ${words[words.length - 1]}`);
 }
 
-// [R2] The sheets of a group by name, in list order: "Ulus · Yenişehir · Kızılay".
-export const groupNames = stop => stop.layers.map(sheetName).join(' · ');
+// [R2] The sheets of a group by name, in list order: "Ulus · Yenişehir · Kızılay". Takes the
+// sheets that are open, or a whole stop.
+export const groupNames = sheets => (Array.isArray(sheets) ? sheets : sheets.layers).map(sheetName).join(' · ');
 
 // More than one sheet on the map can only be a year shown together (R2.3).
 const isGroup = sheets => Boolean(sheets) && sheets.length > 1;
@@ -109,7 +111,7 @@ const isGroup = sheets => Boolean(sheets) && sheets.length > 1;
 // What the ruler says to a screen reader for a stop and the sheets shown on it.
 export function valueText(stop, sheets) {
     if (stop.kind === 'today' || !sheets || !sheets.length) return 'Bugün, uydu görüntüsü';
-    if (isGroup(sheets)) return `${stop.label.replace(/^~\s*/, 'yaklaşık ')}, ${lower(groupText(stop.layers))} birlikte.`;
+    if (isGroup(sheets)) return `${stop.label.replace(/^~\s*/, 'yaklaşık ')}, ${lower(groupText(sheets))} birlikte.`;
     const layer = sheets[0];
     const name = ownName(layer);
     let text = `${spokenYear(stop, layer)}, ${typeName(layer)}${name ? `: ${name}` : ''}`;
@@ -119,7 +121,7 @@ export function valueText(stop, sheets) {
 
 export function documentTitle(stop, sheets) {
     if (stop.kind === 'today' || !sheets || !sheets.length) return 'Harita Ankara';
-    if (isGroup(sheets)) return `${stop.label} · ${groupText(stop.layers)} — Harita Ankara`;
+    if (isGroup(sheets)) return `${stop.label} · ${groupText(sheets)} — Harita Ankara`;
     return `${yearText(stop, sheets[0])} · ${sheetName(sheets[0])} — Harita Ankara`;
 }
 
@@ -129,6 +131,32 @@ export function hintText(stops = STOPS, total = KATALOG.length) {
     const years = stops.filter(stop => stop.kind === 'year');
     if (!years.length) return '';
     return `${total} görüntü, en eskisi ${years[0].year}.`;
+}
+
+// ---- names for the two sides of a comparison --------------------------------------------
+
+// The short type a comparison label uses: "Harita", "Plan", "Fotoğraf".
+export const shortType = layer => (layer.category === LAYER_CATEGORIES[2].id ? 'Fotoğraf' : typeName(layer));
+
+const mixedTypes = stop => new Set(stop.layers.map(layer => layer.category)).size > 1;
+
+// What tells one sheet of a year from the others when the other side shows another year:
+// a photograph's place, the type where a year mixes them, otherwise nothing ("1924").
+export function sideWord(stop, layer) {
+    if (stop.count < 2) return '';
+    if (layer.category === LAYER_CATEGORIES[2].id && ownName(layer)) return ownName(layer);
+    return mixedTypes(stop) ? shortType(layer) : '';
+}
+
+// What tells two sheets of the same year apart: the catalog's own comparison name first, then
+// the place of a photograph, the type where they differ, the sheet's name, and last its place in
+// the year's list ("Harita 2").
+export function sameYearWord(stop, layer, other) {
+    if (layer.kiyasAd) return layer.kiyasAd;
+    if (layer.category === LAYER_CATEGORIES[2].id && ownName(layer)) return ownName(layer);
+    if (other && other.category !== layer.category) return shortType(layer);
+    if (ownName(layer) && (!other || ownName(other) !== ownName(layer))) return ownName(layer);
+    return `${typeName(layer)} ${stop.layers.indexOf(layer) + 1}`;
 }
 
 // Sheets are drawn largest first, so that a small sheet is never buried under a large one.

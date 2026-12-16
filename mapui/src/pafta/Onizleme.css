@@ -1,0 +1,37 @@
+/* A sheet's small picture in a list (design F.2): paper and the sheet type's icon while it comes,
+   the picture with a short fade once it is here, hatched paper when it cannot be had. The size
+   and corners come from the row (.ksatir__resim 52 px, .nsatir__resim 44 px). */
+
+.onizleme {
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--kagit-2);
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px rgba(26, 33, 48, 0.12);
+}
+
+.onizleme img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    animation: onizleme-gel var(--hiz-1) linear;
+}
+
+.onizleme__simge {
+    width: 20px;
+    height: 20px;
+    color: var(--murekkep-3);
+}
+
+.onizleme--yok {
+    background: repeating-linear-gradient(135deg, var(--kagit-2) 0 6px, var(--kagit-3) 6px 7px);
+}
+
+@keyframes onizleme-gel {
+    from {
+        opacity: 0;
+    }
+}

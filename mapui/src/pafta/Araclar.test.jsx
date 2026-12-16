@@ -18,11 +18,18 @@ describe('Araclar', () => {
         expect(html).toContain('id="katman-dugme"');
     });
 
+    it('hides the hint during a comparison even at today', () => {
+        const html = render({ bugun: true, kiyas: true });
+        expect(html).toContain('id="ipucu" hidden=""');
+        expect(html).toMatch(/<button[^>]*id="kiyas-dugme"[^>]*aria-pressed="true"/);
+    });
+
     it('hides the hint and shows the compare state over an old sheet', () => {
         const html = render({ bugun: false, kiyas: true });
         expect(html).toContain('id="ipucu" hidden=""');
         expect(html).toMatch(/<button[^>]*id="kiyas-dugme"[^>]*aria-pressed="true"/);
-        expect(html).toContain('aria-label="Karşılaştır" title="Bugünle karşılaştır"');
+        expect(html).toContain('aria-label="Karşılaştır" title="Karşılaştırmayı kapat"');
+        expect(render({ bugun: false, kiyas: false })).toContain('aria-label="Karşılaştır" title="Bugünle karşılaştır"');
         expect(html).toContain('<span class="arac__ad">Karşılaştır</span>');
         expect(html).toContain('href="#i-kiyas"');
     });
@@ -39,8 +46,11 @@ describe('Araclar', () => {
     it('counts the open layers from two on', () => {
         expect(render({ acikSayi: 0 })).toContain('aria-label="Katmanlar"');
         expect(render({ acikSayi: 1 })).not.toContain('arac__rozet');
-        expect(render({ acikSayi: 1 })).toContain('aria-label="Katmanlar, 1 açık"');
-        expect(render({ acikSayi: 3 })).toContain('aria-label="Katmanlar, 3 açık"');
+        expect(render({ acikSayi: 1 })).toContain('aria-label="Katmanlar, 1 görüntü açık."');
+        expect(render({ acikSayi: 3 })).toContain('aria-label="Katmanlar, 3 görüntü açık."');
+        // The words come from the state when the page gives them (both sides while comparing).
+        expect(render({ acikSayi: 5, katmanEtiketi: 'Katmanlar, toplam 5 görüntü açık. Sol tarafı düzenle.' }))
+            .toContain('aria-label="Katmanlar, toplam 5 görüntü açık. Sol tarafı düzenle."');
         expect(render({ acikSayi: 3 })).toContain('<span class="arac__rozet" aria-hidden="true">3</span>');
     });
 });

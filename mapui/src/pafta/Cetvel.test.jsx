@@ -21,6 +21,7 @@ beforeEach(() => {
             setPicks: vi.fn(),
             setAltta: vi.fn(),
             setValueText: vi.fn(),
+            setLabel: vi.fn(),
             focus: vi.fn(),
             destroy: vi.fn()
         };
@@ -153,6 +154,27 @@ describe('Cetvel yasam dongusu', () => {
         expect(onCommit).toHaveBeenCalledWith(3, { final: true });
         options.onEngage();
         expect(onEngage).toHaveBeenCalledTimes(1);
+    });
+
+    it('names the range after the side it changes, only when that changes', () => {
+        const { c, api } = kur();
+        expect(api.setLabel).not.toHaveBeenCalled();
+        guncelle(c, { ...c.props, label: 'Zaman cetveli, sağ taraf' });
+        expect(api.setLabel).toHaveBeenCalledWith('Zaman cetveli, sağ taraf');
+        guncelle(c, { ...c.props });
+        expect(api.setLabel).toHaveBeenCalledTimes(1);
+        guncelle(c, { ...c.props, label: undefined });
+        expect(api.setLabel).toHaveBeenLastCalledWith('Zaman cetveli');
+    });
+
+    it('hands the opening of the image picker to the page', () => {
+        const { c, options } = kur();
+        const onOpen = vi.fn();
+        c.props = { ...c.props, onOpen };
+        options.onOpen();
+        expect(onOpen).toHaveBeenCalledTimes(1);
+        c.props = { ...c.props, onOpen: undefined };
+        expect(() => options.onOpen()).not.toThrow();
     });
 
     it('eksik geri cagrilar hata firlatmaz', () => {

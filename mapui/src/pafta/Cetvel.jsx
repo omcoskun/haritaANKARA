@@ -11,9 +11,11 @@ import { createCetvel } from './cetvelCizimi';
  *   picks                         positions, in the current stop's list, of the sheets on the map
  *   alttakiler                    the years laid under it: [{ index, picks }]
  *   valueText                     the spoken value of the native range
+ *   label                         the range's name ("Zaman cetveli", or the side it changes)
  *   onPreview(index)              the needle passed onto another stop
  *   onCommit(index, { final })    the visitor settled on a stop
  *   onEngage()                    first touch or focus
+ *   onOpen()                      a tap on the handle of a year with several images, or Enter
  */
 export default class Cetvel extends React.Component {
     constructor(props) {
@@ -30,14 +32,15 @@ export default class Cetvel extends React.Component {
             index,
             onPreview: next => this.props.onPreview && this.props.onPreview(next),
             onCommit: (next, info) => this.props.onCommit && this.props.onCommit(next, info),
-            onEngage: () => this.props.onEngage && this.props.onEngage()
+            onEngage: () => this.props.onEngage && this.props.onEngage(),
+            onOpen: () => this.props.onOpen && this.props.onOpen()
         });
         this.sync({});
     }
 
     shouldComponentUpdate(next) {
-        const { index, picks, alttakiler, valueText } = this.props;
-        if (next.index !== index || next.valueText !== valueText || !samePicks(next.picks, picks)
+        const { index, picks, alttakiler, valueText, label } = this.props;
+        if (next.index !== index || next.valueText !== valueText || next.label !== label || !samePicks(next.picks, picks)
             || !sameAltta(next.alttakiler, alttakiler)) {
             this.sync(this.props, next);
         }
@@ -57,6 +60,8 @@ export default class Cetvel extends React.Component {
         }
         if (!sameAltta(prev.alttakiler, next.alttakiler)) this.api.setAltta(next.alttakiler || []);
         this.api.setValueText(next.valueText || '');
+        const ad = next.label || 'Zaman cetveli';
+        if ((prev.label || 'Zaman cetveli') !== ad) this.api.setLabel(ad);
     }
 
     focus() {

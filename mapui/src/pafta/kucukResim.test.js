@@ -350,4 +350,66 @@ describe('kucukResim', () => {
         expect(drawCall[3]).toBe(TILE);
         expect(drawCall[4]).toBe(TILE);
     });
+
+    // ---- one download per file, a queue the newest call replaces (design F.3) ----------------
+
+    const manifestOf = ids => ({
+        version: 1,
+        sheets: Object.fromEntries(ids.map(id => [id, { file: `${id}.webp`, coordinates: [[0, 1], [1, 1], [1, 0], [0, 0]] }]))
+    });
+    const fileCalls = fetchMock => fetchMock.mock.calls.map(call => call[0]).filter(address => address.endsWith('.webp'));
+
+    it('gives the map and an <img> the same single download', async () => {
+        const { fetchMock } = stubEnvironment(address => (isManifest(address) ? response(manifestOf(['a'])) : response(null)));
+        const objectUrl = vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:a');
+        const { loadThumb, pictureAddress, readyAddress } = await import('./kucukResim');
+        expect(readyAddress('a')).toBeNull();
+        const [thumb, address, again] = await Promise.all([loadThumb(layer('a')), pictureAddress(layer('a')), pictureAddress(layer('a'))]);
+        expect(thumb).not.toBeNull();
+        expect(address).toBe('blob:a');
+        expect(again).toBe('blob:a');
+        expect(readyAddress('a')).toBe('blob:a');
+        expect(fileCalls(fetchMock)).toHaveLength(1);
+        expect(objectUrl).toHaveBeenCalledTimes(1);
+        await expect(pictureAddress(null)).resolves.toBeNull();
+        objectUrl.mockRestore();
+    });
+
+    it('has no <img> address for a sheet the build made no file for, and asks again after a failure', async () => {
+        let fail = true;
+        const { fetchMock } = stubEnvironment(address => {
+            if (isManifest(address)) return response(manifestOf(['a']));
+            return fail ? response(null, false, 500) : response(null);
+        });
+        const objectUrl = vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:a');
+        const { pictureAddress } = await import('./kucukResim');
+        await expect(pictureAddress(layer('yok'))).resolves.toBeNull();
+        await expect(pictureAddress(layer('a'))).resolves.toBeNull();
+        fail = false;
+        await expect(pictureAddress(layer('a'))).resolves.toBe('blob:a');
+        expect(fileCalls(fetchMock)).toHaveLength(2);
+        objectUrl.mockRestore();
+    });
+
+    it('fetches four at a time and lets the newest call replace what has not started', async () => {
+        const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+        const pending = [];
+        const { fetchMock } = stubEnvironment(address => {
+            if (isManifest(address)) return response(manifestOf(ids));
+            return new Promise(resolve => pending.push(() => resolve({ ok: true, status: 200, blob: async () => ({ size: 1 }) })));
+        });
+        const { prefetchThumbs } = await import('./kucukResim');
+        const first = prefetchThumbs(['a', 'b', 'c', 'd', 'e', 'f'].map(layer));
+        await settle();
+        expect(fileCalls(fetchMock)).toHaveLength(4);
+        // The visitor moved on: e and f are dropped, g comes next; a repeated id is asked once.
+        const second = prefetchThumbs([layer('g'), layer('g'), layer('a')]);
+        pending.splice(0).forEach(go => go());
+        await settle();
+        pending.splice(0).forEach(go => go());
+        await settle();
+        await Promise.all([first, second]);
+        const files = fileCalls(fetchMock).map(address => address.split('/').pop());
+        expect(files).toEqual(['a.webp', 'b.webp', 'c.webp', 'd.webp', 'g.webp']);
+    });
 });

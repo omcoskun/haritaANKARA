@@ -2,6 +2,10 @@
 // The layer ids and Mapbox tileset ids mirror upstream's Layers.jsx; do not change them.
 // Optional metadata fields (description, institution, scale, originalImage, georefNotes,
 // accuracyNotes) are left undefined unless the repository states a verified fact for a layer.
+// Interface names, never shown with a scale or an institution:
+//   ad       the name printed on the sheet itself
+//   kisaAd   a short name for rows and captions when the sheet has none of its own
+//   kiyasAd  what sets the sheet apart from the other sheets of its year in a comparison
 import { MAP_CONSTANTS } from '../Constants';
 import layerBounds from './layerBounds.json';
 
@@ -37,6 +41,7 @@ const originalImage = file => `https://github.com/saricicekibrahim/haritaANKARA/
 const layerDefinitions = [
     {
         id: "ibrahimsaricicek-1924",
+        kiyasAd: "Türkçe",
         ad: "Ankara Şehir Haritası",
         source: "mapbox://omcoskun.ankara-1924-v2",
         minzoom: 0,
@@ -69,7 +74,6 @@ const layerDefinitions = [
     },
     {
         id: "ibrahimsaricicek-1960",
-        ad: "Harita Umum Müdürlüğü",
         source: "mapbox://omcoskun.ankara-1960",
         minzoom: 0,
         maxzoom: 22,
@@ -98,7 +102,6 @@ const layerDefinitions = [
     },
     {
         id: "ibrahimsaricicek-1982",
-        ad: "CIA haritası",
         source: "mapbox://omcoskun.ankara-1982",
         minzoom: 0,
         maxzoom: 22,
@@ -118,7 +121,6 @@ const layerDefinitions = [
     },
     {
         id: "ibrahimsaricicek-2000",
-        ad: "Harita Genel Komutanlığı",
         source: "mapbox://omcoskun.ankara-2000",
         minzoom: 0,
         maxzoom: 22,
@@ -129,6 +131,7 @@ const layerDefinitions = [
     },
     {
         id: "ibrahimsaricicek-jansen2k",
+        kisaAd: "Jansen ayrıntı planı",
         source: "mapbox://omcoskun.ankara-1937-jansen-2000",
         minzoom: 0,
         maxzoom: 22,
@@ -139,6 +142,7 @@ const layerDefinitions = [
     },
     {
         id: "ibrahimsaricicek-jansen10k",
+        kisaAd: "Jansen genel planı",
         source: "mapbox://omcoskun.ankara-1937-jansen-10000",
         minzoom: 0,
         maxzoom: 22,
@@ -245,6 +249,7 @@ const layerDefinitions = [
     },
     {
         id: "ankara-1924-orijinal",
+        kiyasAd: "Osmanlıca",
         ad: "Osmanlıca aslı",
         source: "mapbox://ibrahimsaricicek.ankara-1924-orijinal",
         minzoom: 0,
@@ -266,6 +271,8 @@ const layerDefinitions = [
     },
     {
         id: "ankara-jansen-22584",
+        kisaAd: "Jansen Yenişehir",
+        kiyasAd: "Yenişehir",
         source: "mapbox://omcoskun.ankara-1928-jansen-22584",
         minzoom: 0,
         maxzoom: 22,
@@ -276,6 +283,8 @@ const layerDefinitions = [
     },
     {
         id: "ankara-jansen-4000",
+        kisaAd: "Jansen genel imar planı",
+        kiyasAd: "Genel imar",
         source: "mapbox://omcoskun.ankara-1928-jansen-4000",
         minzoom: 0,
         maxzoom: 22,
@@ -286,6 +295,7 @@ const layerDefinitions = [
     },
     {
         id: "ankara-jansen-aoc",
+        kisaAd: "Jansen Orman Çiftliği",
         source: "mapbox://omcoskun.ankara-1936-jansen-aoc-2500",
         minzoom: 0,
         maxzoom: 22,
@@ -296,6 +306,7 @@ const layerDefinitions = [
     },
     {
         id: "ankara-jansen-angora",
+        kiyasAd: "Angora",
         source: "mapbox://omcoskun.ankara-1928-jansen-angora",
         minzoom: 0,
         maxzoom: 22,
@@ -305,6 +316,7 @@ const layerDefinitions = [
     },
     {
         id: "ankara-jansen-22598",
+        kiyasAd: "Bölgeleme",
         source: "mapbox://ibrahimsaricicek.ankara-1928-jansen-22598",
         minzoom: 0,
         maxzoom: 22,
@@ -315,6 +327,7 @@ const layerDefinitions = [
     },
     {
         id: "ankara-jansen-22581",
+        kiyasAd: "Genel plan",
         source: "mapbox://ibrahimsaricicek.ankara-1928-jansen-22581",
         minzoom: 0,
         maxzoom: 22,
@@ -335,6 +348,7 @@ const layerDefinitions = [
     },
     {
         id: "ankara-jansen-500-kale",
+        kisaAd: "Jansen Kale",
         source: "mapbox://ibrahimsaricicek.ankara-1936-jansen-500-kale",
         minzoom: 0,
         maxzoom: 22,
@@ -345,6 +359,7 @@ const layerDefinitions = [
     },
     {
         id: "ankara-jansen-500-pazar",
+        kisaAd: "Jansen Eski Pazar",
         source: "mapbox://ibrahimsaricicek.ankara-1938-jansen-500-pazar",
         minzoom: 0,
         maxzoom: 22,

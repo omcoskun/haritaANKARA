@@ -1,0 +1,288 @@
+/* ---- the point query (design E) ------------------------------------------------------------
+   The mark on the map, the results panel and the small filter control under the plate. */
+
+/* E.3: a filled target in two rings, fixed to the point, over both old sheets, never in the way. */
+.isaret-nokta {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    left: 0;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    background: var(--kiremit);
+    border: 2px solid var(--kagit);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--murekkep);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--hiz-1) linear;
+}
+
+.isaret-nokta::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    border: 1px solid var(--kagit);
+    border-radius: 50%;
+    /* A hair of ink outside the paper ring, so it reads on a pale sheet as on a dark photograph. */
+    box-shadow: 0 0 0 1px rgba(26, 33, 48, 0.45);
+}
+
+.isaret-nokta--acik {
+    opacity: 1;
+}
+
+.isaret-nokta[hidden] {
+    display: none;
+}
+
+/* E.4: bottom left, 16 px from the edge and 8 px over the band; its list scrolls inside. */
+.nokta {
+    position: absolute;
+    z-index: 11;
+    left: calc(var(--b4) + var(--cekmece) + env(safe-area-inset-left));
+    bottom: var(--b2);
+    display: flex;
+    flex-direction: column;
+    width: min(360px, calc(100% - 2 * var(--b4)));
+    max-height: min(440px, 60cqh);
+    color: var(--murekkep);
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    box-shadow: var(--golge);
+}
+
+.nokta[hidden] {
+    display: none;
+}
+
+.nokta__bas {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--b2);
+    flex: none;
+    padding: var(--b3) var(--b1) var(--b3) var(--b4);
+}
+
+.nokta__basliklar {
+    flex: 1;
+    min-width: 0;
+    padding-top: var(--b1);
+}
+
+.nokta__baslik {
+    margin: 0;
+    font-size: var(--y-baslik);
+    font-weight: 650;
+    line-height: 1.25;
+}
+
+.nokta__sayi {
+    margin: var(--b1) 0 0;
+    font-size: var(--y-alt);
+    font-weight: 600;
+}
+
+.nokta__bos {
+    display: flex;
+    flex-direction: column;
+    margin: var(--b3) 0 var(--b2);
+    font-size: var(--y-govde);
+}
+
+.nokta__not {
+    margin: 2px 0 0;
+    font-size: var(--y-alt);
+    color: var(--murekkep-2);
+}
+
+.nokta__kapat {
+    margin-top: -4px;
+}
+
+.nokta__liste {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: 1px solid var(--kagit-3);
+}
+
+.nokta__grup + .nokta__grup {
+    border-top: 1px solid var(--kagit-3);
+}
+
+/* The year stays at the top while its rows scroll under it; not a control. */
+.nokta__yil {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    margin: 0;
+    padding: 0 var(--b4);
+    font-size: var(--y-govde);
+    font-weight: 650;
+    background: var(--kagit);
+}
+
+.nokta__satirlar {
+    margin: 0;
+    padding: 0 0 var(--b1);
+    list-style: none;
+}
+
+.nsatir {
+    display: flex;
+    align-items: center;
+    gap: var(--b3);
+    width: 100%;
+    min-height: 60px;
+    padding: var(--b2) var(--b4);
+}
+
+.nsatir:hover {
+    background: var(--kagit-2);
+}
+
+.nsatir--acik {
+    box-shadow: inset 3px 0 0 var(--kiremit);
+}
+
+.nsatir__resim {
+    flex: none;
+    width: 44px;
+    height: 44px;
+}
+
+.nsatir__metin {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.nsatir__ad {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.nsatir__tur {
+    font-size: var(--y-alt);
+    color: var(--murekkep-2);
+}
+
+.nsatir__tik {
+    color: var(--kiremit);
+    stroke-width: 2.2;
+}
+
+.nokta__kaldir {
+    flex: none;
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 var(--b4);
+    font-weight: 600;
+    border-top: 1px solid var(--murekkep);
+}
+
+.nokta__kaldir:hover {
+    background: var(--kagit-2);
+}
+
+/* E.6: "Bu nokta · 8 yıl ×" under the plate. */
+.nokta-filtre {
+    display: flex;
+    align-items: stretch;
+    min-height: var(--dokunma);
+    max-width: 100%;
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    box-shadow: var(--golge);
+}
+
+.nokta-filtre[hidden] {
+    display: none;
+}
+
+.nokta-filtre__ac {
+    display: flex;
+    align-items: center;
+    gap: var(--b2);
+    min-width: 0;
+    min-height: var(--dokunma);
+    padding: 0 var(--b3);
+    font-size: var(--y-alt);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.nokta-filtre__isaret {
+    position: relative;
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.nokta-filtre__isaret::before {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    background: var(--kiremit);
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--kagit), 0 0 0 3px var(--murekkep);
+}
+
+.nokta-filtre__kapat {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--dokunma);
+    border-left: 1px solid var(--murekkep);
+}
+
+.nokta-filtre__ac:hover,
+.nokta-filtre__kapat:hover {
+    background: var(--kagit-2);
+}
+
+/* A phone on its side: 60% of a low map leaves no room for the list. The panel may rise to 8 px
+   under the plate (the filter control there hides while it is open) and its heading tightens. */
+@media (min-width: 768px) and (max-height: 520px) {
+    .nokta {
+        max-height: calc(100cqh - var(--b4) - var(--dokunma) - 2px - 2 * var(--b2));
+    }
+
+    .nokta__bas {
+        padding-top: var(--b2);
+        padding-bottom: var(--b2);
+    }
+}
+
+/* E.4 on a phone: the whole width, from the bottom of the map to at most half of it. */
+@media (max-width: 767px) {
+    .nokta {
+        left: env(safe-area-inset-left);
+        right: env(safe-area-inset-right);
+        bottom: 0;
+        width: auto;
+        height: min(280px, 50cqh);
+        max-height: 50cqh;
+        border-width: 1px 0 0;
+        border-radius: 0;
+    }
+
+    /* Nothing found: only the words and the button, no empty paper under them. */
+    .nokta--bos {
+        height: auto;
+    }
+}

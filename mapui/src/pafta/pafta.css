@@ -2545,3 +2545,593 @@ symbol .kalin {
         outline-offset: 2px;
     }
 }
+
+/* ==== [R3] several images in one year, the picker, two old sheets side by side ============ */
+
+/* ---- the ruler: "1924 · 2" and an arrow on a year with several images (A.2) ------------- */
+
+.cetvel__sayi:empty {
+    display: none;
+}
+
+.cetvel__secici-ok {
+    display: none;
+    width: 12px;
+    height: 12px;
+    stroke-width: 2.2;
+    transform: rotate(180deg);
+}
+
+.cetvel__tutamak--secilebilir {
+    gap: 4px;
+    padding: 0 8px;
+}
+
+/* The whole tag is one target here: no step arrows on either side. */
+.cetvel__tutamak--secilebilir::before,
+.cetvel__tutamak--secilebilir::after {
+    display: none;
+}
+
+.cetvel__tutamak--secilebilir .cetvel__secici-ok {
+    display: block;
+}
+
+/* The second, thin line over the mark of a year with several images. */
+.etkin .cetvel__yaprak--ek,
+.etkin .cetvel__yaprak--ek.secili {
+    fill: var(--kiremit);
+    stroke: none;
+}
+
+.cetvel__yaprak--ek.altta {
+    fill: var(--murekkep);
+    stroke: none;
+}
+
+/* ---- the phone strip: "1928 · 5" on one line (A.3) --------------------------------------- */
+
+.serit__yil {
+    white-space: nowrap;
+}
+
+.serit__yil--coklu {
+    min-width: 80px;
+    padding-left: 10px;
+    padding-right: 10px;
+}
+
+.serit__sayi {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--murekkep-2);
+}
+
+.serit__sayi::before {
+    content: '\00a0·\00a0';
+}
+
+.serit__yil.secili .serit__sayi {
+    color: var(--kagit);
+}
+
+.serit__yil.altta .serit__sayi {
+    color: var(--kiremit-koyu);
+}
+
+/* ---- the caption: a button on a year with several images, and the side (B.1, C.3) -------- */
+
+.kunye__sec--dugme {
+    margin: 0 -6px;
+    padding: 0 6px;
+    width: calc(100% + 12px);
+    transition: background var(--hiz-1) var(--egri);
+}
+
+.kunye__sec--dugme:hover {
+    background: var(--kagit-2);
+}
+
+.kunye__sec--dugme:active {
+    background: var(--kagit-3);
+}
+
+.kunye__ok {
+    grid-area: sayi;
+    justify-self: end;
+    align-self: center;
+    width: 16px;
+    height: 16px;
+    stroke-width: 2;
+    transform: rotate(180deg);
+    transition: transform var(--hiz-2) var(--egri);
+}
+
+.kunye__sec--dugme.acik .kunye__ok {
+    transform: none;
+}
+
+.kunye__taraf {
+    margin-left: var(--b2);
+    font-size: var(--y-kucuk);
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--kiremit-koyu);
+}
+
+/* ---- the picker of one year (B) ----------------------------------------------------------- */
+
+.secici {
+    position: absolute;
+    z-index: 15;
+    left: 16px;
+    bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    width: 360px;
+    max-width: calc(100% - 32px);
+    max-height: min(420px, 60%);
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    box-shadow: var(--golge);
+    overflow: hidden;
+}
+
+.secici:not([hidden]) {
+    animation: secici-gel var(--hiz-2) var(--egri);
+}
+
+@keyframes secici-gel {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+.secici__ust {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--b2);
+    min-height: 56px;
+    padding: 6px 4px 6px 12px;
+    border-bottom: 1px solid var(--murekkep);
+}
+
+.secici__ust-metin {
+    flex: 1;
+    min-width: 0;
+}
+
+.secici__baslik {
+    font-size: var(--y-baslik);
+    font-weight: 650;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.secici__sayi {
+    margin-top: 2px;
+    font-size: var(--y-alt);
+    line-height: 1.25;
+    color: var(--murekkep-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.secici__sayi strong {
+    font-weight: 600;
+    color: var(--murekkep);
+}
+
+.secici__kapat {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--dokunma);
+    height: var(--dokunma);
+    border-radius: var(--yaricap);
+}
+
+.secici__kapat .ikon {
+    width: 16px;
+    height: 16px;
+}
+
+.secici__kapat:hover {
+    background: var(--kagit-2);
+}
+
+.secici__bugun,
+.ayrac__bugun {
+    flex: none;
+    min-width: 104px;
+    height: var(--dokunma);
+    padding: 0 12px;
+    font-size: var(--y-alt);
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    color: var(--kiremit-koyu);
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+}
+
+.secici__bugun:hover,
+.ayrac__bugun:hover {
+    background: var(--kagit-2);
+}
+
+.secici__liste {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* One row per image: the row picks it, "Karşılaştır" or "Göster" sit beside it as siblings. */
+.gsatir {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+}
+
+.gsatir + .gsatir {
+    border-top: 1px solid var(--kagit-3);
+}
+
+.gsatir__ana {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px 12px;
+    -webkit-tap-highlight-color: transparent;
+    transition: background var(--hiz-1) var(--egri);
+}
+
+.gsatir__ana:hover {
+    background: var(--kagit-2);
+}
+
+.gsatir__ana:active {
+    background: var(--kagit-3);
+}
+
+.gsatir__ana:focus-visible {
+    position: static;
+    box-shadow: inset 0 0 0 2px var(--murekkep);
+}
+
+.gsatir__resim {
+    flex: none;
+    width: 44px;
+    height: 44px;
+}
+
+/* "Tümünü göster": a shorter row with the layers icon where the picture would be. */
+.secici__tumu .gsatir__ana {
+    min-height: 48px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.gsatir__simge {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    color: var(--murekkep-2);
+}
+
+.gsatir__simge .ikon {
+    width: 22px;
+    height: 22px;
+    stroke-linejoin: round;
+}
+
+.gsatir__metin {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+/* Up to two lines; a long name makes the row taller, it never ends in an ellipsis. */
+.gsatir__ad {
+    font-size: var(--y-govde);
+    font-weight: 500;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.gsatir__tur {
+    font-size: var(--y-alt);
+    line-height: 1.25;
+    color: var(--murekkep-2);
+}
+
+.gsatir__tik {
+    width: 20px;
+    height: 20px;
+    color: var(--kiremit);
+    stroke-width: 2.2;
+}
+
+.gsatir--acik {
+    background: var(--beyaz);
+}
+
+.gsatir--acik::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--kiremit);
+    pointer-events: none;
+}
+
+.gsatir--acik .gsatir__ana:hover {
+    background: none;
+}
+
+.gsatir--acik .gsatir__ad {
+    font-weight: 650;
+}
+
+.gsatir__kiyas,
+.gsatir__goster {
+    flex: none;
+    display: grid;
+    place-items: center;
+    min-width: 88px;
+    min-height: var(--dokunma);
+    padding: 0 12px;
+    font-size: var(--y-alt);
+    font-weight: 600;
+    text-align: center;
+    color: var(--kiremit-koyu);
+    border-left: 1px solid var(--kagit-3);
+    transition: background var(--hiz-1) var(--egri);
+}
+
+.gsatir__goster {
+    min-width: 72px;
+}
+
+.gsatir__kiyas:hover,
+.gsatir__goster:hover {
+    background: var(--kagit-2);
+}
+
+.gsatir__kiyas:focus-visible,
+.gsatir__goster:focus-visible {
+    position: static;
+    box-shadow: inset 0 0 0 2px var(--murekkep);
+}
+
+/* "Sağda açık" / "Solda açık": a note, not a button. */
+.gsatir__kiyas--pasif {
+    font-weight: 500;
+    color: var(--murekkep-2);
+    cursor: default;
+}
+
+.gsatir__kiyas--pasif:hover {
+    background: none;
+}
+
+/* A phone in portrait: a short panel at the bottom of the map, the band stays in sight. The
+   side padding sits on the header and the rows (not the panel), so the selected row's white
+   and its line run to the panel's edges. */
+.secici--telefon {
+    --secici-kenar: 16px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-width: none;
+    max-height: min(344px, 70%);
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+}
+
+.secici--telefon:not([hidden]) {
+    animation: kpanel-alttan var(--hiz-3) var(--egri);
+}
+
+.secici--telefon .secici__ust {
+    padding-left: var(--secici-kenar);
+    padding-right: 6px;
+}
+
+.secici--telefon .gsatir__ana {
+    padding-left: var(--secici-kenar);
+}
+
+.secici--telefon .gsatir__ana:last-child,
+.secici--telefon .gsatir__kiyas,
+.secici--telefon .gsatir__goster {
+    padding-right: var(--secici-kenar);
+}
+
+.secici--telefon .gsatir__kiyas {
+    min-width: 80px;
+}
+
+@media (max-width: 374.98px) {
+    .secici--telefon {
+        --secici-kenar: 12px;
+        max-height: min(320px, 70%);
+    }
+}
+
+/* A phone held sideways: a smaller card that keeps under the divider's labels (C.8). */
+.secici--yatay {
+    width: 340px;
+    max-height: min(420px, 60%, calc(100% - 146px));
+}
+
+.secici--yatay .secici__ust {
+    min-height: 48px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+
+.secici--yatay .gsatir__ana {
+    min-height: 60px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+
+.secici--yatay .secici__tumu .gsatir__ana {
+    min-height: 48px;
+}
+
+/* ---- the divider's labels choose the side the ruler changes (C.2) ---------------------- */
+
+.ayrac__etiket {
+    margin-top: -15px;
+    height: 30px;
+    min-width: var(--dokunma);
+    gap: 4px;
+    padding: 0 var(--b2);
+    color: var(--murekkep);
+    cursor: pointer;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+    transition: background var(--hiz-1) var(--egri);
+}
+
+/* 30 px to see, 44 px to press. */
+.ayrac__etiket::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -8px;
+    bottom: -8px;
+}
+
+/* The global focus rule makes a focused element relative; the labels must stay put. */
+.ayrac__etiket:focus-visible,
+.ayrac__bugun:focus-visible {
+    position: absolute;
+}
+
+.ayrac__etiket:hover {
+    background: var(--kagit-2);
+}
+
+.ayrac__etiket:active {
+    background: var(--kagit-3);
+}
+
+.ayrac__etiket--etkin,
+.ayrac__etiket--etkin:hover {
+    background: var(--beyaz);
+    box-shadow: inset 0 -3px 0 var(--kiremit);
+}
+
+.ayrac__etiket--etkin:focus-visible {
+    box-shadow: inset 0 -3px 0 var(--kiremit), var(--odak);
+}
+
+.ayrac__tik {
+    width: 12px;
+    height: 12px;
+    color: var(--kiremit);
+    stroke-width: 2.6;
+}
+
+.ayrac__yazi {
+    line-height: 1;
+}
+
+/* "Bugün’e dön": 8 px under the right label. */
+.ayrac__bugun {
+    position: absolute;
+    top: calc(34% + 15px + 8px);
+    left: 30px;
+    box-shadow: var(--golge);
+    pointer-events: auto;
+}
+
+/* No room beside the knob: both labels in one row above it, 8 px clear of its press area. */
+.ayrac--etiketler-ustte .ayrac__secim {
+    position: absolute;
+    top: calc(34% - 22px - 8px - 37px);
+    left: 0;
+    display: flex;
+    gap: var(--b2);
+    transform: translateX(calc(-50% + var(--kaydir, 0px)));
+}
+
+.ayrac--etiketler-ustte .ayrac__etiket,
+.ayrac--etiketler-ustte .ayrac__etiket:focus-visible {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    margin-top: 0;
+}
+
+.ayrac--etiketler-ustte .ayrac__bugun {
+    top: calc(34% + 22px + 8px);
+    left: 0;
+    transform: translateX(-50%);
+}
+
+/* The top controls are in the way: the row stands 8 px under the knob instead. */
+.ayrac--etiketler-altta .ayrac__secim {
+    top: calc(34% + 22px + 8px + 7px);
+}
+
+.ayrac--etiketler-altta .ayrac__bugun {
+    top: calc(34% + 22px + 8px + 44px + 8px);
+}
+
+/* ---- the layers panel: which side, and what the other side shows (C.6, D) -------------- */
+
+.kpanel__taraf {
+    font-size: var(--y-baslik);
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--kiremit-koyu);
+}
+
+.ksatir--etkin {
+    scroll-margin: var(--b2) 0;
+}
+
+.ksatir__diger-taraf {
+    margin-top: 2px;
+    font-size: var(--y-kucuk);
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--kiremit-koyu);
+}
+
+@media (forced-colors: active) {
+    .gsatir--acik::before,
+    .ksatir--acik::before {
+        background: Highlight;
+        forced-color-adjust: none;
+    }
+
+    .ayrac__etiket--etkin {
+        border-bottom: 3px solid Highlight;
+    }
+
+    .cetvel__yaprak--ek {
+        fill: CanvasText;
+    }
+}

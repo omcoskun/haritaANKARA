@@ -7,7 +7,7 @@ import Ikon from './Ikon';
  */
 export default function Menu({
     acik, sayi, tamEkran = null,
-    onTumu, onKonum, onBaslangic, onTamEkran, onUzaklastir, onYakinlastir, onHakkinda
+    onTumu, onKonum, onMerkez, onBaslangic, onTamEkran, onUzaklastir, onYakinlastir, onHakkinda
 }) {
     return (
         <nav className="menu" id="menu" hidden={!acik} aria-label="Menü">
@@ -19,6 +19,16 @@ export default function Menu({
             <button type="button" className="menu__satir" id="m-konum" onClick={onKonum}>
                 <Ikon ad="konum" />
                 <span>Konumuma git</span>
+            </button>
+            <button
+                type="button"
+                className="menu__satir"
+                id="m-merkez"
+                aria-label="Harita merkezini hangi yıllarda görebilirim?"
+                onClick={onMerkez}
+            >
+                <Ikon ad="cerceve" />
+                <span>Merkezdeki yılları göster</span>
             </button>
             <button type="button" className="menu__satir" id="m-baslangic" onClick={onBaslangic}>
                 <Ikon ad="ev" />

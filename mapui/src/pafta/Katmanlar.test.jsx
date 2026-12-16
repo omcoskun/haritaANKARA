@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect, vi } from 'vitest';
-import Katmanlar, { KatmanSatiri, kucukResimAdresi, suruklemeSonu, KAPAT_ESIGI, BUYUT_ESIGI } from './Katmanlar';
+import Katmanlar, { KatmanSatiri, kucukResimAdresi, satiriOrtala, suruklemeSonu, KAPAT_ESIGI, BUYUT_ESIGI } from './Katmanlar';
 
 const satir = (id, extra = {}) => ({ id, yil: '1924', ad: id, secili: false, opak: 100, index: 1, ...extra });
 
@@ -31,7 +31,7 @@ describe('Katmanlar', () => {
         expect(html).toMatch(/<aside class="tumu kpanel" id="tumu" aria-labelledby="tumu-baslik">/);
         expect(html).toContain('<h2 class="tumu__baslik" id="tumu-baslik">Katmanlar</h2>');
         expect(html).toContain('id="tumu-liste"');
-        expect(html).toContain('Açmak istediğiniz görüntüyü işaretleyin');
+        expect(html).toContain('Birden fazla görüntü açabilirsiniz.');
     });
 
     it('opens only the first group while nothing is ticked', () => {
@@ -77,7 +77,7 @@ describe('KatmanSatiri', () => {
         expect(html).toMatch(/<input type="checkbox"[^>]*checked=""/);
         expect(html).toMatch(/type="range"[^>]*min="10"[^>]*max="100"[^>]*step="5"[^>]*value="55"/);
         expect(html).toContain('aria-label="1924 Harita görünürlüğü"');
-        expect(html).toContain('aria-valuetext="%55"');
+        expect(html).toContain('aria-valuetext="Yüzde 55"');
         expect(html).toContain('%55</span>');
         expect(html).toContain('aria-label="1924 Harita: görüntüye git"');
     });
@@ -89,12 +89,65 @@ describe('KatmanSatiri', () => {
     });
 });
 
+describe('Katmanlar: one strength per image, the side and the active row', () => {
+    const bul = (el, sinif) => {
+        if (!el || typeof el !== 'object') return null;
+        if (el.props && typeof el.props.className === 'string' && el.props.className.split(' ').includes(sinif)) return el;
+        const kids = el.props ? React.Children.toArray(el.props.children) : [];
+        for (const kid of kids) {
+            const found = bul(kid, sinif);
+            if (found) return found;
+        }
+        return null;
+    };
+
+    it('the slider sets the strength of its own image', () => {
+        const onOpak = vi.fn();
+        const row = KatmanSatiri({ ...satir('ankara-1924-orijinal', { secili: true, opak: 35 }), onDegistir: vi.fn(), onOpak, onGit: vi.fn() });
+        bul(row, 'ksatir__opak').props.onChange({ target: { value: '40' } });
+        expect(onOpak).toHaveBeenCalledWith('ankara-1924-orijinal', 40);
+    });
+
+    it('marks the topmost open image and a sheet open on the other side', () => {
+        const html = renderToStaticMarkup(
+            <KatmanSatiri {...satir('a', { secili: true, etkin: true })} onDegistir={vi.fn()} onOpak={vi.fn()} onGit={vi.fn()} />
+        );
+        expect(html).toContain('<li class="ksatir ksatir--acik ksatir--etkin" data-id="a">');
+        const diger = renderToStaticMarkup(
+            <KatmanSatiri {...satir('b', { digerTaraf: 'Sağda açık' })} onDegistir={vi.fn()} onOpak={vi.fn()} onGit={vi.fn()} />
+        );
+        expect(diger).toContain('<span class="ksatir__diger-taraf">Sağda açık</span>');
+    });
+
+    it('names the side being edited and the limit of years', () => {
+        const html = renderToStaticMarkup(
+            <Katmanlar acik gruplar={GRUPLAR} baslik={{ taraf: 'Sağ taraf', alt: 'En fazla 3 yıl birlikte açılabilir.' }} onDegistir={vi.fn()} onOpak={vi.fn()} onGit={vi.fn()} onHepsiniKapat={vi.fn()} onKapat={vi.fn()} />
+        );
+        expect(html).toContain('Katmanlar<span class="kpanel__taraf"> · Sağ taraf</span></h2>');
+        expect(html).toContain('En fazla 3 yıl birlikte açılabilir.');
+        expect(html).toContain('aria-label="Katmanları kapat"');
+    });
+
+    it('scrolls the list, and only the list, so the active row sits in its middle', () => {
+        const liste = { scrollTop: 100, clientHeight: 400, getBoundingClientRect: () => ({ top: 50 }) };
+        const row = { offsetHeight: 120, getBoundingClientRect: () => ({ top: 650 }) };
+        satiriOrtala(liste, row);
+        // The row starts 700 px down the list; its middle (760) goes to the middle (200).
+        expect(liste.scrollTop).toBe(560);
+        satiriOrtala(liste, null);
+        expect(liste.scrollTop).toBe(560);
+    });
+});
+
 describe('Katmanlar: the new parts', () => {
     it('gives every row a small picture of its sheet and every group its sign and count', () => {
         const html = renderToStaticMarkup(
             <Katmanlar acik gruplar={GRUPLAR} onDegistir={vi.fn()} onOpak={vi.fn()} onGit={vi.fn()} onHepsiniKapat={vi.fn()} onKapat={vi.fn()} />
         );
-        expect(html).toMatch(/<img src="[^"]*thumbs\/harita-1924\.webp" alt="" loading="lazy" decoding="async"\/>/);
+        // The picture is asked for only once the row is seen (Onizleme.jsx); 'harita-1924' is not in
+        // the catalog, so its box is the hatched paper of a missing picture.
+        expect(html).toContain('<span class="onizleme onizleme--yok ksatir__resim" aria-hidden="true"></span>');
+        expect(html).not.toContain('<img');
         expect(html).toContain('<span class="kgrup__ad">Haritalar</span><span class="kgrup__sayi">2 görüntü</span>');
         expect(html).toContain('<use href="#i-harita"></use>');
         expect(html).toContain('<use href="#i-plan"></use>');

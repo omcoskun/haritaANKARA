@@ -12,6 +12,7 @@ vi.mock('./denetim', () => ({ createDenetim: mocks.createDenetim }));
 vi.mock('../services/gazetteerService', () => ({ loadCorePlaces: vi.fn(), loadStreetPlaces: vi.fn(), placeContext: () => '' }));
 
 import Pafta from './Pafta';
+import { STOPS } from './katalog';
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -30,7 +31,9 @@ const ONLY_IN_PROTOTYPE = [
     'm-etiket',
     // The simplified design (2026-12-16) replaced the year picker, the visibility and info cards and the
     // two-tab drawer with one checkbox list of layers (Katmanlar.jsx).
-    'yuva-sol', 'secici', 'secici-baslik', 'secici-liste', 'secici-tumu',
+    // The image picker of a year (Secici.jsx) came back as #secici; its inside is drawn only
+    // while it is open, for a year of several images.
+    'yuva-sol', 'secici-baslik', 'secici-liste', 'secici-tumu',
     'yuva-sag', 'opak-kart', 'opak-baslik', 'opak-deger-2', 'opak-girdi-2', 'opak-uc-2',
     'bilgi-kart', 'bilgi-baslik', 'bilgi-govde', 'tumu-sekme', 'opak-dugme', 'bilgi-dugme',
     // Ikon.jsx no longer renders the removed icons that only the old cards used.
@@ -141,7 +144,7 @@ describe('Pafta', () => {
             'Günümüz Ankara’sı',
             'Bir yıl seçin, eski Ankara’yı görün.',
             'Katmanlar',
-            'Açmak istediğiniz görüntüyü işaretleyin',
+            'Birden fazla görüntü açabilirsiniz.',
             'Harita Ankara nedir?'
         ];
         for (const text of texts) expect(RENDERED).toContain(text);
@@ -554,5 +557,44 @@ describe('scale bar', () => {
         metresPerPx = null;
         ctx.a.olcekOlc();
         expect(ctx.a.state.olcek).toBeNull();
+    });
+});
+
+describe('the filtered ruler and strip (design E.6)', () => {
+    // Real catalogue: the first year with several images, which take turns, and two other years.
+    const a = STOPS.findIndex(stop => stop.kind === 'year' && stop.layers.length > 1 && !stop.together);
+    const b = STOPS.findIndex((stop, i) => stop.kind === 'year' && i !== a);
+    const c = STOPS.findIndex((stop, i) => stop.kind === 'year' && i !== a && i !== b);
+    const eslesen = STOPS[a].layers[1].id;
+    const nokta = { lng: 32.85, lat: 39.94, idler: [eslesen] };
+
+    it('lists the matching years and today; the ruler keeps the year it stood on', () => {
+        const pafta = new Pafta({});
+        const bant = pafta.noktaBandi({ nokta }, b);
+        expect(bant.serit.stops.map(stop => stop.key)).toEqual([STOPS[a].key, STOPS[STOPS.length - 1].key]);
+        expect(bant.serit.stops[0].count).toBe(1);
+        expect(bant.serit.yerel(b)).toBe(-1);
+        expect(bant.cetvel.yerel(b)).not.toBe(-1);
+        // Moving onto a match keeps the ruler as it is (no rebuild under a dragging finger).
+        expect(pafta.noktaBandi({ nokta }, a)).toBe(bant);
+        // Moved elsewhere by other means: the ruler takes that year instead.
+        const sonra = pafta.noktaBandi({ nokta }, c);
+        expect(sonra).not.toBe(bant);
+        expect(sonra.cetvel.yerel(c)).not.toBe(-1);
+        expect(sonra.cetvel.yerel(b)).toBe(-1);
+        expect(pafta.noktaBandi({ nokta: null }, c)).toBeNull();
+    });
+
+    it('settling on a filtered year shows its matching image without moving the camera', () => {
+        const pafta = new Pafta({});
+        pafta.denetim = { commit: vi.fn(), selectSheets: vi.fn() };
+        pafta.noktaBandi({ nokta }, b);
+        pafta.noktaYili(a, { final: false });
+        expect(pafta.denetim.commit).toHaveBeenCalledWith(a, { final: false });
+        pafta.noktaYili(a, { final: true });
+        expect(pafta.denetim.selectSheets).toHaveBeenCalledWith([eslesen], { camera: 'never', kume: true });
+        // A year without matches (today, the kept year) settles as always.
+        pafta.noktaYili(b, { final: true });
+        expect(pafta.denetim.commit).toHaveBeenLastCalledWith(b, { final: true });
     });
 });

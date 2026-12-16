@@ -16,6 +16,10 @@ const base = () => {
 let manifest = null;
 const jobs = new Map(); // id -> Promise<thumb | null>
 const ready = new Map(); // id -> { canvas, coordinates }
+// One request per picture file for the whole visit: the map's preview, the layer list, the year
+// selector and the point results all read the same downloaded file.
+const files = new Map(); // id -> Promise<Blob | null>
+const addresses = new Map(); // id -> object URL of that file, for <img>
 
 function loadManifest() {
     if (!manifest) {
@@ -27,12 +31,26 @@ function loadManifest() {
     return manifest;
 }
 
-const bitmapOf = address => fetch(address)
-    .then(response => (response.ok ? response.blob() : null))
-    .then(blob => (blob ? createImageBitmap(blob) : null));
+const blobOf = address => fetch(address).then(response => (response.ok ? response.blob() : null));
 
-function fromFile(entry) {
-    return bitmapOf(`${base()}thumbs/${entry.file}`).then(bitmap => {
+const bitmapOf = address => blobOf(address).then(blob => (blob ? createImageBitmap(blob) : null));
+
+// The build's file of a sheet, fetched once; a failed request may be tried again later.
+function fileOf(id, entry) {
+    if (files.has(id)) return files.get(id);
+    const file = blobOf(`${base()}thumbs/${entry.file}`).then(blob => {
+        if (!blob) files.delete(id);
+        return blob;
+    }, () => {
+        files.delete(id);
+        return null;
+    });
+    files.set(id, file);
+    return file;
+}
+
+function fromFile(id, entry) {
+    return fileOf(id, entry).then(blob => (blob ? createImageBitmap(blob) : null)).then(bitmap => {
         if (!bitmap) return null;
         const canvas = document.createElement('canvas');
         canvas.width = bitmap.width;
@@ -75,7 +93,7 @@ export function loadThumb(layer) {
     if (!layer || !layer.bounds) return Promise.resolve(null);
     if (jobs.has(layer.id)) return jobs.get(layer.id);
     const job = loadManifest()
-        .then(sheets => (sheets[layer.id] ? fromFile(sheets[layer.id]).catch(() => null) : null))
+        .then(sheets => (sheets[layer.id] ? fromFile(layer.id, sheets[layer.id]).catch(() => null) : null))
         .then(thumb => thumb || stitch(layer))
         .then(thumb => {
             if (thumb) ready.set(layer.id, thumb);
@@ -93,13 +111,61 @@ export function loadThumb(layer) {
 // The picture if it has arrived, synchronously (null otherwise).
 export const thumbFor = id => ready.get(id) || null;
 
-// Fetches the pictures four at a time, in the given order.
-export function prefetchThumbs(layers) {
-    const queue = layers.filter(layer => layer && !jobs.has(layer.id));
-    const next = () => {
+/*
+ * The address of a sheet's picture for an <img>, from the same single download as the map's
+ * preview; null when the build made no file for it or it could not be loaded.
+ */
+export function pictureAddress(layer) {
+    if (!layer) return Promise.resolve(null);
+    if (addresses.has(layer.id)) return Promise.resolve(addresses.get(layer.id));
+    return loadManifest()
+        .then(sheets => (sheets[layer.id] ? fileOf(layer.id, sheets[layer.id]) : null))
+        .then(blob => {
+            if (!blob) return null;
+            if (!addresses.has(layer.id)) addresses.set(layer.id, URL.createObjectURL(blob));
+            return addresses.get(layer.id);
+        })
+        .catch(() => null);
+}
+
+// The <img> address if the picture has arrived, synchronously (null otherwise).
+export const readyAddress = id => addresses.get(id) || null;
+
+/*
+ * Fetches the pictures four at a time, in the given order. A newer call replaces the sheets an
+ * older one has not started yet (design F.3): the last place the visitor went comes first, and
+ * a fast drag over the ruler leaves no long queue behind it. Resolves once nothing is waiting.
+ */
+const AT_ONCE = 4;
+let queue = [];
+let running = 0;
+let waiting = [];
+
+function pump() {
+    while (running < AT_ONCE && queue.length) {
         const layer = queue.shift();
-        if (!layer) return Promise.resolve();
-        return loadThumb(layer).then(next);
-    };
-    return Promise.all([next(), next(), next(), next()]);
+        if (jobs.has(layer.id)) continue;
+        running += 1;
+        loadThumb(layer).then(() => {
+            running -= 1;
+            pump();
+        });
+    }
+    if (!running && !queue.length) {
+        const done = waiting;
+        waiting = [];
+        done.forEach(resolve => resolve());
+    }
+}
+
+export function prefetchThumbs(layers) {
+    const seen = new Set();
+    queue = (layers || []).filter(layer => {
+        if (!layer || !layer.bounds || jobs.has(layer.id) || seen.has(layer.id)) return false;
+        seen.add(layer.id);
+        return true;
+    });
+    const done = new Promise(resolve => waiting.push(resolve));
+    pump();
+    return done;
 }

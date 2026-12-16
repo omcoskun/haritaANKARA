@@ -34,4 +34,25 @@ describe('Kunye', () => {
 
         expect(html).toContain('<span class="kunye__alt"></span>');
     });
+
+    it('is a button that opens the selector for a year with several images', () => {
+        const html = renderToStaticMarkup(
+            <Kunye
+                yil="1939"
+                ad="4 hava fotoğrafı"
+                alt="Ulus · Yenişehir · Kızılay · Gar"
+                secilebilir
+                etiket="1939, 4 hava fotoğrafı. 5 görüntüden 4’ü açık. Görüntü seç."
+                acik
+            />
+        );
+        expect(html).toContain('<button type="button" id="kunye-sec" class="kunye__sec kunye__sec--dugme acik" aria-label="1939, 4 hava fotoğrafı. 5 görüntüden 4’ü açık. Görüntü seç." aria-expanded="true" aria-controls="secici">');
+        expect(html).toContain('<span class="kunye__ad">4 hava fotoğrafı</span>');
+        expect(html).toContain('kunye__ok');
+    });
+
+    it('names the side it describes while comparing', () => {
+        const html = renderToStaticMarkup(<Kunye yil="1924" ad="Osmanlıca aslı" alt="Harita" taraf="Sağ" />);
+        expect(html).toContain('<span class="kunye__yil">1924<span class="kunye__taraf">Sağ</span></span>');
+    });
 });

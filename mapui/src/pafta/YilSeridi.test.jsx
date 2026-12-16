@@ -1,11 +1,11 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect, vi } from 'vitest';
-import YilSeridi from './YilSeridi';
+import YilSeridi, { seritTiklamasi } from './YilSeridi';
 import { STOPS, TODAY, stopIndexByKey } from './katalog';
 
 const render = props => renderToStaticMarkup(<YilSeridi stops={STOPS} index={TODAY} onSec={vi.fn()} {...props} />);
-const buttons = html => Array.from(html.matchAll(/<button[^>]*>([^<]*)<\/button>/g), match => match[1]);
+const buttons = html => Array.from(html.matchAll(/<button[^>]*><span class="serit__etiket">([^<]*)<\/span>/g), match => match[1]);
 
 describe('YilSeridi', () => {
     it('gives every stop a button with its label, in ruler order', () => {
@@ -19,13 +19,28 @@ describe('YilSeridi', () => {
         const Y1924 = stopIndexByKey('1924');
         const html = render({ index: Y1924 });
         expect(html.match(/aria-current="true"/g)).toHaveLength(1);
-        expect(html).toContain('<button type="button" class="serit__yil secili" aria-current="true">1924</button>');
+        expect(html).toContain('<button type="button" class="serit__yil serit__yil--coklu secili" aria-current="true" aria-label="1924, 2 görüntü" aria-expanded="false"><span class="serit__etiket">1924</span><span class="serit__sayi" aria-hidden="true">2</span></button>');
     });
 
     it('marks and names the years laid under it', () => {
         const Y1940 = stopIndexByKey('1940');
         const Y1950 = stopIndexByKey('1950');
         const html = render({ index: Y1950, alttakiler: [Y1940] });
-        expect(html).toContain('<button type="button" class="serit__yil altta" aria-label="1940, altta açık">1940</button>');
+        expect(html).toContain('<button type="button" class="serit__yil altta" aria-label="1940, altta açık"><span class="serit__etiket">1940</span></button>');
+    });
+
+    it('names a year of several images and marks the selector it opens', () => {
+        const Y1928 = stopIndexByKey('1928');
+        const kapali = render({ index: Y1928 });
+        expect(kapali).toContain('aria-label="1928, 5 görüntü" aria-expanded="false"');
+        const acik = render({ index: Y1928, secici: true });
+        expect(acik).toContain('aria-label="1928, 5 görüntü" aria-expanded="true" aria-controls="secici"');
+        expect(render({ index: TODAY })).toContain('aria-label="1928, 5 görüntü"><span class="serit__etiket">1928</span><span class="serit__sayi" aria-hidden="true">5</span>');
+    });
+
+    it('a tap on the year on the map opens its selector; on another year it changes the year', () => {
+        expect(seritTiklamasi(true, true)).toBe('ac');
+        expect(seritTiklamasi(false, true)).toBe('sec');
+        expect(seritTiklamasi(true, false)).toBe('sec');
     });
 });
