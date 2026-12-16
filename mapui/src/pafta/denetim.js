@@ -4,7 +4,8 @@
 // The map (harita.js) and everything that touches the browser are passed in, so the rules can
 // be tested without either.
 import { STOPS, TODAY, drawOrder, layerById, stopIndexOf } from './katalog';
-import { bestSheet, isOffscreen } from './kamera';
+import { FIT_MAX_ZOOM, bestSheet, fitPadding, isOffscreen } from './kamera';
+import { ekrandakiler, kapsam } from './kapsam';
 import {
     EN_COK, acikGoruntuler, cizilenler, coklu, comparing, duzen, layersOf, sagda, sagdakiler,
     saydamliklar, secimler
@@ -357,7 +358,7 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
 
     // The right side holds one year: a box of another year takes its place, a box of the same
     // year joins or leaves it, the last box off is today.
-    function toggleRight(id, index, stop) {
+    function toggleRight(id, index, stop, forced) {
         const before = store.get();
         const sag = before.sag;
         const sagPicks = { ...before.sagPicks };
@@ -370,19 +371,20 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
         }
         if (stop.together && sheets.length === stop.layers.length) delete sagPicks[stop.key];
         else if (sheets.length) sagPicks[stop.key] = sheets.slice();
-        applySelection({ sag: sheets.length ? { index, sheets } : null, sagPicks }, { camera: sheets.length ? 'auto' : 'never' });
+        applySelection({ sag: sheets.length ? { index, sheets } : null, sagPicks }, { camera: forced || (sheets.length ? 'auto' : 'never') });
     }
 
     // A box in the list: puts its sheet on the map or takes it off. Sheets of one year share
     // their place; a new year goes on top, and a year past EN_COK takes the place of the lowest
-    // one. Every sheet keeps its own strength.
-    function toggleSheet(id) {
+    // one. Every sheet keeps its own strength. camera: how the camera may move instead of the
+    // usual (the selector's pictures move it themselves).
+    function toggleSheet(id, { camera: forced } = {}) {
         const layer = layerById(id);
         if (!layer) return;
         const index = stopIndexOf(layer);
         const stop = STOPS[index];
         if (sagda(store.get())) {
-            toggleRight(id, index, stop);
+            toggleRight(id, index, stop, forced);
             return;
         }
         const entries = secimler(store.get()).map(secim => ({
@@ -396,7 +398,7 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
                 toast(`En fazla ${EN_COK} yıl birlikte açılabilir. ${STOPS[dropped.index].label} kapatıldı.`);
             }
             entries.push({ index, sheets: [id] });
-            applyYears(entries, entries.length > 1 ? 'rescue' : 'auto');
+            applyYears(entries, forced || (entries.length > 1 ? 'rescue' : 'auto'));
             return;
         }
         const own = entries[at];
@@ -404,7 +406,7 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
         const sheets = adding ? yearOrder(stop, [...own.sheets, id]) : own.sheets.filter(sheet => sheet !== id);
         if (sheets.length) entries[at] = { ...own, sheets: yearOrder(stop, sheets) };
         else entries.splice(at, 1);
-        applyYears(entries, adding ? (entries.length > 1 ? 'rescue' : 'auto') : 'never');
+        applyYears(entries, forced || (adding ? (entries.length > 1 ? 'rescue' : 'auto') : 'never'));
     }
 
     // "Hepsini kapat": every box of the edited side off; the right side goes back to today.
@@ -423,6 +425,174 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
         navigation = null;
         store.set({ offscreen: false });
         harita.fit([layer]);
+    }
+
+    // ---- the selector's pictures (r5) ----------------------------------------------------
+
+    // The part of the map hidden under the open selector, in pixels from each edge of the map:
+    // "Ekranda" does not count what lies under it and a picture's sheet is framed beside it.
+    let ortu = { top: 0, right: 0, bottom: 0, left: 0 };
+    const haritaVar = () => Boolean(harita.map && typeof harita.map.project === 'function'
+        && typeof harita.map.getContainer === 'function');
+
+    function seciciOrtusu(next) {
+        const value = { top: 0, right: 0, bottom: 0, left: 0, ...(next || {}) };
+        if (['top', 'right', 'bottom', 'left'].every(key => value[key] === ortu[key])) return;
+        ortu = value;
+        ekrandaHesapla();
+    }
+
+    // The part of the map the visitor sees for the side being edited: the whole map less the
+    // selector, and while comparing only the edited side of the divider.
+    function gorunenKutu(state) {
+        const container = harita.map.getContainer();
+        const width = container ? container.clientWidth : 0;
+        const height = container ? container.clientHeight : 0;
+        const kutu = { x0: ortu.left, y0: ortu.top, x1: width - ortu.right, y1: height - ortu.bottom };
+        if (comparing(state)) {
+            const line = (width * state.divider) / 100;
+            if (sagda(state)) kutu.x0 = Math.max(kutu.x0, line);
+            else kutu.x1 = Math.min(kutu.x1, line);
+        }
+        return kutu;
+    }
+
+    // [r5] "Ekranda": the open sheets of the edited year that show in the visible map, by their
+    // real corners. Kept in state.ekranda (ids), set only when it changes; a closed sheet is never
+    // on screen. Follows the camera, the divider, the side and the selector's cover.
+    function ekrandaHesapla() {
+        if (destroyed || !haritaVar()) return;
+        const state = store.get();
+        const ids = duzen(state).sheets;
+        let next = [];
+        if (ids.length) {
+            const project = lngLat => {
+                const point = harita.map.project(lngLat);
+                return point ? [point.x, point.y] : null;
+            };
+            next = ekrandakiler(ids, project, gorunenKutu(state));
+        }
+        const before = state.ekranda || [];
+        if (before.length === next.length && before.every((id, i) => id === next[i])) {
+            if (state.ekranda) return;
+        }
+        store.set({ ekranda: next });
+    }
+
+    let ekrandaFrame = null;
+    const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : null;
+    const caf = typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : null;
+    function ekrandaSonra() {
+        if (!raf) {
+            ekrandaHesapla();
+            return;
+        }
+        if (ekrandaFrame !== null) return;
+        ekrandaFrame = raf(() => {
+            ekrandaFrame = null;
+            ekrandaHesapla();
+        });
+    }
+
+    // Recount when what decides it changes: the sheets, the side, the divider.
+    const ekrandaAnahtari = state => {
+        const edited = duzen(state);
+        return [edited.index, edited.sheets.join(','), comparing(state) ? `${state.divider}|${sideOf(state)}` : ''].join(';');
+    };
+    // Counted after the change that caused it has reached every listener, never inside it.
+    let sonEkranda = ekrandaAnahtari(store.get());
+    let ekrandaBekliyor = false;
+    const ekrandaDinle = store.subscribe(state => {
+        const key = ekrandaAnahtari(state);
+        if (key === sonEkranda || ekrandaBekliyor) return;
+        ekrandaBekliyor = true;
+        Promise.resolve().then(() => {
+            ekrandaBekliyor = false;
+            sonEkranda = ekrandaAnahtari(store.get());
+            ekrandaHesapla();
+        });
+    });
+    if (listening) {
+        harita.map.on('move', ekrandaSonra);
+        harita.map.on('resize', ekrandaSonra);
+    }
+
+    // [r5] A picture in the selector: its sheet comes into view above the selector. A closed
+    // sheet is opened first, next to the open ones of its year; the others stay as they are.
+    function resmeGit(id) {
+        const layer = layerById(id);
+        if (!layer) return;
+        if (!duzen(store.get()).sheets.includes(id)) {
+            // A year shown together takes it in beside the others; any other year shows it alone.
+            if (STOPS[stopIndexOf(layer)].together) toggleSheet(id, { camera: 'never' });
+            else selectSheets([id], { camera: 'never' });
+        }
+        const koseler = kapsam(layer);
+        if (!koseler || !haritaVar() || typeof harita.map.fitBounds !== 'function') {
+            showSheet(id);
+            return;
+        }
+        navigation = null;
+        store.set({ offscreen: false });
+        const lngs = koseler.map(point => point[0]);
+        const lats = koseler.map(point => point[1]);
+        const container = harita.map.getContainer();
+        const size = { width: container.clientWidth, height: container.clientHeight };
+        const reduced = typeof window !== 'undefined' && window.matchMedia
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        harita.map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], {
+            padding: fitPadding(size, ortu),
+            maxZoom: FIT_MAX_ZOOM,
+            bearing: harita.map.getBearing(),
+            pitch: harita.map.getPitch(),
+            duration: reduced ? 0 : 600,
+            essential: true
+        }, { pafta: true });
+    }
+
+    // [r5] The outline of one sheet on the map while its picture is under the pointer: a white
+    // halo and a kiremit line along its real corners. null takes it away.
+    const VURGU = 'pafta-vurgu';
+    function vurgula(id) {
+        if (destroyed || !harita.map || typeof harita.map.getSource !== 'function') return;
+        const map = harita.map;
+        const koseler = id ? kapsam(id) : null;
+        const data = {
+            type: 'FeatureCollection',
+            features: koseler ? [{
+                type: 'Feature',
+                properties: {},
+                geometry: { type: 'LineString', coordinates: [...koseler, koseler[0]] }
+            }] : []
+        };
+        const source = map.getSource(VURGU);
+        if (source) {
+            source.setData(data);
+        } else {
+            if (!koseler) return;
+            if (typeof map.isStyleLoaded === 'function' && !map.isStyleLoaded()) return;
+            map.addSource(VURGU, { type: 'geojson', data });
+            map.addLayer({
+                id: `${VURGU}-hale`,
+                type: 'line',
+                source: VURGU,
+                layout: { 'line-join': 'round' },
+                paint: { 'line-color': '#FFFDF8', 'line-width': 6, 'line-opacity': 0.95 }
+            });
+            map.addLayer({
+                id: `${VURGU}-cizgi`,
+                type: 'line',
+                source: VURGU,
+                layout: { 'line-join': 'round' },
+                paint: { 'line-color': '#B4391F', 'line-width': 2.5 }
+            });
+        }
+        // Sheets drawn later lie above it: the outline goes back on top.
+        if (koseler && typeof map.moveLayer === 'function') {
+            [`${VURGU}-hale`, `${VURGU}-cizgi`].forEach(layerId => {
+                if (map.getLayer(layerId)) map.moveLayer(layerId);
+            });
+        }
     }
 
     // ---- small pictures ------------------------------------------------------------------
@@ -571,7 +741,8 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
 
     // "Karşılaştır" by a row of the selector: the sheet goes to the side across from the one
     // being edited, whose sheet stays as it is. Without a divider the divider opens, the sheet
-    // on the right.
+    // on the right. The edited side does not change (t4: the left label keeps its underline;
+    // the right one is reached by its menu).
     function compareWith(id) {
         const layer = layerById(id);
         if (!layer) return;
@@ -585,7 +756,7 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
             patch = {
                 sag: { index, sheets },
                 sagPicks: { ...state.sagPicks, [stop.key]: sheets },
-                taraf: 'sag',
+                taraf: 'sol',
                 surface: null
             };
             if (!comparing(state)) Object.assign(patch, { compare: true, onceki: snapshot(state) });
@@ -594,7 +765,7 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
                 index,
                 sheets,
                 picks: { ...state.picks, [stop.key]: sheets },
-                taraf: 'sol',
+                taraf: 'sag',
                 surface: null
             };
         }
@@ -844,7 +1015,14 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
         dividerDirty = false;
         clearTimeout(toastTimer);
         clearTimeout(prefetchTimer);
-        if (listening && typeof harita.map.off === 'function') harita.map.off('movestart', onMoveStart);
+        if (listening && typeof harita.map.off === 'function') {
+            harita.map.off('movestart', onMoveStart);
+            harita.map.off('move', ekrandaSonra);
+            harita.map.off('resize', ekrandaSonra);
+        }
+        ekrandaDinle();
+        if (ekrandaFrame !== null && caf) caf(ekrandaFrame);
+        ekrandaFrame = null;
     }
 
     return {
@@ -867,6 +1045,10 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
         setTaraf,
         buguneDon,
         compareWith,
+        resmeGit,
+        vurgula,
+        seciciOrtusu,
+        ekrandaHesapla,
         setDivider: divider => {
             gestureDivider = null;
             pendingDivider = null;

@@ -4,6 +4,7 @@ import {
     STOPS, documentTitle, groupNames, groupText, sameYearWord, sheetName, sheetSub, shortType, sideWord,
     spokenYear, typeName, valueText, yearText
 } from './katalog';
+import { kapsam } from './kapsam';
 import {
     EN_COK, acikGoruntuler, cizilenler, coklu, comparing, duzen, layersOf, noticeOf, opakOf, sagda,
     secimler, stopOf
@@ -95,17 +96,13 @@ function taraflar(state) {
     return { sol: secimler(state), sag };
 }
 
-// "fotoğraf", "harita", "plan"; "görüntü" for a mix.
-const grupKisa = layers => (new Set(layers.map(layer => layer.category)).size === 1
-    ? lower(shortType(layers[0]))
-    : 'görüntü');
-
 // What sets one side's year apart: the same year on both sides asks for the catalog's
 // comparison names ("Türkçe", "Osmanlıca"), two years only for what tells a sheet of a year
-// with several kinds apart ("Kızılay", "Plan").
+// with several kinds apart ("Kızılay", "Plan"). Several sheets of a year are just the year
+// (r5: "1939", never "1939 · 5 fotoğraf").
 function ayirici(secim, karsi) {
     const { stop, layers } = secim;
-    if (layers.length > 1) return `${layers.length} ${grupKisa(layers)}`;
+    if (layers.length > 1) return '';
     const [layer] = layers;
     if (karsi && karsi.index === secim.index) {
         return sameYearWord(stop, layer, karsi.layers.length === 1 ? karsi.layers[0] : null);
@@ -115,7 +112,7 @@ function ayirici(secim, karsi) {
 
 const tekYil = side => (side.length === 1 ? side[0] : null);
 
-// The short label by the divider: "1924", "1924 · Türkçe", "1939 · 4 fotoğraf", "1939 + 2 yıl".
+// The short label by the divider: "1924", "1924 · Türkçe", "1939", "1939 + 2 yıl".
 function kisaEtiket(side, other) {
     if (!side.length) return 'Bugün';
     const top = side[side.length - 1];
@@ -239,12 +236,58 @@ export function kunyeBilgisi(state) {
 
 // ---- the year selector ---------------------------------------------------------------------
 
+// [r5] A whole year shown together is a strip of pictures, north to south; a year whose sheets
+// take turns is a row of cards in the catalogue's order.
+const kuzey = layer => {
+    const koseler = kapsam(layer);
+    return koseler ? koseler.reduce((sum, point) => sum + point[1], 0) / koseler.length : 0;
+};
+
+// The strip's heading: the kind of its pictures ("Hava fotoğrafları"), or the mix without its
+// numbers ("Harita ve hava fotoğrafı").
+function seritBasligi(layers) {
+    const kinds = new Set(layers.map(layer => layer.category));
+    if (kinds.size === 1) {
+        const kind = LAYER_CATEGORIES.find(category => kinds.has(category.id));
+        if (kind) return kind.label;
+    }
+    const sade = groupText(layers).replace(/\d+\s+/g, '').trim();
+    return sade.charAt(0).toLocaleUpperCase('tr-TR') + sade.slice(1);
+}
+
+// The cards' heading after the year: the name the year's first sheet shares with its comparison
+// names ("Ankara Şehir Haritası"), otherwise the kind ("Planlar").
+function kartBasligi(stop) {
+    const [first] = stop.layers;
+    if (first && first.ad && first.kiyasAd) return first.ad;
+    return seritBasligi(stop.layers);
+}
+
+// A card's name: the name read off the sheet where it is not the heading ("Osmanlıca aslı"),
+// otherwise its comparison name ("Türkçe", "Yenişehir"), otherwise its own name or kind.
+function kartAdi(layer, baslik) {
+    if (layer.ad && layer.ad !== baslik) return layer.ad;
+    return layer.kiyasAd || sheetName(layer);
+}
+
+// "İki haritayı karşılaştır": the object of the button.
+const BELIRTME = { harita: 'haritayı', plan: 'planı', 'fotoğraf': 'fotoğrafı' };
+const ikisi = layers => (new Set(layers.map(layer => layer.category)).size === 1
+    ? BELIRTME[lower(shortType(layers[0]))] || 'görüntüyü'
+    : 'görüntüyü');
+
 /*
  * The year selector of the side being edited, or null when its year offers one image:
- *   { index, baslik, sayac, tumu: { acik, ids } | null, bugun, satirlar: [row] }
- *   row  { id, ad, tur, secili, disarida, kiyas: { metin, pasif } | null }
- * disarida(layer) says whether an image lies out of sight (the map knows). While a point query
- * is open only the images that hold the point are offered, and tumu.ids names them (E.6).
+ *   { index, tur: 'serit' | 'kart', baslik, baslikYil, baslikAd, sayac, acik,
+ *     tumu: { acik, ids } | null, tumuAc, bugun, kiyas: { metin, id } | null, satirlar: [row] }
+ *   row  { id, ad, kart, tur, secili, kapali, ekranda, disarida, kiyas: { metin, pasif } | null }
+ * baslik is the whole heading ("Hava fotoğrafları", "1924 · Ankara Şehir Haritası"); baslikYil
+ * and baslikAd its two parts ('' and the name on a strip). tumuAc: "Tümünü aç" is offered (a
+ * strip with a closed picture). ekranda: the sheet is open and shows on the map (state.ekranda,
+ * kept by denetim.js). kiyas: the cards' "İki haritayı karşılaştır", the other sheet of a year of
+ * two. sayac is only spoken. disarida(layer) says whether an image lies out of sight (the map
+ * knows). While a point query is open only the images that hold the point are offered, and
+ * tumu.ids names them (E.6).
  */
 export function seciciBilgisi(state, { disarida = () => false } = {}) {
     const duz = duzen(state);
@@ -253,34 +296,56 @@ export function seciciBilgisi(state, { disarida = () => false } = {}) {
     const sunulan = sunulanlar(state, stop);
     if (sunulan.length < 2) return null;
     const suzulmus = sunulan.length !== stop.layers.length;
-    const karsilastir = comparing(state);
     const sagTaraf = sagda(state);
     const { sol, sag } = taraflar(state);
     const karsiIds = new Set((sagTaraf ? sol : sag).flatMap(secim => secim.sheets));
     const karsiMetni = sagTaraf ? 'Solda açık' : 'Sağda açık';
     const acik = sunulan.filter(layer => duz.sheets.includes(layer.id)).length;
+    const ekranda = new Set(Array.isArray(state.ekranda) ? state.ekranda : []);
+    const tur = stop.together ? 'serit' : 'kart';
+    const baslikYil = tur === 'kart' ? stop.label : '';
+    const baslikAd = tur === 'kart' ? kartBasligi(stop) : seritBasligi(stop.layers);
+    const sirali = tur === 'serit'
+        ? sunulan.slice().sort((a, b) => kuzey(b) - kuzey(a))
+        : sunulan;
+    let kiyas = null;
+    if (tur === 'kart' && sunulan.length === 2) {
+        const secili = sunulan.filter(layer => duz.sheets.includes(layer.id));
+        const other = sunulan.find(layer => !duz.sheets.includes(layer.id));
+        if (secili.length === 1 && other && !karsiIds.has(other.id)) {
+            kiyas = { metin: `İki ${ikisi(sunulan)} karşılaştır`, id: other.id };
+        }
+    }
     return {
         index: duz.index,
-        baslik: karsilastir ? `${stop.label} · ${sagTaraf ? 'Sağ' : 'Sol'} taraf` : stop.label,
+        tur,
+        baslik: baslikYil ? `${baslikYil} · ${baslikAd}` : baslikAd,
+        baslikYil,
+        baslikAd,
         sayac: sayacMetni(stop, acik, sunulan.length),
         acik,
         tumu: stop.together
             ? { acik: acik === sunulan.length && duz.sheets.length === acik, ids: suzulmus ? sunulan.map(layer => layer.id) : null }
             : null,
+        tumuAc: stop.together && acik < sunulan.length,
         bugun: sagTaraf && Boolean(state.sag),
-        satirlar: sunulan.map(layer => {
+        kiyas,
+        satirlar: sirali.map(layer => {
             const secili = duz.sheets.includes(layer.id);
             const yil = yearText(stop, layer);
-            let kiyas = null;
-            if (karsiIds.has(layer.id)) kiyas = { metin: karsiMetni, pasif: true };
-            else if (!secili) kiyas = { metin: 'Karşılaştır', pasif: false };
+            let satirKiyas = null;
+            if (karsiIds.has(layer.id)) satirKiyas = { metin: karsiMetni, pasif: true };
+            else if (!secili) satirKiyas = { metin: 'Karşılaştır', pasif: false };
             return {
                 id: layer.id,
                 ad: sheetName(layer),
+                kart: kartAdi(layer, baslikAd),
                 tur: yil === stop.label ? typeName(layer) : `${typeName(layer)} · ${yil}`,
                 secili,
+                kapali: !secili,
+                ekranda: secili && ekranda.has(layer.id),
                 disarida: Boolean(disarida(layer)),
-                kiyas
+                kiyas: satirKiyas
             };
         })
     };

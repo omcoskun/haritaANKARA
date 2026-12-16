@@ -1,0 +1,355 @@
+/* The picker of one year, its contents (r5, tasarim t2, t3 and the computer card m1 without the
+   sheet key). Where it stands, its frame and its notch are the band's (pafta.css, ".bant >
+   .secici"); here what is inside. The rules start with ".secici" so they win over the older
+   list rules of pafta.css (R3) that share some class names. */
+
+/* ---- the header: the title, "Tümünü aç" while one is closed, the cross ------------------- */
+
+.secici .secici__bas {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 54px;
+    padding: 5px 4px 0 16px;
+}
+
+.secici .secici__baslik {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: var(--y-baslik);
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
+.secici .secici__nokta {
+    color: var(--murekkep-3);
+    font-weight: 400;
+}
+
+/* Paper, an ink frame; 36 px seen, 44 px to the finger. */
+.secici .secici__tumu {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 12px;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--murekkep);
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+}
+
+.secici .secici__tumu::before {
+    content: '';
+    position: absolute;
+    inset: -5px 0;
+}
+
+.secici .secici__tumu:hover {
+    background: var(--kagit-2);
+}
+
+.secici .secici__kapat {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--dokunma);
+    height: var(--dokunma);
+    color: var(--murekkep);
+    border-radius: var(--yaricap);
+}
+
+.secici .secici__kapat .ikon {
+    width: 20px;
+    height: 20px;
+}
+
+/* What the picker holds is said to a screen reader, not shown: no counts. */
+.secici .secici__sayi {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* ---- the strip of a year shown together (1939): north to south, no boxes ----------------- */
+
+.secici .secici__serit {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 4px 16px 12px;
+    list-style: none;
+}
+
+.sresim {
+    flex: 1;
+    min-width: 0;
+}
+
+.sresim__dugme {
+    display: block;
+    width: 100%;
+    padding: 0 0 2px;
+    text-align: center;
+    color: var(--murekkep);
+    border-radius: var(--yaricap);
+}
+
+.secici .sresim__resim {
+    display: block;
+    height: 62px;
+    background: var(--kagit-2);
+    border: 1px solid rgba(26, 33, 48, 0.35);
+    border-radius: 0;
+    box-shadow: none;
+    transition: border-color var(--hiz-1) linear, opacity var(--hiz-1) linear;
+}
+
+/* The middle of the picture, as the design crops it (150 %), without colour. */
+.secici .sresim__resim img {
+    transform: scale(1.5);
+    filter: grayscale(1) contrast(1.05);
+}
+
+.sresim--kapali .sresim__resim {
+    opacity: 0.32;
+}
+
+.sresim__dugme:hover .sresim__resim {
+    border-color: var(--murekkep);
+}
+
+.sresim__ad,
+.sresim__ekranda {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.sresim__ad {
+    margin-top: 6px;
+    font-size: var(--y-alt);
+    font-weight: 500;
+    line-height: 16px;
+}
+
+.sresim--kapali .sresim__ad {
+    color: var(--murekkep-3);
+}
+
+.sresim__ekranda {
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 14px;
+    color: var(--kiremit);
+}
+
+/* ---- the cards of a year whose sheets take turns (1924, 1928) ---------------------------- */
+
+.secici .secici__kartlar {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 0 12px;
+}
+
+/* Two cards share the width; more scroll sideways (1928's plans). */
+.secici .secici__kart-sira {
+    display: flex;
+    gap: 12px;
+    margin: -7px 0;
+    padding: 7px 16px;
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding: 0 16px;
+    scrollbar-width: none;
+}
+
+.secici .secici__kart-sira::-webkit-scrollbar {
+    display: none;
+}
+
+.skart-kap {
+    flex: 1 0 140px;
+    min-width: 0;
+    scroll-snap-align: start;
+}
+
+.skart {
+    display: block;
+    width: 100%;
+    padding: 0 0 2px;
+    text-align: left;
+    color: var(--murekkep);
+    border-radius: var(--yaricap);
+}
+
+/* The same place of each sheet: the middle, closer than the whole. */
+.secici .skart__resim {
+    display: block;
+    height: 88px;
+    background: var(--kagit-2);
+    border: 1px solid rgba(26, 33, 48, 0.3);
+    border-radius: 2px;
+    box-shadow: none;
+}
+
+.secici .skart__resim img {
+    transform: scale(2);
+}
+
+/* Cut from the place all the year's sheets cover (Secici.kartKesimi): the picture grown to
+   --yakin times the card's width, its point (--odak-x, --odak-y) in the card's middle. */
+.secici .skart__resim--kesik img {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(var(--yakin, 1) * 100%);
+    height: auto;
+    max-width: none;
+    object-fit: fill;
+    transform: translate(calc(var(--odak-x, 0.5) * -100%), calc(var(--odak-y, 0.5) * -100%));
+}
+
+.skart--secili .skart__resim,
+.secici .skart--secili .skart__resim {
+    border: 1.5px solid var(--murekkep);
+}
+
+.skart:hover .skart__resim {
+    border-color: var(--murekkep);
+}
+
+.skart__ad {
+    display: block;
+    margin-top: 7px;
+    overflow: hidden;
+    font-size: var(--y-govde);
+    font-weight: 500;
+    line-height: 19px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.skart__yazi {
+    position: relative;
+    display: inline-block;
+    padding-bottom: 3px;
+}
+
+.skart--secili .skart__yazi::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--kiremit);
+}
+
+/* "İki haritayı karşılaştır": the width of the cards, no fill, an ink frame. */
+.secici .secici__kiyas {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: calc(100% - 32px);
+    height: 44px;
+    margin: 10px 16px 0;
+    padding: 0 12px;
+    font-size: var(--y-govde);
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--murekkep);
+    background: transparent;
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+}
+
+.secici .secici__kiyas .ikon {
+    width: 18px;
+    height: 18px;
+}
+
+.secici .secici__kiyas:hover {
+    background: var(--kagit-2);
+}
+
+/* ---- the computer card: a ruled header, more room ----------------------------------------- */
+
+.secici:not(.secici--telefon) .secici__bas {
+    gap: 8px;
+    height: 56px;
+    padding: 0 6px 0 20px;
+    border-bottom: 1px solid var(--kagit-3);
+}
+
+.secici:not(.secici--telefon) .secici__serit {
+    gap: 12px;
+    padding: 18px 20px 18px;
+}
+
+.secici:not(.secici--telefon) .sresim__resim {
+    height: 72px;
+}
+
+.secici:not(.secici--telefon) .secici__kartlar {
+    padding: 18px 0 18px;
+}
+
+.secici:not(.secici--telefon) .secici__kart-sira {
+    padding: 7px 20px;
+    scroll-padding: 0 20px;
+}
+
+.secici:not(.secici--telefon) .secici__kiyas {
+    width: calc(100% - 40px);
+    margin: 12px 20px 0;
+}
+
+/* A phone held sideways: the card, smaller. */
+.secici--yatay .secici__serit {
+    gap: 8px;
+}
+
+.secici.secici--yatay .sresim__resim {
+    height: 56px;
+}
+
+.secici.secici--yatay .skart__resim {
+    height: 72px;
+}
+
+/* A narrow phone: the five names still fit. */
+@media (max-width: 374px) {
+    .secici .secici__serit {
+        gap: 6px;
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .sresim__ad {
+        font-size: 12.5px;
+    }
+}

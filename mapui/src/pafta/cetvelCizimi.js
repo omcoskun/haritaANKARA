@@ -16,9 +16,9 @@
 const SVG = 'http://www.w3.org/2000/svg';
 
 const PAD = 16; // the first and last stop keep this distance from the ends of the track
-const LABEL_FONT = '500 12px Jost, sans-serif';
+const LABEL_FONT = '400 15px Jost, sans-serif'; // r5: the years 15 px, the active one 30/500 (CSS)
 const LABEL_GAP = 8;
-const BELOW = 30; // room under the baseline for the row of years and the handle
+const BELOW = 12; // r5: the baseline sits 12 px over the bottom; the years stand on it
 const BREAK = 24; // least gap that sets the undated pile apart from the scale
 const DWELL_MS = 140;
 const KEY_COMMIT_MS = 220;
@@ -103,8 +103,8 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
     const input = root.querySelector('.cetvel__girdi');
     const drawing = root.querySelector('.cetvel__cizim');
 
-    // The needle lies under the drawing (the sheets of the active year are punched out of it);
-    // the handle lies over it (it covers the printed year with its own).
+    // The needle (r5: a 30x3 kiremit bar on the baseline) lies under the drawing; the handle lies
+    // over it and prints the active year itself, large.
     const needle = document.createElement('div');
     needle.className = 'cetvel__igne';
     needle.setAttribute('aria-hidden', 'true');
@@ -115,13 +115,6 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
     const handleText = document.createElement('span');
     handleText.className = 'cetvel__tutamak-yazi';
     handle.appendChild(handleText);
-    // "1924 · 2" and an arrow on a year with several images.
-    const handleCount = document.createElement('span');
-    handleCount.className = 'cetvel__sayi';
-    handle.appendChild(handleCount);
-    const arrow = svg('svg', { class: 'ikon cetvel__secici-ok', 'aria-hidden': 'true', focusable: 'false' });
-    arrow.appendChild(svg('use', { href: '#i-asagi' }));
-    handle.appendChild(arrow);
     track.appendChild(handle);
 
     let width = 0;
@@ -208,8 +201,8 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
 
     function handleContent(stop) {
         const multi = secilebilir(stop);
+        // r5: no count and no arrow; a year with images to choose from only says so to CSS.
         handleText.textContent = stop.label;
-        handleCount.textContent = multi ? ` · ${stop.count}` : '';
         handle.classList.toggle('cetvel__tutamak--secilebilir', multi);
     }
 
@@ -239,10 +232,9 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         const base = Math.round(height - BELOW) + 0.5;
         let narrowest = Infinity;
         for (let i = 1; i < xs.length; i++) narrowest = Math.min(narrowest, xs[i] - xs[i - 1]);
-        // One mark per year, however many sheets it has (they are chosen in the layer list), as
-        // wide as the tightest gap allows.
-        const sheetW = Math.max(5, Math.min(12, Math.floor(narrowest - 3)));
-        const sheetH = Math.max(4, Math.min(8, Math.floor(base - 12)));
+        // The mark of a year laid under the active one: a short line under the baseline, as
+        // wide as the tightest gap allows (r5 shows no sheets otherwise).
+        const sheetW = Math.max(5, Math.min(14, Math.floor(narrowest - 3)));
         root.style.setProperty('--taban', `${base}px`);
 
         drawing.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -266,38 +258,23 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
                 class: `cetvel__durak cetvel__durak--${stop.kind}${secilebilir(stop) ? ' cetvel__durak--coklu' : ''}`
             });
             const x = Math.round(xs[i]) + 0.5;
-            if (stop.kind !== 'today') {
-                group.appendChild(svg('line', { x1: x, x2: x, y1: base, y2: base + 5, class: 'cetvel__centik' }));
-            }
+            // r5: a 5 px tick rising from the baseline under every year.
+            group.appendChild(svg('line', { x1: x, x2: x, y1: base - 5, y2: base, class: 'cetvel__centik' }));
             const sheets = [];
             if (stop.count > 0) {
                 const sheet = svg('rect', {
                     x: x - sheetW / 2,
-                    y: base - 4.5 - sheetH,
+                    y: base + 3.5,
                     width: sheetW,
-                    height: sheetH,
+                    height: 2,
                     class: 'cetvel__yaprak'
                 });
                 group.appendChild(sheet);
                 sheets.push(sheet);
             }
-            if (secilebilir(stop)) {
-                // A second, thin line over the mark: this year has images to choose from.
-                const extra = svg('rect', {
-                    x: x - sheetW / 2,
-                    y: base - 4.5 - sheetH - 5,
-                    width: sheetW,
-                    height: 2,
-                    class: 'cetvel__yaprak cetvel__yaprak--ek'
-                });
-                group.appendChild(extra);
-                sheets.push(extra);
-            }
-            if (stop.kind === 'today') {
-                group.appendChild(svg('circle', { cx: x, cy: base, r: 4, class: 'cetvel__bugun' }));
-            }
+            // The year stands on the baseline, clear of its tick.
             const text = svg('text', {
-                x: labelBoxes[i].centre, y: base + 20, 'text-anchor': 'middle', class: 'cetvel__etiket'
+                x: labelBoxes[i].centre, y: base - 11, 'text-anchor': 'middle', class: 'cetvel__etiket'
             });
             text.textContent = tickOf(stop);
             group.appendChild(text);

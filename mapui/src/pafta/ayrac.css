@@ -1,0 +1,243 @@
+/* The compare divider (r5, tasarim t4 and t4b). The rules start with "#ayrac" so they win over the
+   older divider rules of pafta.css (R2, R3, C.2), whatever order the two files load in. */
+
+/* A white line with a thin ink halo. */
+#ayrac .ayrac__cizgi {
+    left: -1.5px;
+    width: 3px;
+    background: var(--beyaz);
+    box-shadow: 0 0 0 1px rgba(26, 33, 48, 0.5);
+}
+
+/* The knob: 40 x 48, half way down the map, paper with an ink frame and two thin chevrons. */
+#ayrac .ayrac__tutamak,
+#ayrac .ayrac__tutamak:focus-visible {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 40px;
+    height: 48px;
+    margin: -24px 0 0 -20px;
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: 3px;
+}
+
+#ayrac .ayrac__tutamak {
+    box-shadow: var(--golge);
+}
+
+#ayrac .ayrac__tutamak:focus-visible {
+    box-shadow: var(--golge), var(--odak);
+}
+
+/* 44 px to the finger across. */
+#ayrac .ayrac__tutamak::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -3px;
+    right: -3px;
+}
+
+.ayrac__kol {
+    display: block;
+    pointer-events: none;
+}
+
+/* ---- the labels: under the top bar, 10 px either side of the line ----------------------- */
+
+#ayrac .ayrac__etiket,
+#ayrac .ayrac__etiket:focus-visible {
+    position: absolute;
+    top: 70px;
+    margin-top: 0;
+}
+
+#ayrac .ayrac__etiket {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 36px;
+    min-width: var(--dokunma);
+    padding: 0 13px;
+    font-size: var(--y-govde);
+    font-weight: 500;
+    line-height: 34px;
+    white-space: nowrap;
+    font-variant-numeric: lining-nums;
+    color: var(--murekkep);
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    box-shadow: var(--golge);
+}
+
+#ayrac .ayrac__etiket--sol {
+    left: auto;
+    right: 10px;
+}
+
+#ayrac .ayrac__etiket--sag {
+    left: 10px;
+    right: auto;
+}
+
+/* 36 px seen, 44 px to press. */
+#ayrac .ayrac__etiket::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -5px;
+    bottom: -5px;
+}
+
+#ayrac .ayrac__etiket::after {
+    content: none;
+}
+
+#ayrac .ayrac__etiket:hover,
+#ayrac .ayrac__etiket--basili,
+#ayrac .ayrac__etiket--basili:hover {
+    background: var(--kagit-2);
+}
+
+#ayrac .ayrac__etiket--etkin,
+#ayrac .ayrac__etiket--etkin:focus-visible {
+    background: var(--kagit);
+}
+
+#ayrac .ayrac__etiket--etkin:hover,
+#ayrac .ayrac__etiket--etkin.ayrac__etiket--basili {
+    background: var(--kagit-2);
+}
+
+#ayrac .ayrac__etiket:focus-visible {
+    box-shadow: var(--golge), var(--odak);
+}
+
+/* The side the ruler changes: a brick-red line under its words. */
+#ayrac .ayrac__etiket--etkin::after {
+    content: '';
+    position: absolute;
+    top: auto;
+    left: 13px;
+    right: 13px;
+    bottom: 5px;
+    height: 2px;
+    background: var(--kiremit);
+}
+
+#ayrac .ayrac__etiket--etkin.ayrac__etiket--menulu::after {
+    right: calc(13px + 4px + 14px);
+}
+
+.ayrac__yazi {
+    line-height: 34px;
+}
+
+.ayrac__nokta {
+    margin: 0 1px;
+    font-weight: 400;
+    color: var(--murekkep-3);
+}
+
+/* The small ⌄ of the right label's menu. */
+.ayrac__ok {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-right: -3px;
+    color: var(--murekkep-2);
+}
+
+/* No room beside the line: both labels in one row across it, at the same height. */
+#ayrac.ayrac--etiketler-ustte .ayrac__secim {
+    position: absolute;
+    top: 70px;
+    left: 0;
+    display: flex;
+    gap: var(--b2);
+    transform: translateX(calc(-50% + var(--kaydir, 0px)));
+}
+
+#ayrac.ayrac--etiketler-ustte .ayrac__etiket,
+#ayrac.ayrac--etiketler-ustte .ayrac__etiket:focus-visible {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+}
+
+/* The top controls are in the way: one row lower. */
+#ayrac.ayrac--etiketler-altta .ayrac__secim {
+    top: 122px;
+}
+
+/* ---- the right label's menu (t4b): under the label, at its left, 12 px inside the map ---- */
+
+#ayrac .ayrac__menu {
+    position: absolute;
+    z-index: 8;
+    top: 112px;
+    left: var(--menu-sol, 10px);
+    width: 214px;
+    padding: 6px 0;
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    box-shadow: var(--golge);
+    pointer-events: auto;
+}
+
+#ayrac .ayrac__menu[hidden] {
+    display: none;
+}
+
+#ayrac .ayrac__menu:focus {
+    outline: none;
+}
+
+#ayrac.ayrac--etiketler-altta .ayrac__menu {
+    top: 164px;
+}
+
+.ayrac__menu-bas {
+    margin: 0;
+    padding: 6px 14px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 14px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--murekkep-3);
+}
+
+.ayrac__og {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: var(--dokunma);
+    padding: 0 14px;
+    font-size: var(--y-govde);
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+    color: var(--murekkep);
+}
+
+.ayrac__og svg {
+    flex: none;
+    color: var(--murekkep-2);
+}
+
+.ayrac__og + .ayrac__og {
+    border-top: 1px solid var(--kagit-3);
+}
+
+.ayrac__og:hover {
+    background: var(--kagit-2);
+}

@@ -39,7 +39,7 @@ describe('Katmanlar', () => {
         expect(grupIcerigi(html, 'map')).not.toContain('hidden');
         expect(grupIcerigi(html, 'plan')).toContain('hidden=""');
         expect(html).not.toContain('id="hepsini-kapat"');
-        expect(html).toContain('<span class="tumu__sayi" id="tumu-sayi" aria-live="polite"></span>');
+        expect(html).toContain('<span class="tumu__sayi gizli-baslik" id="tumu-sayi" aria-live="polite"></span>');
     });
 
     it('opens the groups with ticked rows and counts them', () => {
@@ -50,8 +50,10 @@ describe('Katmanlar', () => {
         const html = render(gruplar);
         expect(grupIcerigi(html, 'map')).toContain('hidden=""');
         expect(grupIcerigi(html, 'plan')).not.toContain('hidden');
-        expect(html).toContain('<span class="kgrup__secili">1 açık</span>');
-        expect(html).toContain('>1 açık</span>');
+        // r5: no brick-red badge; the count is said, not shown
+        expect(html).not.toContain('kgrup__secili');
+        expect(html).toContain('<span class="gizli-baslik">, 1 açık</span>');
+        expect(html).toContain('<span class="tumu__sayi gizli-baslik" id="tumu-sayi" aria-live="polite">1 açık</span>');
         expect(html).toContain('id="hepsini-kapat"');
         expect(html).toContain('İmar planları önerilen düzenlemeyi gösterir.');
     });

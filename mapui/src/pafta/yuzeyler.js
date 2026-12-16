@@ -29,7 +29,7 @@ export function odakHedefi(name, node) {
     if (name === 'nokta') return node.querySelector('h2');
     if (name === 'buguneDon') return node;
     if (name === 'tumu') return node.querySelector('.ksatir--etkin .ksatir__girdi') || node.querySelector('button, a, input');
-    if (name === 'secici') return node.querySelector('[aria-pressed="true"]') || node.querySelector('button');
+    if (name === 'secici') return node.querySelector('[aria-pressed="true"]') || node.querySelector('.sresim__dugme') || node.querySelector('button');
     return node.querySelector('button, a, input');
 }
 

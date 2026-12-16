@@ -164,3 +164,21 @@ export function drawOrder(sheets) {
     const area = layer => (layer.bounds ? (layer.bounds[2] - layer.bounds[0]) * (layer.bounds[3] - layer.bounds[1]) : 0);
     return sheets.slice().sort((a, b) => area(b) - area(a));
 }
+
+// ---- the selector ---------------------------------------------------------------------------
+
+const EYLEMLER = {
+    [LAYER_CATEGORIES[0].id]: 'Harita seç',
+    [LAYER_CATEGORIES[1].id]: 'Plan seç',
+    [LAYER_CATEGORIES[2].id]: 'Bölge seç'
+};
+
+// [r5] What the caption offers under the name of a year with several images: "Bölge seç" for
+// aerial photographs, "Harita seç" for maps, "Plan seç" for plans; null for a year with a single
+// image (nothing to pick). A year that mixes kinds is named by its first sheet's kind. Takes a
+// stop, a stop's key ("1939") or a year (1939).
+export function seciciEylemi(yil, stops = STOPS) {
+    const stop = yil && typeof yil === 'object' ? yil : stops.find(item => item.key === String(yil));
+    if (!stop || !stop.layers || stop.layers.length < 2) return null;
+    return EYLEMLER[stop.layers[0].category] || null;
+}

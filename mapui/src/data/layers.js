@@ -88,6 +88,7 @@ const layerDefinitions = [
         maxzoom: 22,
         displayName: "1967",
         shortName: "1967",
+        ad: "Ankara haritası",
         originalImage: originalImage("1967.jpg"),
         category: MAP_CONSTANTS.MAP_TXT
     },

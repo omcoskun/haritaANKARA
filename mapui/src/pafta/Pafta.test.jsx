@@ -141,13 +141,23 @@ describe('Pafta', () => {
             'Zaman cetveli',
             'Bugün',
             'Uydu görüntüsü',
-            'Günümüz Ankara’sı',
             'Bir yıl seçin, eski Ankara’yı görün.',
             'Katmanlar',
             'Birden fazla görüntü açabilirsiniz.',
             'Harita Ankara nedir?'
         ];
         for (const text of texts) expect(RENDERED).toContain(text);
+        // r5: the caption is the name alone; no sub line, no large year in the band.
+        expect(RENDERED).not.toContain('Günümüz Ankara’sı');
+        expect(RENDERED).not.toContain('kunye__yil');
+    });
+
+    it('r5: keeps the selector in the band, after the tools, so it grows the band over the map', () => {
+        const bant = RENDERED.slice(RENDERED.indexOf('<footer class="bant"'), RENDERED.indexOf('</footer>'));
+        expect(bant).toContain('id="secici"');
+        expect(bant.indexOf('id="araclar"')).toBeLessThan(bant.indexOf('id="secici"'));
+        const sahne = RENDERED.slice(RENDERED.indexOf('<main class="sahne"'), RENDERED.indexOf('</main>'));
+        expect(sahne).not.toContain('id="secici"');
     });
 
     it('omits the texts the owner removed', () => {

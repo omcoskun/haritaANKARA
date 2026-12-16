@@ -725,6 +725,28 @@ describe('R3: a year with several images', () => {
         expect(single.handle.classList.contains('cetvel__tutamak--secilebilir')).toBe(false);
     });
 
+    it('r5: the handle prints only the year, never a count or an arrow', () => {
+        const env = mountRuler({ stops: multiStops(), index: 3 });
+        expect(env.handle.children).toHaveLength(1);
+        expect(env.handleText.textContent).toBe(env.stops[3].label);
+        expect(env.handle.children.some(child => /sayi|secici-ok/.test(child.className || ''))).toBe(false);
+    });
+
+    it('r5: the years stand over a baseline 12 px above the bottom, each on a rising tick', () => {
+        const env = mountRuler({ stops: multiStops(), index: 3, height: 62 });
+        const base = 62 - 12 + 0.5;
+        expect(env.root.style.setProperty).toHaveBeenCalledWith('--taban', `${base}px`);
+        const groups = env.drawing.children.filter(child => child.tag === 'g');
+        groups.forEach(group => {
+            const tick = group.children.find(child => child.tag === 'line');
+            expect(Number(tick.attributes.y1)).toBe(base - 5);
+            expect(Number(tick.attributes.y2)).toBe(base);
+            const label = group.children.find(child => child.tag === 'text');
+            expect(Number(label.attributes.y)).toBeLessThan(base);
+        });
+        expect(groups.some(group => group.children.some(child => child.tag === 'circle'))).toBe(false);
+    });
+
     it('takes the range name it is given', () => {
         const env = mountRuler({ stops: multiStops(), index: 3 });
         env.api.setLabel('Zaman cetveli, sağ taraf');

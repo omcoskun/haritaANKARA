@@ -43,7 +43,7 @@ describe('Araclar', () => {
         expect(render({ bugun: false, katmanAcik: true })).toMatch(/<button[^>]*id="katman-dugme"[^>]*aria-expanded="true"/);
     });
 
-    it('counts the open layers from two on', () => {
+    it('speaks the count of open layers but never prints it (r5: no badge)', () => {
         expect(render({ acikSayi: 0 })).toContain('aria-label="Katmanlar"');
         expect(render({ acikSayi: 1 })).not.toContain('arac__rozet');
         expect(render({ acikSayi: 1 })).toContain('aria-label="Katmanlar, 1 görüntü açık."');
@@ -51,6 +51,22 @@ describe('Araclar', () => {
         // The words come from the state when the page gives them (both sides while comparing).
         expect(render({ acikSayi: 5, katmanEtiketi: 'Katmanlar, toplam 5 görüntü açık. Sol tarafı düzenle.' }))
             .toContain('aria-label="Katmanlar, toplam 5 görüntü açık. Sol tarafı düzenle."');
-        expect(render({ acikSayi: 3 })).toContain('<span class="arac__rozet" aria-hidden="true">3</span>');
+        expect(render({ acikSayi: 3 })).not.toContain('arac__rozet');
+        expect(render({ acikSayi: 3 })).not.toMatch(/>3</);
+    });
+
+    it('keeps the count of the hint out of sight (spoken only)', async () => {
+        const { readFileSync } = await import('node:fs');
+        const css = readFileSync(new URL('./pafta.css', import.meta.url), 'utf8');
+        const kurallar = [...css.matchAll(/\.ipucu__ek\s*\{([^}]*)\}/g)].map(m => m[1]);
+        expect(kurallar).toHaveLength(1);
+        expect(kurallar[0]).toMatch(/clip-path:\s*inset\(50%\)/);
+        expect(kurallar[0]).not.toMatch(/display:\s*block/);
+    });
+
+    it('keeps the word of both tools in the markup, icon first', () => {
+        const html = render({ bugun: false });
+        expect(html).toMatch(/id="kiyas-dugme"[^>]*><svg[^>]*><use href="#i-kiyas"><\/use><\/svg><span class="arac__ad">Karşılaştır<\/span>/);
+        expect(html).toMatch(/id="katman-dugme"[^>]*><svg[^>]*><use href="#i-katman"><\/use><\/svg><span class="arac__ad arac__ad--hep">Katmanlar<\/span><\/button>/);
     });
 });

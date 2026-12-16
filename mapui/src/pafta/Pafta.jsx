@@ -3,11 +3,11 @@ import './pafta.css';
 
 import { createHarita } from './harita';
 import { createDenetim } from './denetim';
-import { cizilenler, comparing, createStore, duzen, noticeOf, ordinalsOf, sagda, sagdakiler, secimler, stopOf } from './durum';
+import { cizilenler, comparing, createStore, duzen, layersOf, noticeOf, ordinalsOf, sagda, sagdakiler, secimler, stopOf } from './durum';
 import { okuBaglanti, yazBaglanti } from './baglanti';
 import { acilisBaglantisi } from './acilis';
 import { isOffscreen, scaleBar } from './kamera';
-import { KATALOG, STOPS, hintText } from './katalog';
+import { KATALOG, STOPS, hintText, seciciEylemi } from './katalog';
 import {
     araclarBilgisi, ayracBilgisi, baslikMetni, cetvelMetni, katmanBasligi, katmanGruplari, kunyeBilgisi,
     seciciBilgisi, uyariBilgisi
@@ -24,7 +24,7 @@ import YilSeridi from './YilSeridi';
 import Hakkinda from './Hakkinda';
 import Katmanlar from './Katmanlar';
 import Kaynaklar from './Kaynaklar';
-import Kunye from './Kunye';
+import Kunye, { kunyeAdi, yerelEylem } from './Kunye';
 import Menu from './Menu';
 import Secici from './Secici';
 import Olcek from './Olcek';
@@ -45,7 +45,22 @@ const THIS_YEAR = new Date().getFullYear();
 const IPUCU = hintText();
 const PHONE = '(max-width: 767px)';
 const YATAY = '(max-height: 480px) and (min-width: 640px)';
-const SECICI_EN = { masaustu: 360, yatay: 340 };
+const SECICI_SOL = 16; // r5: the selector card stands over the caption, 16 px from the left
+
+// [r5] The caption: the name without counts, what the selector offers ("Bölge seç"…) and the
+// sheet on top of the print stack.
+function kunyeOf(durum) {
+    const bilgi = kunyeBilgisi(durum);
+    const duz = duzen(durum);
+    const sheets = layersOf(duz);
+    const stop = stopOf(duz);
+    return {
+        ...bilgi,
+        ad: kunyeAdi(sheets, bilgi.ad),
+        eylem: seciciEylemi(stop) || yerelEylem(stop) || '',
+        katman: sheets[sheets.length - 1] || (stop.layers && stop.layers[0]) || null
+    };
+}
 
 // The years under the ruler's own, as the ruler marks them (of the side the ruler changes).
 const alttakiler = durum => secimler(duzen(durum)).slice(0, -1).map(({ index, stop, layers }) => (
@@ -81,7 +96,7 @@ export default class Pafta extends React.Component {
     constructor(props) {
         super(props);
         this.store = createStore();
-        this.state = { durum: this.store.get(), genislik: 0, yukseklik: 0, ortu: null, aralik: TUM_EN, yon: 0, egim: 0, tamEkran: null, olcek: null, telefon: false, yatay: false, seciciSol: null, kamera: 0, noktaDuyuru: '' };
+        this.state = { durum: this.store.get(), genislik: 0, yukseklik: 0, ortu: null, aralik: TUM_EN, yon: 0, egim: 0, tamEkran: null, olcek: null, telefon: false, yatay: false, kamera: 0, noktaDuyuru: '' };
         this.sahne = React.createRef();
         this.harita = React.createRef();
         this.haritaUst = React.createRef();
@@ -253,7 +268,7 @@ export default class Pafta extends React.Component {
             this.setState({ ortu, yukseklik });
             this.paylariBildir();
         }
-        this.seciciYerlestir(stage);
+        this.seciciPayi(stage, name === 'secici' ? open : null);
 
         const logo = byId('mapbox-logo');
         if (!logo) return;
@@ -267,17 +282,23 @@ export default class Pafta extends React.Component {
         }
     }
 
-    // The picker card stands over the ruler's handle, kept 16 px inside the stage.
-    seciciYerlestir(stage) {
-        if (this.state.telefon || this.store.get().surface !== 'secici') return;
-        const tutamak = document.querySelector('.cetvel__tutamak');
-        const kart = byId('secici');
-        if (!tutamak || !kart) return;
-        const t = tutamak.getBoundingClientRect();
-        const en = kart.offsetWidth || (this.state.yatay ? SECICI_EN.yatay : SECICI_EN.masaustu);
-        const orta = t.left + t.width / 2 - stage.left;
-        const sol = Math.round(Math.max(16, Math.min(stage.width - en - 16, orta - en / 2)));
-        if (sol !== this.state.seciciSol) this.setState({ seciciSol: sol });
+    // [r5] The open selector lives in the band and grows it upwards over the map, which keeps its
+    // size (the map never jumps). What it covers of the stage lifts the scale, © and the Mapbox
+    // logo above it (--secici-ust); on a computer the logo steps to the right of the card
+    // (--secici-sag).
+    seciciPayi(stage, kart) {
+        const sahne = this.sahne.current;
+        const ust = kart ? Math.max(0, Math.round(stage.bottom - kart.top)) : 0;
+        const sag = kart && !this.state.telefon ? Math.max(0, Math.round(kart.right - stage.left)) : 0;
+        const yaz = (ad, deger) => {
+            const metin = deger ? `${deger}px` : '';
+            if (sahne.style.getPropertyValue(ad) !== metin) {
+                if (metin) sahne.style.setProperty(ad, metin);
+                else sahne.style.removeProperty(ad);
+            }
+        };
+        yaz('--secici-ust', ust);
+        yaz('--secici-sag', sag);
     }
 
     componentWillUnmount() {
@@ -673,22 +694,6 @@ export default class Pafta extends React.Component {
                         ) : null}
                         <p className="gizli-baslik" id="nokta-duyuru" role="status">{this.state.noktaDuyuru}</p>
 
-                        <Secici
-                            acik={surface === 'secici'}
-                            bilgi={secici}
-                            telefon={this.state.telefon}
-                            yatay={this.state.yatay}
-                            sol={this.state.seciciSol}
-                            onSatir={id => this.denetim.selectSheets([id], { camera: 'never' })}
-                            onGoster={this.seciciGoster}
-                            onTumu={() => (secici && secici.tumu && secici.tumu.ids
-                                ? this.denetim.selectSheets(secici.tumu.ids, { camera: 'never', kume: true })
-                                : this.denetim.selectTogether(duz.index, { camera: 'never' }))}
-                            onKiyas={this.seciciKiyas}
-                            onBugun={this.bugune}
-                            onKapat={this.kapat}
-                        />
-
                         <Katmanlar
                             acik={cekmece(surface)}
                             gruplar={katmanGruplari(durum)}
@@ -703,7 +708,7 @@ export default class Pafta extends React.Component {
 
                     <footer className={durum.loading ? 'bant yukleniyor' : 'bant'} id="bant">
                         <div className="bant__ilerleme" id="ilerleme" aria-hidden="true" />
-                        <Kunye {...kunyeBilgisi(durum)} acik={surface === 'secici'} onAc={this.seciciDegistir} />
+                        <Kunye {...kunyeOf(durum)} acik={surface === 'secici'} onAc={this.seciciDegistir} />
                         <Cetvel
                             key={cetvelBandi ? `nokta-${cetvelBandi.anahtar}` : 'tum'}
                             stops={cetvelBandi ? cetvelBandi.stops : STOPS}
@@ -736,6 +741,25 @@ export default class Pafta extends React.Component {
                             katmanEtiketi={araclar.etiket}
                             onKiyas={() => this.denetim.toggleCompare()}
                             onKatman={() => this.degistir('tumu')}
+                        />
+                        {/* r5: the selector grows the band upwards; the ruler stays at the bottom. */}
+                        <Secici
+                            acik={surface === 'secici'}
+                            bilgi={secici}
+                            telefon={this.state.telefon}
+                            yatay={this.state.yatay}
+                            sol={SECICI_SOL}
+                            onSatir={id => this.denetim.selectSheets([id], { camera: 'never' })}
+                            onGoster={this.seciciGoster}
+                            onTumu={() => (secici && secici.tumu && secici.tumu.ids
+                                ? this.denetim.selectSheets(secici.tumu.ids, { camera: 'never', kume: true })
+                                : this.denetim.selectTogether(duz.index, { camera: 'never' }))}
+                            onKiyas={this.seciciKiyas}
+                            onBugun={this.bugune}
+                            onKapat={this.kapat}
+                            onResim={id => this.denetim.resmeGit(id)}
+                            onVurgu={id => this.denetim.vurgula(id)}
+                            onOrtu={ortu => this.denetim.seciciOrtusu(ortu)}
                         />
                     </footer>
                 </div>

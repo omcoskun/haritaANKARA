@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect, vi } from 'vitest';
-import Ayrac, { sinirla, tusKonumu, darKenarlar, ustSira } from './Ayrac';
+import Ayrac, { sinirla, tusKonumu, darKenarlar, ustSira, menuKonumu } from './Ayrac';
 
 function kur(props = {}) {
     const tamProps = {
@@ -134,7 +134,9 @@ describe('Ayrac markup', () => {
         expect(html).toContain('aria-valuetext="Geçmiş yüzde 40, bugün yüzde 60"');
         expect(html).toContain('1940');
         expect(html).toContain('Bugün');
-        expect(html).toContain('#i-kiyas');
+        // r5: the knob's two thin chevrons, no icon of the toolbar
+        expect(html).toContain('<path d="M6.5 2L2 7l4.5 5M13.5 2L18 7l-4.5 5"></path>');
+        expect(html).not.toContain('#i-kiyas');
     });
 });
 
@@ -259,8 +261,8 @@ describe('Ayrac kenar ölçümü', () => {
 describe('[R2] the divider and an open card keep out of each other\'s way (8.6)', () => {
 
     it('a tag that an open surface would cut into steps aside', () => {
-        // Stage 1000 x 600: tags sit at 34 % of the height (top 191, 26 px tall).
-        const ortu = { left: 520, right: 800, top: 150, bottom: 400 };
+        // r5: tags stand 70 px from the top, 36 px tall (66..110 to press).
+        const ortu = { left: 520, right: 800, top: 60, bottom: 400 };
         expect(darKenarlar(50, 1000, 40, 40, ortu, 600)).toEqual({ sol: false, sag: true });
         expect(darKenarlar(50, 1000, 40, 40, { ...ortu, top: 300 }, 600)).toEqual({ sol: false, sag: false });
         expect(darKenarlar(50, 1000, 40, 40, null, 600)).toEqual({ sol: false, sag: false });
@@ -275,14 +277,15 @@ describe('the labels choose the side the ruler changes', () => {
         degerMetni: d => `Sol 1924 Türkçe yüzde ${d}, sağ 1924 Osmanlıca yüzde ${100 - d}`
     });
 
-    it('renders two pressed-state buttons in a named group, the active one ticked', () => {
+    it('renders two pressed-state buttons in a named group, the active one underlined, no tick', () => {
         const html = renderToStaticMarkup(<Ayrac acik konum={50} genislik={1000} bilgi={bilgi('sol')} onKonum={vi.fn()} onBitti={vi.fn()} />);
         expect(html).toContain('role="group" aria-label="Cetvelle değiştirilecek taraf"');
         expect(html).toMatch(/<button type="button" class="ayrac__etiket ayrac__etiket--sol ayrac__etiket--etkin" id="ayrac-sol" aria-pressed="true" aria-label="Sol taraf, 1924, Ankara Şehir Haritası. Cetvel bu tarafı değiştiriyor."/);
         expect(html).toContain('id="ayrac-sag" aria-pressed="false"');
-        expect(html).toContain('#i-tik');
-        expect(html).toContain('1924 · Türkçe');
-        expect(html).toContain('1924 · Osmanlıca');
+        expect(html).not.toContain('#i-tik');
+        expect(html).toContain('<span class="ayrac__yazi">1924 <span class="ayrac__nokta">·</span> Türkçe</span>');
+        expect(html).toContain('<span class="ayrac__yazi">1924 <span class="ayrac__nokta">·</span> Osmanlıca</span>');
+        expect(html).not.toMatch(/>Sol<|i-kapat|×/);
         expect(html).toContain('aria-valuetext="Sol 1924 Türkçe yüzde 50, sağ 1924 Osmanlıca yüzde 50"');
     });
 
@@ -306,14 +309,49 @@ describe('the labels choose the side the ruler changes', () => {
         expect(onTaraf).not.toHaveBeenCalled();
     });
 
-    it('shows the action only when it is asked for', () => {
-        const kapali = renderToStaticMarkup(<Ayrac acik konum={50} genislik={1000} bilgi={bilgi('sag')} onKonum={vi.fn()} onBitti={vi.fn()} />);
-        expect(kapali).toMatch(/id="ayrac-bugun" hidden=""/);
-        const acik = renderToStaticMarkup(<Ayrac acik bugunAcik konum={50} genislik={1000} bilgi={bilgi('sag')} onKonum={vi.fn()} onBitti={vi.fn()} />);
-        expect(acik).not.toMatch(/id="ayrac-bugun" hidden=""/);
-        expect(acik).toContain('aria-label="Sağ tarafı bugüne döndür"');
-        expect(acik).toContain('Bugün’e dön');
+    it('shows the menu only when it is asked for', () => {
+        const kapali = renderToStaticMarkup(<Ayrac acik konum={50} genislik={1000} bilgi={bilgi('sag')} onBugunAc={vi.fn()} onKonum={vi.fn()} onBitti={vi.fn()} />);
+        expect(kapali).toMatch(/id="ayrac-bugun" role="menu" aria-label="Sağ taraf" tabindex="-1" hidden=""/);
+        expect(kapali).toContain('aria-haspopup="menu" aria-expanded="false" aria-controls="ayrac-bugun"');
+        const acik = renderToStaticMarkup(<Ayrac acik bugunAcik konum={50} genislik={1000} bilgi={bilgi('sag')} onBugunAc={vi.fn()} onKonum={vi.fn()} onBitti={vi.fn()} />);
+        expect(acik).not.toMatch(/id="ayrac-bugun"[^>]*hidden=""/);
+        expect(acik).toContain('<p class="ayrac__menu-bas" aria-hidden="true">Sağ taraf</p>');
+        expect(acik).toMatch(/role="menuitem"><svg[^>]*><circle cx="12" cy="12" r="8"><\/circle><path d="M12 7.5V12l3 2"><\/path><\/svg>Bugün’e dön<\/button>/);
+        expect(acik).toMatch(/role="menuitem"><svg[^>]*><path d="M3 16h18M6 16v-3M10 16v-5M14 16v-3M18 16v-3"><\/path><\/svg>Sağ tarafa yıl seç<\/button>/);
+        expect(acik).toContain('class="ayrac__etiket ayrac__etiket--sag ayrac__etiket--etkin ayrac__etiket--menulu ayrac__etiket--basili"');
         expect(acik).toContain('aria-expanded="true" aria-controls="ayrac-bugun"');
+    });
+
+    it('[r5] the right label of an old year carries a small ⌄ and opens its menu, active or not', () => {
+        const onBugunAc = vi.fn();
+        const onTaraf = vi.fn();
+        kur({ bilgi: bilgi('sol'), onBugunAc, onTaraf }).sagaBasildi();
+        expect(onBugunAc).toHaveBeenCalledTimes(1);
+        expect(onTaraf).not.toHaveBeenCalled();
+        const html = renderToStaticMarkup(<Ayrac acik konum={50} genislik={1000} bilgi={bilgi('sol')} onBugunAc={onBugunAc} onKonum={vi.fn()} onBitti={vi.fn()} />);
+        expect(html.match(/class="ayrac__ok"/g)).toHaveLength(1);
+        expect(html.indexOf('ayrac__ok')).toBeGreaterThan(html.indexOf('id="ayrac-sag"'));
+        const bugun = renderToStaticMarkup(<Ayrac acik konum={50} genislik={1000} bilgi={bilgi('sol', true)} onBugunAc={onBugunAc} onKonum={vi.fn()} onBitti={vi.fn()} />);
+        expect(bugun).not.toContain('ayrac__ok');
+        expect(bugun).not.toContain('aria-haspopup');
+        // a right side of today: the label hands the ruler over straight away
+        kur({ bilgi: bilgi('sol', true), onBugunAc, onTaraf }).sagaBasildi();
+        expect(onTaraf).toHaveBeenCalledWith('sag');
+        expect(onBugunAc).toHaveBeenCalledTimes(1);
+    });
+
+    it('[r5] "Sağ tarafa yıl seç" hands the ruler to the right and closes the menu', () => {
+        const onBugunAc = vi.fn();
+        const onTaraf = vi.fn();
+        const a = kur({ bilgi: bilgi('sol'), bugunAcik: true, onBugunAc, onTaraf });
+        a.yilSec();
+        expect(onTaraf).toHaveBeenCalledWith('sag');
+        expect(onBugunAc).toHaveBeenCalledTimes(1);
+        expect(a.state.duyuru).toBe('Sağ taraf seçildi. Yıl seçin.');
+        const b = kur({ bilgi: bilgi('sag'), bugunAcik: true, onBugunAc, onTaraf });
+        b.yilSec();
+        expect(onTaraf).toHaveBeenCalledTimes(1);
+        expect(onBugunAc).toHaveBeenCalledTimes(2);
     });
 });
 
@@ -323,8 +361,9 @@ describe('[R3] labels that do not fit beside the knob go above it together (C.8)
     });
 
     it('a 360 px phone with two long labels: one row above the knob, centred on the line', () => {
-        // 150 + 8 + 150 = 308 px, centred at 180: from 26 to 334, inside 8..352.
-        expect(ustSira(50, 360, 150, 150, null, 600)).toEqual({ ustte: true, alta: false, kaydir: 0, gizli: false });
+        // r5: a 165 px label leaves 5 px to the edge beside the line (10 px off it); together
+        // 165 + 8 + 165 = 338 px, centred at 180: from 11 to 349, inside 8..352.
+        expect(ustSira(50, 360, 165, 165, null, 600)).toEqual({ ustte: true, alta: false, kaydir: 0, gizli: false });
     });
 
     it('near an edge the row is pushed back 8 px inside the stage', () => {
@@ -336,9 +375,9 @@ describe('[R3] labels that do not fit beside the knob go above it together (C.8)
         expect(ustSira(90, 360, 150, 150, null, 600).kaydir).toBe(-126);
     });
 
-    it('goes under the knob when the top controls are in the way, hides when both places are taken', () => {
-        // 844 x 319 (a phone held sideways): above, the row's press area is 34..78, under the
-        // share button (16..62); below the knob it is 138..182.
+    it('goes one row lower when the top controls are in the way, hides when both places are taken', () => {
+        // 844 x 319 (a phone held sideways): the row's press area is 66..110, 8 px from the
+        // share button (16..62) is too close; one row lower it is 118..162.
         const paylas = { left: 782, right: 828, top: 16, bottom: 62 };
         const sira = ustSira(95, 844, 101, 139, null, 319, [paylas]);
         expect(sira).toMatchObject({ ustte: true, alta: true, gizli: false });
@@ -347,11 +386,11 @@ describe('[R3] labels that do not fit beside the knob go above it together (C.8)
         expect(ustSira(95, 844, 101, 139, null, 319, [])).toMatchObject({ ustte: true, alta: false, gizli: false });
     });
 
-    it('hides only when an open surface cuts into the row above and below', () => {
-        // Row press area: 600 * 0.34 - 74 = 130 .. 174 above, 234 .. 278 below.
-        expect(ustSira(50, 360, 150, 150, { left: 0, right: 360, top: 160, bottom: 600 }, 600).gizli).toBe(true);
-        expect(ustSira(50, 360, 150, 150, { left: 0, right: 360, top: 160, bottom: 200 }, 600)).toMatchObject({ alta: true, gizli: false });
-        expect(ustSira(50, 360, 150, 150, { left: 0, right: 360, top: 300, bottom: 600 }, 600).gizli).toBe(false);
+    it('hides only when an open surface cuts into both rows', () => {
+        // Row press areas: 66 .. 110, one row lower 118 .. 162.
+        expect(ustSira(50, 360, 165, 165, { left: 0, right: 360, top: 100, bottom: 600 }, 600).gizli).toBe(true);
+        expect(ustSira(50, 360, 165, 165, { left: 0, right: 360, top: 40, bottom: 100 }, 600)).toMatchObject({ alta: true, gizli: false });
+        expect(ustSira(50, 360, 165, 165, { left: 0, right: 360, top: 200, bottom: 600 }, 600)).toMatchObject({ alta: false, gizli: false });
     });
 
     it('marks the divider and passes the shift to the group', () => {
@@ -362,5 +401,58 @@ describe('[R3] labels that do not fit beside the knob go above it together (C.8)
         expect(html).toContain('--kaydir:12px');
         ayrac.state = { ...ayrac.state, alta: true };
         expect(renderToStaticMarkup(ayrac.render())).toContain('ayrac ayrac--etiketler-ustte ayrac--etiketler-altta"');
+    });
+});
+
+describe('[r5] the right label\'s menu keeps inside the map (GPT 3)', () => {
+    it('opens at the label\'s left, shifted left to stay 12 px from the right edge', () => {
+        // 1000 px, line at 200: label at 210, menu at 210.
+        expect(menuKonumu(20, 1000)).toBe(10);
+        // 390 px phone, line at 195: 205 + 214 would pass 378, the menu starts at 164.
+        expect(menuKonumu(50, 390)).toBe(164 - 195);
+        // line near the right edge
+        expect(menuKonumu(95, 390)).toBe(Math.round(164 - 370.5));
+        // never past the left edge either
+        expect(menuKonumu(1, 390, -100)).toBe(Math.round(12 - 3.9));
+    });
+
+    it('passes the place to the menu', () => {
+        const a = new Ayrac({ acik: true, bugunAcik: true, onBugunAc() {}, konum: 50, genislik: 390, onKonum() {}, onBitti() {} });
+        a.state = { ...a.state, menuSol: -31 };
+        expect(renderToStaticMarkup(a.render())).toContain('style="--menu-sol:-31px"');
+    });
+});
+
+describe('[r5] drag, pan and point query keep apart (GPT 6)', () => {
+    it('the knob keeps its presses to itself, a drag included', () => {
+        const a = kur();
+        const down = olay({ stopPropagation: vi.fn() });
+        a.onPointerDown(down);
+        expect(down.stopPropagation).toHaveBeenCalled();
+        const move = { clientX: 300, stopPropagation: vi.fn() };
+        a.onPointerMove(move);
+        expect(move.stopPropagation).toHaveBeenCalled();
+        const up = { stopPropagation: vi.fn() };
+        a.onPointerUp(up);
+        expect(up.stopPropagation).toHaveBeenCalled();
+        const click = { stopPropagation: vi.fn() };
+        a.onClick(click);
+        expect(click.stopPropagation).toHaveBeenCalled();
+    });
+
+    it('a second mouse button does not start a drag', () => {
+        const a = kur();
+        a.onPointerDown(olay({ button: 2 }));
+        expect(a.surukleniyor).toBe(false);
+        a.onPointerMove({ clientX: 300 });
+        expect(a.props.onKonum).not.toHaveBeenCalled();
+    });
+
+    it('a pointer that did not start on the knob does not move the line', () => {
+        const a = kur();
+        a.onPointerMove({ clientX: 300 });
+        a.onPointerUp();
+        expect(a.props.onKonum).not.toHaveBeenCalled();
+        expect(a.props.onBitti).not.toHaveBeenCalled();
     });
 });

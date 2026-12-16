@@ -1,9 +1,11 @@
 import React from 'react';
 import Ikon from './Ikon';
 
-// The tools at the end of the band: the compare line (over an old sheet, and all through a
-// comparison) and the list of layers, always there. Today shows a hint in place of the compare
-// button, never during a comparison. The badge counts the images open on both sides.
+// The tools at the end of the band (r5): "Karşılaştır" and "Katmanlar", each an icon over its
+// word on a phone and beside it on a computer. Pressed: paper-2 and a kiremit line under the
+// word; no counts. Today shows a hint in place of the compare button, never during a comparison.
+// acikSayi is only spoken (the layer button's name), and so is the hint's ipucuEk
+// ("37 görüntü, en eskisi 1924.", hidden from sight by pafta.css).
 export default function Araclar({
     bugun, ipucuEk, kiyas, katmanAcik, acikSayi = 0, katmanEtiketi = '', onKiyas, onKatman
 }) {
@@ -45,7 +47,6 @@ export default function Araclar({
                     >
                         <Ikon ad="katman" />
                         <span className="arac__ad arac__ad--hep">Katmanlar</span>
-                        {acikSayi > 1 ? <span className="arac__rozet" aria-hidden="true">{acikSayi}</span> : null}
                     </button>
                 </div>
             </div>

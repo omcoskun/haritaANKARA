@@ -1,16 +1,29 @@
 import React, { useEffect, useRef } from 'react';
 
 const KAYMA_PX = 8; // the row scrolled this far under the finger: that was a swipe, not a tap
+const UC_PX = 4; // this close to an end of the row, that end does not fade
 
 // A tap on a year: the year on the map with several images opens (or closes) its selector;
 // any other year comes onto the map, its selector closed.
 export const seritTiklamasi = (secili, coklu) => (secili && coklu ? 'ac' : 'sec');
 
+// Which ends of the row fade (r5: "kenarlarda maske ile solma"): an end fades only while there
+// is more of the row behind it. '' | 'bas' (at the start) | 'son' (at the end) | 'tam' (all fits).
+export function kenarDurumu(scrollLeft, clientWidth, scrollWidth) {
+    const basta = scrollLeft <= UC_PX;
+    const sonda = scrollLeft + clientWidth >= scrollWidth - UC_PX;
+    if (basta && sonda) return 'tam';
+    if (basta) return 'bas';
+    if (sonda) return 'son';
+    return '';
+}
+
 /*
- * The years as a row of large buttons, for phones, where the ruler is too small for a finger.
- * The row scrolls sideways and keeps the year on the map in the middle. A year with several
- * images carries their number; tapping it once it is on the map opens its image selector, and
- * tapping it again closes it.
+ * The years as a row of large buttons, for phones (r5 ruler): every year in a 64 px box with a
+ * short tick under it, the year on the map larger (30/500) with a kiremit bar on the line. The
+ * row scrolls sideways, keeps the year on the map in the middle and fades at the ends. No
+ * counts are printed; a year with several images says so to a screen reader, and tapping it
+ * once it is on the map opens its image selector (and tapping it again closes it).
  *
  * Props:
  *   stops       the stops of the catalog (katalog.js)
@@ -26,6 +39,14 @@ export default function YilSeridi({ stops, index, alttakiler = [], secici = fals
     const ilk = useRef(true);
     const basis = useRef(null); // where the row stood when the finger came down
 
+    // The fading ends follow the scroll without a render.
+    const kenar = () => {
+        const node = liste.current;
+        if (!node) return;
+        const durum = kenarDurumu(node.scrollLeft, node.clientWidth, node.scrollWidth);
+        if (node.dataset.kenar !== durum) node.dataset.kenar = durum;
+    };
+
     useEffect(() => {
         const node = liste.current;
         const secili = node && node.querySelector('[aria-current="true"]');
@@ -35,6 +56,7 @@ export default function YilSeridi({ stops, index, alttakiler = [], secici = fals
         ilk.current = false;
         if (typeof node.scrollTo === 'function') node.scrollTo({ left: Math.max(0, left), behavior: yumusak ? 'smooth' : 'auto' });
         else node.scrollLeft = Math.max(0, left);
+        kenar();
     }, [index]);
 
     const bastir = event => {
@@ -47,13 +69,12 @@ export default function YilSeridi({ stops, index, alttakiler = [], secici = fals
     const altta = new Set(alttakiler);
     return (
         <nav className="serit" aria-label="Yıllar" onPointerDown={bastir} onFocus={onEngage}>
-            <ol className="serit__liste" ref={liste}>
+            <ol className="serit__liste" ref={liste} onScroll={kenar}>
                 {stops.map((stop, i) => {
                     const secili = i === index;
                     const coklu = stop.count > 1;
                     const sinif = [
                         'serit__yil',
-                        coklu ? 'serit__yil--coklu' : '',
                         secili ? 'secili' : '',
                         altta.has(i) ? 'altta' : ''
                     ].filter(Boolean).join(' ');
@@ -79,7 +100,6 @@ export default function YilSeridi({ stops, index, alttakiler = [], secici = fals
                                 }}
                             >
                                 <span className="serit__etiket">{stop.label}</span>
-                                {coklu ? <span className="serit__sayi" aria-hidden="true">{stop.count}</span> : null}
                             </button>
                         </li>
                     );

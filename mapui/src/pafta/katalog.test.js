@@ -10,6 +10,7 @@ import {
     hintText,
     layerById,
     ownName,
+    seciciEylemi,
     sheetName,
     sheetSub,
     spokenYear,
@@ -68,9 +69,10 @@ describe('stops', () => {
 
 describe('words', () => {
     it('names a sheet by its own name, otherwise by its type', () => {
-        expect(ownName(sheet('ibrahimsaricicek-1967'))).toBe('');
-        expect(sheetName(sheet('ibrahimsaricicek-1967'))).toBe('Harita');
-        expect(sheetSub(sheet('ibrahimsaricicek-1967'))).toBe('');
+        expect(ownName(sheet('ibrahimsaricicek-1960'))).toBe('');
+        expect(sheetName(sheet('ibrahimsaricicek-1960'))).toBe('Harita');
+        expect(sheetSub(sheet('ibrahimsaricicek-1960'))).toBe('');
+        expect(sheetName(sheet('ibrahimsaricicek-1967'))).toBe('Ankara haritası');
         expect(sheetName(sheet('ibrahimsaricicek-1940'))).toBe('İnönü Ansiklopedisi planı');
         expect(sheetSub(sheet('ibrahimsaricicek-1940'))).toBe('Harita');
         expect(sheetName(sheet('ankara-1924-orijinal'))).toBe('Osmanlıca aslı');
@@ -140,5 +142,26 @@ describe('drawOrder', () => {
         const input = [bare, small, big];
         expect(drawOrder(input).map(l => l.id)).toEqual(['big', 'small', 'bare']);
         expect(input.map(l => l.id)).toEqual(['bare', 'small', 'big']);
+    });
+});
+
+describe('seciciEylemi', () => {
+    it('names what a year with several images offers', () => {
+        expect(seciciEylemi('1939')).toBe('Bölge seç');
+        expect(seciciEylemi(1924)).toBe('Harita seç');
+        expect(seciciEylemi(stop('1928'))).toBe('Plan seç');
+        expect(seciciEylemi('1960')).toBe('Harita seç');
+    });
+
+    it('offers nothing for a single image, today or an unknown year', () => {
+        expect(seciciEylemi('1967')).toBeNull();
+        expect(seciciEylemi(STOPS[TODAY])).toBeNull();
+        expect(seciciEylemi('1066')).toBeNull();
+        expect(seciciEylemi(null)).toBeNull();
+    });
+
+    it('names a mixed year by its first sheet', () => {
+        const first = stop('1934').layers[0];
+        expect(seciciEylemi('1934')).toBe(first.category === 'aerialPhoto' ? 'Bölge seç' : 'Harita seç');
     });
 });

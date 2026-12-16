@@ -236,13 +236,18 @@ symbol .kalin {
 .plaka__ad {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 11px;
     min-height: var(--dokunma);
-    padding: 0 14px 0 12px;
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.16em;
+    padding: 0 12px 0 11px;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.26em;
     white-space: nowrap;
+}
+
+.plaka__ad .ikon {
+    width: 22px;
+    height: 22px;
 }
 
 .plaka__ara {
@@ -704,11 +709,8 @@ symbol .kalin {
 /* The logo keeps its place. A card that opens where the logo is lies over it: the logo
    leaves the layout (its cell would ride up with the row above the card), is pinned to the
    bottom left corner of the map exactly where it stood, and lies one level below the card.
-   On phones every card is as wide as the map, so every card does this; from 640 px on only
-   the chooser opens on the logo's side (see there). `grid-area: auto` matters: without it
-   the pin would be measured from the logo's old cell, not from the corner. */
+   `grid-area: auto` matters: without it the pin would be measured from the logo's old cell. */
 @media (max-width: 639.98px) {
-    .pafta[data-yuzey='secici'] .mapbox-logo,
     .pafta[data-yuzey='opak'] .mapbox-logo,
     .pafta[data-yuzey='bilgi'] .mapbox-logo {
         position: absolute;
@@ -719,10 +721,17 @@ symbol .kalin {
     }
 
     /* A card covers the map; the scale gives way rather than ride on top of it with the ©. */
-    .pafta[data-yuzey='secici'] .olcek,
     .pafta[data-yuzey='opak'] .olcek,
     .pafta[data-yuzey='bilgi'] .olcek {
         display: none;
+    }
+}
+
+/* [r5] On a phone the open selector grows the band over the map: the logo, the scale, the ©
+   and the notice ride up above it (Pafta sets --secici-ust to what it covers). */
+@media (max-width: 767px) {
+    .alt {
+        bottom: var(--secici-ust, 0px);
     }
 }
 
@@ -1328,16 +1337,6 @@ symbol .kalin {
     background: var(--kagit-2);
 }
 
-/* The layers button keeps its word on a phone too: it is the way into everything. */
-.arac--katman {
-    position: relative;
-    padding: 0 var(--b3) 0 var(--b2);
-}
-
-.arac .arac__ad--hep {
-    display: inline;
-}
-
 /* On a phone the list is a sheet that rises from the bottom and leaves the top of the map in
    sight; its top drags down to put it away, up to give it the whole height. */
 @media (max-width: 767px) {
@@ -1417,175 +1416,34 @@ symbol .kalin {
     }
 }
 
-/* ---- the years on a phone: a timeline that scrolls, in place of the ruler --------------- */
-
-.serit {
-    display: none;
-    grid-area: cetvel;
-    min-width: 0;
-    margin: 0 calc(-1 * var(--kenar));
-}
-
-/* The base line runs the whole length of the row (it scrolls with it); every year stands on it
-   with a tick, the year on the map with a dark tag and the kiremit needle of the ruler. */
-.serit__liste {
-    display: flex;
-    margin: 0;
-    padding: 2px var(--kenar) 0;
-    list-style: none;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    scroll-padding: 0 var(--kenar);
-    scrollbar-width: none;
-    background: linear-gradient(var(--murekkep), var(--murekkep)) left bottom 7px / 100% 1px no-repeat local;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--kenar), #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(90deg, transparent 0, #000 var(--kenar), #000 calc(100% - 28px), transparent);
-}
-
-.serit__liste::-webkit-scrollbar {
-    display: none;
-}
-
-.serit__liste > li {
-    flex: none;
-    scroll-snap-align: center;
-}
-
-.serit__yil {
-    position: relative;
-    isolation: isolate;
-    min-width: 58px;
-    height: 56px;
-    padding: 0 12px 20px;
-    font-size: var(--y-baslik);
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
-    color: var(--murekkep-2);
-    background: transparent;
-    border: 0;
-    -webkit-tap-highlight-color: transparent;
-    transition: color var(--hiz-2) var(--egri);
-}
-
-/* The tag behind the year (only drawn for the year on the map, or under a finger). */
-.serit__yil::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    left: 4px;
-    right: 4px;
-    top: 3px;
-    height: 32px;
-    background: var(--murekkep);
-    border-radius: 8px;
-    opacity: 0;
-    transform: scale(0.85);
-    transition: opacity var(--hiz-2) var(--egri), transform var(--hiz-2) var(--egri);
-}
-
-/* The tick on the base line. */
-.serit__yil::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    bottom: 8px;
-    width: 1.5px;
-    height: 7px;
-    margin-left: -0.75px;
-    background: var(--murekkep-3);
-    transition: height var(--hiz-2) var(--egri), background var(--hiz-2) var(--egri);
-}
-
-.serit__yil:active::before {
-    opacity: 0.1;
-    transform: none;
-}
-
-.serit__yil.secili {
-    font-weight: 600;
-    color: var(--kagit);
-}
-
-.serit__yil.secili::before {
-    opacity: 1;
-    transform: none;
-}
-
-/* The needle: from the tag down through the line, as on the ruler. */
-.serit__yil.secili::after {
-    bottom: 2px;
-    width: 3px;
-    height: 19px;
-    margin-left: -1.5px;
-    background: var(--kiremit);
-    border-radius: 2px;
-}
-
-/* A year laid under the one on top: a kiremit dot on the line. */
-.serit__yil.altta {
-    color: var(--kiremit-koyu);
-    font-weight: 600;
-}
-
-.serit__yil.altta::after {
-    bottom: 5px;
-    width: 7px;
-    height: 7px;
-    margin-left: -3.5px;
-    background: var(--kiremit);
-    border-radius: 50%;
-}
-
-.serit__yil:focus-visible {
-    outline: none;
-}
-
-.serit__yil:focus-visible::before {
-    opacity: 1;
-    transform: none;
-    background: var(--beyaz);
-    box-shadow: var(--odak);
-}
-
-.serit__yil.secili:focus-visible::before {
-    background: var(--murekkep);
-}
-
-@media (max-width: 767px) {
-    .serit {
-        display: block;
-    }
-
-    .bant .cetvel {
-        display: none;
-    }
-}
-
-/* ---- the band: caption, ruler, tools --------------------------------------------------- */
+/* ---- the band (r5): caption and tools over the ruler on a phone, one line on a computer ----
+   Phone, closed: 132 px = 1 px ink line + 3 px to a thin inner line + 66 px row + 62 px ruler.
+   The selector lives in the band and grows it upwards over the map (the map keeps its size);
+   the ruler always stays at the bottom, in place. */
 
 .bant {
     position: relative;
     z-index: 30;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 66px 62px;
     grid-template-areas: 'kunye araclar' 'cetvel cetvel';
-    column-gap: var(--b2);
+    column-gap: 10px;
     align-items: center;
-    padding: 9px max(var(--kenar), env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(var(--kenar), env(safe-area-inset-left));
+    padding: 3px max(12px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px, env(safe-area-inset-left));
     background: var(--kagit);
-    border-top: 2px solid var(--murekkep);
+    border-top: 1px solid var(--murekkep);
 }
 
-/* The second, thin line of the sheet border. */
+/* The second, thin line of the sheet border, 3 px in. */
 .bant::before {
     content: '';
     position: absolute;
     left: 0;
     right: 0;
-    top: 2px;
-    border-top: 1px solid rgba(26, 33, 48, 0.3);
+    top: 3px;
+    height: 1px;
+    background: var(--kagit-3);
     pointer-events: none;
 }
 
@@ -1593,7 +1451,7 @@ symbol .kalin {
     position: absolute;
     left: 0;
     right: 0;
-    top: -2px;
+    top: -1px;
     height: 2px;
     overflow: hidden;
     opacity: 0;
@@ -1625,70 +1483,149 @@ symbol .kalin {
     to { transform: translateX(460%); }
 }
 
+/* Row 1 sits 5 px low in its 66 px, as on the drafts. */
+.kunye,
+.araclar {
+    margin-top: 2px;
+}
+
+/* ---- the caption: a stack of prints, the name, "Bölge seç ⌄" ---------------------------- */
+
 .kunye {
     grid-area: kunye;
     min-width: 0;
 }
 
 .kunye__sec {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: 'yil sayi' 'ad ad';
+    display: flex;
     align-items: center;
-    column-gap: var(--b2);
+    gap: 13px;
     width: 100%;
-    min-height: var(--dokunma);
+    min-width: 0;
+    min-height: 52px;
     border-radius: var(--yaricap);
+    text-align: left;
 }
 
-.kunye__yil {
-    grid-area: yil;
-    font-size: 27px;
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: -0.015em;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+.kunye__sec--dugme {
+    margin: 0 -6px;
+    padding: 0 6px;
+    width: calc(100% + 12px);
+    transition: background var(--hiz-1) var(--egri);
+}
+
+@media (hover: hover) {
+    .kunye__sec--dugme:hover {
+        background: var(--kagit-2);
+    }
+}
+
+.kunye__sec--dugme:active {
+    background: var(--kagit-2);
+}
+
+/* Two offset frames behind the picture of the sheet on top: there is more than one. */
+.kunye__baski {
+    position: relative;
+    flex: none;
+    width: 42px;
+    height: 38px;
+    margin-top: 4px;
+}
+
+.kunye__baski::before,
+.kunye__baski::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--beyaz);
+    border: 1px solid rgba(26, 33, 48, 0.55);
+}
+
+.kunye__baski::before {
+    transform: translate(6px, -6px);
+}
+
+.kunye__baski::after {
+    transform: translate(3px, -3px);
+}
+
+.kunye__baski .onizleme {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border: 1px solid var(--murekkep);
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--kagit-2);
+}
+
+.kunye__baski .onizleme img {
+    filter: grayscale(1);
+    transform: scale(1.35);
+}
+
+.kunye__baski .onizleme__simge {
+    width: 16px;
+    height: 16px;
+}
+
+.kunye__metin {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
 }
 
 .kunye__ad {
-    grid-area: ad;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 14px;
+    font-size: 15.5px;
     font-weight: 500;
-    line-height: 1.25;
+    line-height: 19px;
 }
 
-.kunye__alt {
-    display: none;
-    grid-area: alt;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: var(--y-alt);
-    line-height: 1.25;
+.kunye__eylem {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 2px;
+    font-size: 13.5px;
+    font-weight: 400;
+    line-height: 18px;
     color: var(--murekkep-2);
+    white-space: nowrap;
 }
 
-/* As high as the tools with their border, also while the hint stands in their place: the
-   band, and with it the bottom edge of the map, must not move between "Bugün" and a sheet. */
+/* Points down while closed, up while the selector is open. */
+.kunye__ok {
+    width: 15px;
+    height: 15px;
+    stroke-width: 1.6;
+    transition: transform var(--hiz-2) var(--egri);
+}
+
+.kunye__sec--dugme.acik .kunye__ok {
+    transform: rotate(180deg);
+}
+
+/* ---- the tools: "Karşılaştır" and "Katmanlar", icon over word ---------------------------- */
+
 .araclar {
     grid-area: araclar;
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    gap: 10px;
     min-width: 0;
-    min-height: calc(var(--dokunma) + 2px);
 }
 
 .ipucu {
     display: flex;
     align-items: flex-start;
     gap: 6px;
+    min-width: 0;
     max-width: 190px;
     font-size: var(--y-alt);
     line-height: 1.25;
@@ -1697,90 +1634,228 @@ symbol .kalin {
 }
 
 .ipucu strong {
-    font-weight: 600;
+    font-weight: 500;
     color: var(--murekkep);
 }
 
 .ipucu__ok {
-    color: var(--kiremit);
-    font-weight: 600;
+    color: var(--murekkep-2);
+    font-weight: 500;
 }
 
+/* [r5] No counts on the page: "37 görüntü, en eskisi 1924." is only spoken. */
 .ipucu__ek {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Today the caption keeps its natural width and the hint takes what is left of the row. */
+.pafta[data-durum='bugun'] .bant {
+    grid-template-columns: auto minmax(0, 1fr);
+}
+
+.arac-grup {
+    flex: none;
 }
 
 .arac-dizi {
     display: flex;
+    background: var(--kagit);
     border: 1px solid var(--murekkep);
     border-radius: var(--yaricap);
 }
 
 .arac {
+    position: relative;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--b2);
-    min-width: var(--dokunma);
-    height: var(--dokunma);
-    font-size: 14px;
+    gap: 2px;
+    width: 70px;
+    height: 54px;
+    padding: 0;
+    font-size: 12.5px;
     font-weight: 500;
+    line-height: 1.2;
     white-space: nowrap;
+    color: var(--murekkep);
+}
+
+.arac .ikon {
+    width: 22px;
+    height: 22px;
 }
 
 .arac + .arac {
     border-left: 1px solid var(--murekkep);
 }
 
-.arac:hover {
-    background: var(--kagit-2);
-}
-
-.arac[aria-pressed='true'],
-.arac[aria-expanded='true'] {
-    background: var(--murekkep);
-    color: var(--kagit);
+@media (hover: hover) {
+    .arac:hover {
+        background: var(--kagit-2);
+    }
 }
 
 .arac__ad {
+    display: block;
+}
+
+/* Pressed: paper-2 and a short kiremit line under the word. */
+.arac[aria-pressed='true'],
+.arac[aria-expanded='true'] {
+    background: var(--kagit-2);
+}
+
+.arac[aria-pressed='true']::after,
+.arac[aria-expanded='true']::after {
+    content: '';
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 4px;
+    height: 2px;
+    background: var(--kiremit);
+}
+
+/* ---- the years on a phone: a row that scrolls (r5 ruler) ---------------------------------- */
+
+.serit {
+    position: relative;
+    display: none;
+    grid-area: cetvel;
+    align-self: stretch;
+    min-width: 0;
+    margin: 0 calc(-1 * max(12px, env(safe-area-inset-right))) 0 calc(-1 * max(14px, env(safe-area-inset-left)));
+}
+
+/* The base line runs the whole length of the row and scrolls with it; the ends fade while
+   there is more of the row behind them (YilSeridi sets data-kenar). */
+.serit__liste {
+    --serit-maske: linear-gradient(90deg, transparent 0, #000 15%, #000 85%, transparent 100%);
+    display: flex;
+    align-items: flex-end;
+    height: 62px;
+    margin: 0;
+    padding: 0 10px;
+    list-style: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    background: linear-gradient(rgba(92, 100, 116, 0.5), rgba(92, 100, 116, 0.5)) left bottom 12px / 100% 1px no-repeat local;
+    -webkit-mask-image: var(--serit-maske);
+    mask-image: var(--serit-maske);
+}
+
+.serit__liste[data-kenar='bas'] {
+    --serit-maske: linear-gradient(90deg, #000 0, #000 80%, transparent 100%);
+}
+
+.serit__liste[data-kenar='son'] {
+    --serit-maske: linear-gradient(90deg, transparent 0, #000 20%, #000 100%);
+}
+
+.serit__liste[data-kenar='tam'] {
+    --serit-maske: none;
+}
+
+.serit__liste::-webkit-scrollbar {
     display: none;
 }
 
-/* How many sheets lie on the map: a small count after the word "Katmanlar". */
+.serit__liste > li {
+    flex: none;
+    scroll-snap-align: center;
+}
 
-.arac__rozet {
-    position: absolute;
-    top: 5px;
-    left: 26px;
-    min-width: 14px;
-    height: 14px;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 14px;
-    text-align: center;
-    background: var(--murekkep);
-    color: var(--kagit);
+/* Every year in a 64 px box over a 5 px tick; 64 x 56 to touch. */
+.serit__yil {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    min-width: 64px;
+    height: 56px;
+    padding: 0 4px 20px;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1;
+    font-feature-settings: 'lnum';
+    white-space: nowrap;
+    color: var(--murekkep-3);
+    background: transparent;
+    border: 0;
     border-radius: var(--yaricap);
+    -webkit-tap-highlight-color: transparent;
 }
 
-.arac--katman .arac__rozet {
-    position: static;
-    padding: 0 4px;
+.serit__yil::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    width: 1px;
+    height: 5px;
+    background: var(--murekkep-3);
+    opacity: 0.7;
 }
 
-.arac[aria-expanded='true'] .arac__rozet {
-    background: var(--kagit);
+.serit__yil:active {
+    background: var(--kagit-2);
+}
+
+/* The year on the map: large, in ink, with the kiremit bar on the line. */
+.serit__yil.secili {
+    min-width: 96px;
+    padding-bottom: 19px;
+    font-size: 30px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
     color: var(--murekkep);
 }
 
-/* the ruler */
+.serit__yil.secili::after {
+    bottom: 11px;
+    width: 30px;
+    height: 3px;
+    margin-left: -15px;
+    background: var(--kiremit);
+    opacity: 1;
+}
+
+/* A year laid under the one on top: in ink, its tick too. */
+.serit__yil.altta {
+    font-weight: 500;
+    color: var(--murekkep);
+}
+
+.serit__yil.altta::after {
+    width: 2px;
+    margin-left: -1px;
+    background: var(--murekkep);
+    opacity: 1;
+}
+
+.serit__yil:focus-visible {
+    position: relative;
+    box-shadow: inset 0 0 0 2px var(--murekkep);
+}
+
+/* ---- the ruler on wider screens: proportional, in the same hand as the phone row ---------- */
 
 .cetvel {
     grid-area: cetvel;
     position: relative;
-    height: 64px;
+    align-self: stretch;
+    height: 62px;
     min-width: 0;
-    --taban: 34px;
+    --taban: 50.5px;
 }
 
 .cetvel__iz {
@@ -1810,66 +1885,56 @@ symbol .kalin {
     pointer-events: none;
 }
 
-.cetvel__taban,
-.cetvel__centik {
-    stroke: var(--murekkep);
+.cetvel__taban {
+    stroke: var(--murekkep-3);
+    stroke-opacity: 0.5;
     stroke-width: 1;
     shape-rendering: crispEdges;
 }
 
 .cetvel__kopuk {
-    stroke: var(--murekkep);
+    stroke: var(--murekkep-3);
+    stroke-opacity: 0.5;
     stroke-width: 1;
     stroke-dasharray: 2 3;
     shape-rendering: crispEdges;
 }
 
-/* One mark per year with sheets. */
+.cetvel__centik {
+    stroke: var(--murekkep-3);
+    stroke-opacity: 0.7;
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+}
+
+/* No sheet marks (r5); only a year laid under the active one gets a short ink line. */
 .cetvel__yaprak {
-    fill: var(--murekkep-3);
+    display: none;
+    fill: var(--murekkep);
     stroke: none;
     shape-rendering: crispEdges;
 }
 
-.etkin .cetvel__yaprak {
-    fill: var(--kagit);
-    stroke: var(--kiremit);
-    stroke-width: 1;
-}
-
-.etkin .cetvel__yaprak.secili {
-    fill: var(--kiremit);
-}
-
-/* A year that lies under the active one. */
 .cetvel__yaprak.altta {
-    fill: var(--kagit);
-    stroke: var(--murekkep);
-    stroke-width: 1;
+    display: inline;
 }
 
 .cetvel__durak.altta .cetvel__etiket {
-    font-weight: 600;
+    font-weight: 500;
     fill: var(--murekkep);
 }
 
-.cetvel__bugun {
-    fill: var(--kagit);
+.cetvel__durak.altta .cetvel__centik {
     stroke: var(--murekkep);
-    stroke-width: 1.5;
-}
-
-.etkin .cetvel__bugun {
-    fill: var(--kiremit);
-    stroke: var(--kiremit);
+    stroke-opacity: 1;
 }
 
 .cetvel__etiket {
     font-family: var(--yazi);
-    font-size: 12px;
-    font-weight: 500;
+    font-size: 15px;
+    font-weight: 400;
     fill: var(--murekkep-3);
-    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'lnum';
     transition: opacity var(--hiz-1) linear;
 }
 
@@ -1877,63 +1942,34 @@ symbol .kalin {
     opacity: 0;
 }
 
-/* The needle: under the drawing, so the marks of the active year sit on it like rungs. */
+/* The needle: a 30 x 3 kiremit bar on the baseline under the active year. */
 .cetvel__igne {
     position: absolute;
-    top: 0;
-    left: -1px;
-    width: 2px;
-    height: calc(var(--taban) + 6px);
+    top: calc(var(--taban) - 2.5px);
+    left: -15px;
+    width: 30px;
+    height: 3px;
     background: var(--kiremit);
     pointer-events: none;
     will-change: transform;
 }
 
-/* The handle: the year under the needle, as a tag one can take hold of. */
+/* The handle: the active year itself, 30/500 in ink, standing on the bar. */
 .cetvel__tutamak {
     position: absolute;
-    top: calc(var(--taban) + 5px);
+    bottom: 19px;
     left: 0;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    height: 24px;
-    padding: 0 6px;
-    background: var(--murekkep);
-    color: var(--kagit);
+    padding: 0 4px;
+    color: var(--murekkep);
     border-radius: var(--yaricap);
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 30px;
+    font-weight: 500;
     line-height: 1;
-    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    font-feature-settings: 'lnum';
     white-space: nowrap;
     pointer-events: none;
     will-change: transform;
-}
-
-.cetvel__tutamak::before,
-.cetvel__tutamak::after {
-    content: '';
-    width: 0;
-    height: 0;
-    border: 4px solid transparent;
-    opacity: 0.7;
-}
-
-/* The arrows step one stop back or on; at either end the one that leads nowhere fades. */
-.cetvel__tutamak.ilk::before,
-.cetvel__tutamak.son::after {
-    opacity: 0.25;
-}
-
-.cetvel__tutamak::before {
-    border-left-width: 0;
-    border-right: 5px solid currentColor;
-}
-
-.cetvel__tutamak::after {
-    border-right-width: 0;
-    border-left: 5px solid currentColor;
 }
 
 .cetvel__igne.yerlesiyor,
@@ -1941,13 +1977,18 @@ symbol .kalin {
     transition: transform var(--hiz-2) var(--egri);
 }
 
-.cetvel.suruklenirken .cetvel__tutamak {
-    background: var(--kiremit-koyu);
-    box-shadow: 0 3px 10px rgba(26, 33, 48, 0.35);
-}
-
 .cetvel.odakta .cetvel__tutamak {
     box-shadow: var(--odak);
+}
+
+@media (max-width: 767px) {
+    .serit {
+        display: block;
+    }
+
+    .bant .cetvel {
+        display: none;
+    }
 }
 
 /* ---- markers on the map --------------------------------------------------------------------- */
@@ -2194,10 +2235,6 @@ symbol .kalin {
     .ipucu {
         max-width: 230px;
     }
-
-    .kunye__yil {
-        font-size: var(--y-yil);
-    }
 }
 
 @media (min-width: 640px) {
@@ -2230,19 +2267,7 @@ symbol .kalin {
         min-width: 0;
     }
 
-    /* The cards on the right do not reach the logo: it stays in the layout. The chooser
-       opens on top of it: the logo is pinned where it stood, one level below the card, and
-       the notice then stands on the band's edge beside the card. */
-    .pafta[data-yuzey='secici'] .mapbox-logo {
-        position: absolute;
-        z-index: -1;
-        left: var(--kenar);
-        bottom: var(--b3);
-    }
-
-    .pafta[data-yuzey='secici'] .alt__sol {
-        row-gap: 0;
-    }
+    /* The cards on the right do not reach the logo: it stays in the layout. */
 
     .alt__sag {
         flex: 1 1 0;
@@ -2264,10 +2289,6 @@ symbol .kalin {
 
     .ipucu {
         max-width: none;
-    }
-
-    .ipucu__ek {
-        display: block;
     }
 }
 
@@ -2304,44 +2325,45 @@ symbol .kalin {
         visibility: visible;
     }
 
+    /* The tools put the word beside the icon (m1). */
     .arac {
-        padding: 0 var(--b3);
-    }
-
-    .arac__ad {
-        display: inline;
-    }
-
-    .kunye__sec {
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        grid-template-areas: 'yil ad sayi' 'yil alt sayi';
-        column-gap: var(--b3);
+        flex-direction: row;
+        gap: 9px;
         width: auto;
-        max-width: 100%;
+        height: 46px;
+        padding: 0 16px 0 12px;
+        font-size: 15px;
     }
 
-    .kunye__yil {
-        font-size: 34px;
-        min-width: 2.6em;
-    }
-
-    .kunye__ad {
-        align-self: end;
-        font-size: var(--y-govde);
-    }
-
-    .kunye__alt {
-        display: block;
-        align-self: start;
-    }
-
-    .cetvel {
-        height: 68px;
+    .arac[aria-pressed='true']::after,
+    .arac[aria-expanded='true']::after {
+        left: 12px;
+        right: 16px;
     }
 
     .bant {
-        padding-top: 10px;
-        column-gap: var(--b4);
+        column-gap: var(--b5);
+        padding-left: max(22px, env(safe-area-inset-left));
+        padding-right: max(16px, env(safe-area-inset-right));
+    }
+
+    .kunye__sec {
+        max-width: 300px;
+    }
+
+    .kunye__baski {
+        width: 46px;
+        height: 40px;
+    }
+
+    /* The selector card stands over the caption: the logo steps to its right. */
+    .pafta[data-yuzey='secici'] .mapbox-logo {
+        position: absolute;
+        grid-area: auto;
+        left: calc(var(--secici-sag, 0px) + 8px);
+        bottom: 15px;
+        height: 20px;
+        background-size: 82px 20px;
     }
 }
 
@@ -2428,27 +2450,33 @@ symbol .kalin {
     }
 }
 
-/* One line: caption | ruler | tools — the bottom margin of a map sheet. */
+/* One line (m1, 84 px): caption 300 | ruler | tools — the bottom margin of a map sheet. */
 @media (min-width: 1200px), (max-height: 480px) and (min-width: 640px) {
-    .bant {
-        grid-template-columns: var(--kunye-w, clamp(300px, 26vw, 400px)) minmax(0, 1fr) var(--arac-w, 304px);
+    .bant,
+    .pafta[data-durum='bugun'] .bant {
+        grid-template-columns: var(--kunye-w, 300px) minmax(0, 1fr) auto;
+        grid-template-rows: 79px;
         grid-template-areas: 'kunye cetvel araclar';
         column-gap: var(--b5);
-        padding-top: 8px;
-        padding-bottom: calc(8px + env(safe-area-inset-bottom));
+        padding-top: 4px;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .kunye,
+    .araclar {
+        margin-top: 0;
+    }
+
+    .bant .cetvel {
+        align-self: end;
     }
 
     .ipucu {
-        max-width: none;
+        max-width: 300px;
     }
 }
 
 @media (min-width: 1200px) {
-    .bant {
-        padding-left: var(--b5);
-        padding-right: var(--b5);
-    }
-
     .ust {
         top: var(--b4);
     }
@@ -2456,46 +2484,44 @@ symbol .kalin {
 
 /* A phone held sideways: every pixel of height counts. */
 @media (max-height: 480px) and (min-width: 640px) {
-    .bant {
+    .bant,
+    .pafta[data-durum='bugun'] .bant {
         --kunye-w: 216px;
-        --arac-w: 134px;
+        grid-template-rows: 62px;
         column-gap: var(--b4);
-        padding-top: 6px;
-        padding-bottom: calc(3px + env(safe-area-inset-bottom));
+        padding-top: 0;
+        padding-left: max(16px, env(safe-area-inset-left));
+        padding-right: max(12px, env(safe-area-inset-right));
     }
 
-    .cetvel {
-        height: 60px;
+    .kunye__baski {
+        width: 42px;
+        height: 38px;
     }
 
-    .kunye__sec {
-        grid-template-columns: auto minmax(0, 1fr);
-        grid-template-areas: 'yil sayi' 'ad ad';
-        column-gap: var(--b2);
-        width: 100%;
+    .serit {
+        margin: 0;
     }
 
-    .kunye__yil {
-        font-size: 26px;
-        min-width: 0;
-    }
-
-    .kunye__ad {
-        font-size: 14px;
-        align-self: center;
-    }
-
-    .kunye__alt {
-        display: none;
-    }
-
+    /* Icon over word, as on a phone in portrait: the ruler keeps the width. */
     .arac {
+        flex-direction: column;
+        gap: 2px;
+        width: 70px;
+        height: 54px;
         padding: 0;
+        font-size: 12.5px;
     }
 
-    .arac__ad,
-    .ipucu__ek {
-        display: none;
+    .arac .ikon {
+        width: 20px;
+        height: 20px;
+    }
+
+    .arac[aria-pressed='true']::after,
+    .arac[aria-expanded='true']::after {
+        left: 14px;
+        right: 14px;
     }
 
     .ipucu {
@@ -2547,117 +2573,6 @@ symbol .kalin {
 }
 
 /* ==== [R3] several images in one year, the picker, two old sheets side by side ============ */
-
-/* ---- the ruler: "1924 · 2" and an arrow on a year with several images (A.2) ------------- */
-
-.cetvel__sayi:empty {
-    display: none;
-}
-
-.cetvel__secici-ok {
-    display: none;
-    width: 12px;
-    height: 12px;
-    stroke-width: 2.2;
-    transform: rotate(180deg);
-}
-
-.cetvel__tutamak--secilebilir {
-    gap: 4px;
-    padding: 0 8px;
-}
-
-/* The whole tag is one target here: no step arrows on either side. */
-.cetvel__tutamak--secilebilir::before,
-.cetvel__tutamak--secilebilir::after {
-    display: none;
-}
-
-.cetvel__tutamak--secilebilir .cetvel__secici-ok {
-    display: block;
-}
-
-/* The second, thin line over the mark of a year with several images. */
-.etkin .cetvel__yaprak--ek,
-.etkin .cetvel__yaprak--ek.secili {
-    fill: var(--kiremit);
-    stroke: none;
-}
-
-.cetvel__yaprak--ek.altta {
-    fill: var(--murekkep);
-    stroke: none;
-}
-
-/* ---- the phone strip: "1928 · 5" on one line (A.3) --------------------------------------- */
-
-.serit__yil {
-    white-space: nowrap;
-}
-
-.serit__yil--coklu {
-    min-width: 80px;
-    padding-left: 10px;
-    padding-right: 10px;
-}
-
-.serit__sayi {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--murekkep-2);
-}
-
-.serit__sayi::before {
-    content: '\00a0·\00a0';
-}
-
-.serit__yil.secili .serit__sayi {
-    color: var(--kagit);
-}
-
-.serit__yil.altta .serit__sayi {
-    color: var(--kiremit-koyu);
-}
-
-/* ---- the caption: a button on a year with several images, and the side (B.1, C.3) -------- */
-
-.kunye__sec--dugme {
-    margin: 0 -6px;
-    padding: 0 6px;
-    width: calc(100% + 12px);
-    transition: background var(--hiz-1) var(--egri);
-}
-
-.kunye__sec--dugme:hover {
-    background: var(--kagit-2);
-}
-
-.kunye__sec--dugme:active {
-    background: var(--kagit-3);
-}
-
-.kunye__ok {
-    grid-area: sayi;
-    justify-self: end;
-    align-self: center;
-    width: 16px;
-    height: 16px;
-    stroke-width: 2;
-    transform: rotate(180deg);
-    transition: transform var(--hiz-2) var(--egri);
-}
-
-.kunye__sec--dugme.acik .kunye__ok {
-    transform: none;
-}
-
-.kunye__taraf {
-    margin-left: var(--b2);
-    font-size: var(--y-kucuk);
-    font-weight: 600;
-    letter-spacing: 0;
-    color: var(--kiremit-koyu);
-}
 
 /* ---- the picker of one year (B) ----------------------------------------------------------- */
 
@@ -2996,6 +2911,87 @@ symbol .kalin {
     min-height: 48px;
 }
 
+/* ---- [r5] where the selector stands: in the band, growing it over the map ------------------
+   Its contents are Secici's (secici.css); here only its place. On a phone it is a panel that
+   takes the place of the caption and the tools above the ruler, which stays where it is; on a
+   computer a card 14 px over the band, pointing at the caption. */
+
+.bant > .secici--telefon {
+    z-index: 2;
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: calc(62px + env(safe-area-inset-bottom));
+    width: auto;
+    max-width: none;
+    max-height: min(245px, calc(100dvh - 210px));
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: inset 0 3px 0 var(--kagit), inset 0 4px 0 var(--kagit-3), 0 -10px 24px rgba(8, 12, 20, 0.16);
+}
+
+.bant > .secici--telefon:not([hidden]) {
+    animation: secici-bant var(--hiz-2) var(--egri);
+}
+
+@keyframes secici-bant {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+@media (max-width: 767px) and (min-height: 481px) {
+    .pafta[data-yuzey='secici'] .bant > .kunye,
+    .pafta[data-yuzey='secici'] .bant > .araclar {
+        visibility: hidden;
+    }
+
+    /* A thin line between the panel and the ruler. */
+    .pafta[data-yuzey='secici'] .serit::before {
+        content: '';
+        position: absolute;
+        z-index: 1;
+        top: 0;
+        left: 16px;
+        right: 16px;
+        height: 1px;
+        background: var(--kagit-3);
+    }
+}
+
+.bant > .secici:not(.secici--telefon) {
+    left: 16px;
+    bottom: calc(100% + 15px);
+    width: 560px;
+    max-width: calc(100vw - 32px);
+    max-height: min(640px, calc(100dvh - 84px - 14px - 78px));
+    box-shadow: 0 1px 0 rgba(26, 33, 48, 0.25), 0 14px 36px rgba(8, 12, 20, 0.3);
+}
+
+.bant > .secici--yatay {
+    width: 340px;
+    max-height: calc(100dvh - 63px - 14px - 70px);
+}
+
+@media (min-width: 768px) {
+    /* The card's notch, over the print stack of the caption. */
+    .pafta[data-yuzey='secici'] .bant::after {
+        content: '';
+        position: absolute;
+        z-index: 16;
+        left: 50px;
+        top: -20px;
+        width: 12px;
+        height: 12px;
+        background: var(--kagit);
+        border-right: 1px solid var(--murekkep);
+        border-bottom: 1px solid var(--murekkep);
+        transform: rotate(45deg);
+        pointer-events: none;
+    }
+}
+
 /* ---- the divider's labels choose the side the ruler changes (C.2) ---------------------- */
 
 .ayrac__etiket {
@@ -3131,7 +3127,11 @@ symbol .kalin {
         border-bottom: 3px solid Highlight;
     }
 
-    .cetvel__yaprak--ek {
-        fill: CanvasText;
+    .cetvel__igne,
+    .serit__yil.secili::after,
+    .arac[aria-pressed='true']::after,
+    .arac[aria-expanded='true']::after {
+        background: Highlight;
+        forced-color-adjust: none;
     }
 }

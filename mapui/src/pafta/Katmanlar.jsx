@@ -193,7 +193,7 @@ export default function Katmanlar({ acik, gruplar, baslik = BOS_BASLIK, onDegist
                         </h2>
                         <p className="kpanel__giris">{baslik.alt}</p>
                     </div>
-                    <span className="tumu__sayi" id="tumu-sayi" aria-live="polite">{toplam ? `${toplam} açık` : ''}</span>
+                    <span className="tumu__sayi gizli-baslik" id="tumu-sayi" aria-live="polite">{toplam ? `${toplam} açık` : ''}</span>
                     <button type="button" className="dugme-ikon kpanel__kapat-x" aria-label="Katmanları kapat" onClick={onKapat}>
                         <Ikon ad="kapat" />
                     </button>
@@ -220,7 +220,7 @@ export default function Katmanlar({ acik, gruplar, baslik = BOS_BASLIK, onDegist
                                         <span className="kgrup__ad">{grup.ad}</span>
                                         <span className="kgrup__sayi">{grup.satirlar.length} görüntü</span>
                                     </span>
-                                    {sayi ? <span className="kgrup__secili">{sayi} açık</span> : null}
+                                    {sayi ? <span className="gizli-baslik">, {sayi} açık</span> : null}
                                     <Ikon ad="asagi" className="kgrup__ok" />
                                 </button>
                             </h3>

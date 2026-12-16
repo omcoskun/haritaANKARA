@@ -12,6 +12,7 @@ import './Onizleme.css';
  *
  *   layer      the catalog sheet
  *   className  the row's own class for the box (size, corners)
+ *   style      optional, for the box (r5: the selector's cards pass where to crop)
  */
 
 const SIMGE = { map: 'harita', plan: 'plan', aerialPhoto: 'hava' };
@@ -26,7 +27,7 @@ function kaydirilan(node) {
     return null;
 }
 
-export default function Onizleme({ layer, className = '' }) {
+export default function Onizleme({ layer, className = '', style = undefined }) {
     const id = layer ? layer.id : null;
     const [adres, setAdres] = useState(() => (id ? readyAddress(id) : null));
     const [yok, setYok] = useState(!layer);
@@ -67,7 +68,7 @@ export default function Onizleme({ layer, className = '' }) {
     const durum = adres ? 'hazir' : yok ? 'yok' : 'bekliyor';
     const sinif = ['onizleme', `onizleme--${durum}`, className].filter(Boolean).join(' ');
     return (
-        <span ref={kutu} className={sinif} aria-hidden="true">
+        <span ref={kutu} className={sinif} style={style} aria-hidden="true">
             {adres ? (
                 <img
                     src={adres}

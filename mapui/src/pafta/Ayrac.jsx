@@ -1,5 +1,5 @@
 import React from 'react';
-import Ikon from './Ikon';
+import './ayrac.css';
 
 export const TUM_EN = [0, 100];
 
@@ -20,25 +20,33 @@ export function tusKonumu(key, shift, konum) {
     return null;
 }
 
-// A tag steps aside when it would not fit between the knob and the edge of the map, or [R2]
-// when an open surface (ortu, a box in stage pixels) would cut into it. The tags sit at 34 %
-// of the stage height and are 26 px tall (44 px to press, the box drawn smaller).
-export function darKenarlar(konum, genislik, solEn, sagEn, ortu = null, yukseklik = 0) {
+// r5 (tasarim t4): the labels stand under the top bar, 70 px from the map's top, 10 px either
+// side of the line; 36 px seen, 44 px to press. The knob (40 x 48) is half way down the map.
+export const ETIKET_UST = 70;
+export const ETIKET_ARA = 10;
+const ETIKET_Y = 36;
+const BASMA_PAYI = 4; // (44 - 36) / 2
+export const MENU_EN = 214;
+const MENU_PAYI = 12;
+
+// A label steps aside when it would not fit between the line and the edge of the map, or when
+// an open surface (ortu, a box in stage pixels) would cut into it.
+export function darKenarlar(konum, genislik, solEn, sagEn, ortu = null) {
     const x = (konum / 100) * genislik;
-    const top = yukseklik * 0.34 - 13;
+    const top = ETIKET_UST - BASMA_PAYI;
+    const bottom = ETIKET_UST + ETIKET_Y + BASMA_PAYI;
     const cut = (from, to) => Boolean(ortu)
-        && ortu.left < to + 8 && ortu.right > from - 8 && ortu.top < top + 26 + 8 && ortu.bottom > top - 8;
+        && ortu.left < to + 8 && ortu.right > from - 8 && ortu.top < bottom + 8 && ortu.bottom > top - 8;
     return {
-        sol: x - 30 - solEn < 8 || cut(x - 30 - solEn, x - 30),
-        sag: genislik - x - 30 - sagEn < 8 || cut(x + 30, x + 30 + sagEn)
+        sol: x - ETIKET_ARA - solEn < 8 || cut(x - ETIKET_ARA - solEn, x - ETIKET_ARA),
+        sag: genislik - x - ETIKET_ARA - sagEn < 8 || cut(x + ETIKET_ARA, x + ETIKET_ARA + sagEn)
     };
 }
 
-// [R3] When a label does not fit beside the knob (C.8 step 4), both labels go together in one
-// row above it, kept 8 px inside the stage. The row's press area is 44 px tall and stands 8 px
-// above the knob's. Where the top controls (engeller: boxes in stage pixels) or an open surface
-// (ortu) are in the way, the row goes 8 px below the knob instead (alta); where both places are
-// taken it hides.
+// When a label does not fit beside the line, both go together in one row across it, kept 8 px
+// inside the stage, at the same height. Where the top controls (engeller: boxes in stage
+// pixels) or an open surface (ortu) are in the way, the row goes one row lower (alta); where
+// both places are taken it hides.
 export function ustSira(konum, genislik, solEn, sagEn, ortu = null, yukseklik = 0, engeller = []) {
     const genis = darKenarlar(konum, genislik, solEn, sagEn);
     if (!genis.sol && !genis.sag) return { ustte: false, alta: false, kaydir: 0, gizli: false };
@@ -50,11 +58,18 @@ export function ustSira(konum, genislik, solEn, sagEn, ortu = null, yukseklik = 
     const left = sol + kaydir;
     const kutular = [ortu, ...engeller].filter(Boolean);
     const bos = top => !kutular.some(kutu => kutu.left < left + en + 8 && kutu.right > left - 8
-        && kutu.top < top + 44 + 8 && kutu.bottom > top - 8);
-    const knob = yukseklik * 0.34;
-    if (bos(knob - 22 - 8 - 44)) return { ustte: true, alta: false, kaydir, gizli: false };
-    if (bos(knob + 22 + 8)) return { ustte: true, alta: true, kaydir, gizli: false };
+        && kutu.top < top + ETIKET_Y + BASMA_PAYI + 8 && kutu.bottom > top - BASMA_PAYI - 8);
+    if (bos(ETIKET_UST)) return { ustte: true, alta: false, kaydir, gizli: false };
+    if (bos(ETIKET_UST + ETIKET_Y + 16)) return { ustte: true, alta: true, kaydir, gizli: false };
     return { ustte: true, alta: false, kaydir, gizli: true };
+}
+
+// The right label's menu opens under it, at its left edge, but keeps 12 px inside the map.
+// sagSol: the right label's left edge from the line; the result: the menu's, from the line.
+export function menuKonumu(konum, genislik, sagSol = ETIKET_ARA) {
+    const x = (konum / 100) * genislik;
+    const left = Math.max(MENU_PAYI, Math.min(genislik - MENU_PAYI - MENU_EN, x + sagSol));
+    return Math.round(left - x);
 }
 
 // The labels when the page gives only the left year (older callers and tests).
@@ -65,25 +80,75 @@ const yalinBilgi = sol => ({
     degerMetni: divider => `Geçmiş yüzde ${Math.round(divider)}, bugün yüzde ${100 - Math.round(divider)}`
 });
 
+// "1924 · Türkçe": the dot is quieter than the words.
+function yazi(kisa) {
+    const parcalar = String(kisa || '').split(' · ');
+    if (parcalar.length < 2) return kisa;
+    return parcalar.map((parca, i) => (i ? [' ', <span className="ayrac__nokta" key={i}>·</span>, ` ${parca}`] : parca));
+}
+
+const KOL = (
+    <svg className="ayrac__kol" width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="#1A2130" strokeWidth="1.4" aria-hidden="true" focusable="false">
+        <path d="M6.5 2L2 7l4.5 5M13.5 2L18 7l-4.5 5" />
+    </svg>
+);
+
+const OK = (
+    <svg className="ayrac__ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" aria-hidden="true" focusable="false">
+        <path d="M7 10l5 5 5-5" />
+    </svg>
+);
+
+const SAAT = (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="8" />
+        <path d="M12 7.5V12l3 2" />
+    </svg>
+);
+
+const CETVEL = (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" aria-hidden="true" focusable="false">
+        <path d="M3 16h18M6 16v-3M10 16v-5M14 16v-3M18 16v-3" />
+    </svg>
+);
+
 /*
- * The compare divider. Its two labels are buttons: they say what each side shows and choose the
- * side the ruler changes (the active one is underlined in brick red). Pressing the active right
- * label of a historic right side offers "Bugün’e dön" just below it.
+ * The compare divider (r5, tasarim t4 and t4b). A white line, a knob half way down that drags it
+ * and two labels under the top bar that say what each side shows; the active one (the side the
+ * ruler changes) is underlined in brick red. The left label hands the ruler to the left side.
+ * The right label of an old right side carries a small ⌄ and opens a menu under it ("Sağ
+ * taraf": "Bugün’e dön", "Sağ tarafa yıl seç"); a right side of today has nothing to go back
+ * to, its label hands the ruler to the right side straight away.
+ *
+ * The knob keeps its presses to itself: a drag of the line is neither a pan of the map nor a
+ * point query, and a press on the map does not move the line.
+ *
+ *   bugunAcik     the menu is open (surface 'buguneDon')
+ *   onBugunAc()   open or close the menu
+ *   onBugun()     "Bugün’e dön"
+ *   onTaraf(t)    the ruler changes side t ('sol' | 'sag')
  */
 export default class Ayrac extends React.Component {
     constructor(props) {
         super(props);
-        this.state = { suruklenirken: false, solDar: false, sagDar: false, ustte: false, alta: false, kaydir: 0, duyuru: '' };
+        this.state = {
+            suruklenirken: false, solDar: false, sagDar: false, ustte: false, alta: false, kaydir: 0, menuSol: ETIKET_ARA, duyuru: ''
+        };
         this.surukleniyor = false;
+        this.suruklendi = false;
         this.kok = React.createRef();
         this.solEtiket = React.createRef();
         this.sagEtiket = React.createRef();
         this.tutamak = React.createRef();
+        this.menu = React.createRef();
         this.onPointerDown = this.onPointerDown.bind(this);
         this.onPointerMove = this.onPointerMove.bind(this);
         this.onPointerUp = this.onPointerUp.bind(this);
         this.onPointerCancel = this.onPointerCancel.bind(this);
         this.onKeyDown = this.onKeyDown.bind(this);
+        this.onClick = this.onClick.bind(this);
+        this.menuTusu = this.menuTusu.bind(this);
+        this.yilSec = this.yilSec.bind(this);
         this.solaBasildi = this.etiketeBasildi.bind(this, 'sol');
         this.sagaBasildi = this.etiketeBasildi.bind(this, 'sag');
     }
@@ -92,8 +157,16 @@ export default class Ayrac extends React.Component {
         return this.props.bilgi || yalinBilgi(this.props.sol);
     }
 
+    // The right label has a menu while there is an old year to go back from.
+    menuVar(bilgi = this.bilgi()) {
+        return !bilgi.sag.bugun && Boolean(this.props.onBugunAc);
+    }
+
     onPointerDown(event) {
+        if (event.stopPropagation) event.stopPropagation();
+        if (event.button !== undefined && event.button !== 0) return;
         this.surukleniyor = true;
+        this.suruklendi = false;
         this.setState({ suruklenirken: true });
         try {
             event.currentTarget.setPointerCapture(event.pointerId);
@@ -108,25 +181,34 @@ export default class Ayrac extends React.Component {
 
     onPointerMove(event) {
         if (!this.surukleniyor) return;
+        if (event.stopPropagation) event.stopPropagation();
         const rect = this.kok.current.parentElement.getBoundingClientRect();
         if (!rect.width) return;
         const next = ((event.clientX - rect.left) / rect.width) * 100;
+        this.suruklendi = true;
         this.props.onKonum(sinirla(next, this.props.genislik, this.props.aralik));
     }
 
-    bitirSurukleme() {
+    bitirSurukleme(event) {
+        if (event && event.stopPropagation) event.stopPropagation();
         if (!this.surukleniyor) return;
         this.surukleniyor = false;
         this.setState({ suruklenirken: false });
         this.props.onBitti();
     }
 
-    onPointerUp() {
-        this.bitirSurukleme();
+    onPointerUp(event) {
+        this.bitirSurukleme(event);
     }
 
-    onPointerCancel() {
-        this.bitirSurukleme();
+    onPointerCancel(event) {
+        this.bitirSurukleme(event);
+    }
+
+    // The click that ends a drag goes no further (no point query under the knob).
+    onClick(event) {
+        if (event && event.stopPropagation) event.stopPropagation();
+        this.suruklendi = false;
     }
 
     onKeyDown(event) {
@@ -137,15 +219,45 @@ export default class Ayrac extends React.Component {
         this.props.onBitti();
     }
 
-    // A label chooses its side; the active right label of an old right side offers "Bugün’e dön".
+    // The left label hands the ruler to the left; the right one opens its menu, or, for a right
+    // side of today, hands the ruler to the right.
     etiketeBasildi(taraf) {
         const bilgi = this.bilgi();
-        if (bilgi.taraf !== taraf) {
-            if (this.props.onTaraf) this.props.onTaraf(taraf);
-            this.setState({ duyuru: `${taraf === 'sag' ? 'Sağ' : 'Sol'} taraf seçildi. Yıl seçin.` });
+        if (taraf === 'sag' && this.menuVar(bilgi)) {
+            this.props.onBugunAc();
             return;
         }
-        if (taraf === 'sag' && !bilgi.sag.bugun && this.props.onBugunAc) this.props.onBugunAc();
+        if (bilgi.taraf === taraf) return;
+        this.tarafSec(taraf);
+    }
+
+    tarafSec(taraf) {
+        if (this.props.onTaraf) this.props.onTaraf(taraf);
+        this.setState({ duyuru: `${taraf === 'sag' ? 'Sağ' : 'Sol'} taraf seçildi. Yıl seçin.` });
+    }
+
+    // "Sağ tarafa yıl seç": the ruler goes to the right side and the menu closes.
+    yilSec() {
+        if (this.bilgi().taraf !== 'sag') this.tarafSec('sag');
+        else this.setState({ duyuru: 'Sağ taraf seçili. Yıl seçin.' });
+        if (this.props.bugunAcik && this.props.onBugunAc) this.props.onBugunAc();
+    }
+
+    // Up and down walk the menu.
+    menuTusu(event) {
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return;
+        const menu = this.menu.current;
+        if (!menu) return;
+        const ogeler = Array.from(menu.querySelectorAll('[role="menuitem"]'));
+        if (!ogeler.length) return;
+        event.preventDefault();
+        const simdiki = ogeler.indexOf(event.target);
+        let next;
+        if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = ogeler.length - 1;
+        else if (simdiki < 0) next = 0;
+        else next = (simdiki + (event.key === 'ArrowDown' ? 1 : -1) + ogeler.length) % ogeler.length;
+        ogeler[next].focus();
     }
 
     // The controls over the top of the map (title bar, share and zoom), in stage pixels.
@@ -168,10 +280,18 @@ export default class Ayrac extends React.Component {
         const sira = ustSira(konum, genislik, solEn, sagEn, ortu, yukseklik, this.engeller());
         let yeni;
         if (sira.ustte) {
-            yeni = { solDar: sira.gizli, sagDar: sira.gizli, ustte: true, alta: sira.alta, kaydir: sira.kaydir };
+            const en = solEn + 8 + sagEn;
+            yeni = {
+                solDar: sira.gizli,
+                sagDar: sira.gizli,
+                ustte: true,
+                alta: sira.alta,
+                kaydir: sira.kaydir,
+                menuSol: menuKonumu(konum, genislik, sira.kaydir - en / 2 + solEn + 8)
+            };
         } else {
             const { sol, sag } = darKenarlar(konum, genislik, solEn, sagEn, ortu, yukseklik);
-            yeni = { solDar: sol, sagDar: sag, ustte: false, alta: false, kaydir: 0 };
+            yeni = { solDar: sol, sagDar: sag, ustte: false, alta: false, kaydir: 0, menuSol: menuKonumu(konum, genislik) };
         }
         if (Object.keys(yeni).some(key => yeni[key] !== this.state[key])) this.setState(yeni);
     }
@@ -188,9 +308,13 @@ export default class Ayrac extends React.Component {
     etiket(taraf, bilgi) {
         const kendi = bilgi[taraf];
         const etkin = bilgi.taraf === taraf;
+        const sag = taraf === 'sag';
+        const menulu = sag && this.menuVar(bilgi);
+        const acikMenu = menulu && Boolean(this.props.bugunAcik);
         let sinif = `ayrac__etiket ayrac__etiket--${taraf}`;
         if (etkin) sinif += ' ayrac__etiket--etkin';
-        const sag = taraf === 'sag';
+        if (menulu) sinif += ' ayrac__etiket--menulu';
+        if (acikMenu) sinif += ' ayrac__etiket--basili';
         return (
             <button
                 type="button"
@@ -198,22 +322,24 @@ export default class Ayrac extends React.Component {
                 id={sag ? 'ayrac-sag' : 'ayrac-sol'}
                 aria-pressed={etkin ? 'true' : 'false'}
                 aria-label={kendi.etiket}
-                aria-expanded={sag && !kendi.bugun && etkin ? Boolean(this.props.bugunAcik) : undefined}
-                aria-controls={sag && !kendi.bugun && etkin ? 'ayrac-bugun' : undefined}
+                aria-haspopup={menulu ? 'menu' : undefined}
+                aria-expanded={menulu ? acikMenu : undefined}
+                aria-controls={menulu ? 'ayrac-bugun' : undefined}
                 onClick={sag ? this.sagaBasildi : this.solaBasildi}
                 ref={sag ? this.sagEtiket : this.solEtiket}
             >
-                {etkin ? <Ikon ad="tik" className="ayrac__tik" /> : null}
-                <span className="ayrac__yazi">{kendi.kisa}</span>
+                <span className="ayrac__yazi">{yazi(kendi.kisa)}</span>
+                {menulu ? OK : null}
             </button>
         );
     }
 
     render() {
         const { acik, konum, genislik, aralik, bugunAcik, onBugun } = this.props;
-        const { suruklenirken, solDar, sagDar, ustte, alta, kaydir, duyuru } = this.state;
+        const { suruklenirken, solDar, sagDar, ustte, alta, kaydir, menuSol, duyuru } = this.state;
         const bilgi = this.bilgi();
         const past = Math.round(konum);
+        const menuAcik = Boolean(acik && bugunAcik && this.menuVar(bilgi));
         let sinif = 'ayrac';
         if (suruklenirken) sinif += ' suruklenirken';
         if (solDar) sinif += ' sol-dar';
@@ -232,16 +358,27 @@ export default class Ayrac extends React.Component {
                     {this.etiket('sol', bilgi)}
                     {this.etiket('sag', bilgi)}
                 </div>
-                <button
-                    type="button"
-                    className="ayrac__bugun"
+                <div
+                    className="ayrac__menu"
                     id="ayrac-bugun"
-                    hidden={!(acik && bugunAcik && !bilgi.sag.bugun)}
-                    aria-label="Sağ tarafı bugüne döndür"
-                    onClick={onBugun}
+                    role="menu"
+                    aria-label="Sağ taraf"
+                    tabIndex={-1}
+                    hidden={!menuAcik}
+                    style={{ '--menu-sol': `${menuSol}px` }}
+                    onKeyDown={this.menuTusu}
+                    ref={this.menu}
                 >
-                    Bugün’e dön
-                </button>
+                    <p className="ayrac__menu-bas" aria-hidden="true">Sağ taraf</p>
+                    <button type="button" className="ayrac__og" role="menuitem" onClick={onBugun}>
+                        {SAAT}
+                        Bugün’e dön
+                    </button>
+                    <button type="button" className="ayrac__og" role="menuitem" onClick={this.yilSec}>
+                        {CETVEL}
+                        Sağ tarafa yıl seç
+                    </button>
+                </div>
                 <div
                     className="ayrac__tutamak"
                     id="ayrac-tutamak"
@@ -257,10 +394,11 @@ export default class Ayrac extends React.Component {
                     onPointerMove={this.onPointerMove}
                     onPointerUp={this.onPointerUp}
                     onPointerCancel={this.onPointerCancel}
+                    onClick={this.onClick}
                     onKeyDown={this.onKeyDown}
                     ref={this.tutamak}
                 >
-                    <Ikon ad="kiyas" />
+                    {KOL}
                 </div>
                 <span className="gizli-baslik" aria-live="polite">{acik ? duyuru : ''}</span>
             </div>

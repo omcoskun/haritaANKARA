@@ -31,6 +31,9 @@ describe('the image picker and the "Bugün’e dön" action', () => {
         expect(odakHedefi('secici', node)).toBe(row);
         const none = { querySelector: vi.fn(sel => (sel === 'button' ? first : null)) };
         expect(odakHedefi('secici', none)).toBe(first);
+        const resim = { id: 'resim' };
+        const serit = { querySelector: vi.fn(sel => (sel === '.sresim__dugme' ? resim : sel === 'button' ? first : null)) };
+        expect(odakHedefi('secici', serit)).toBe(resim);
     });
 
     it('focuses the action itself', () => {

@@ -1531,7 +1531,7 @@ describe('R3: two old images side by side', () => {
         const { store, harita, denetim } = ikiHarita();
         const state = store.get();
         expect(state).toMatchObject({
-            compare: true, index: Y1924, sheets: [turkce], sag: { index: Y1924, sheets: [osmanlica] }, taraf: 'sag'
+            compare: true, index: Y1924, sheets: [turkce], sag: { index: Y1924, sheets: [osmanlica] }, taraf: 'sol'
         });
         expect(state.onceki).toMatchObject({ index: Y1924, sheets: [turkce] });
         const [left, options] = lastCall(harita.commit);
@@ -1601,6 +1601,7 @@ describe('R3: two old images side by side', () => {
 
     it('selects a picture of the right side from the selector without touching the left', () => {
         const { store, denetim } = ikiHarita();
+        denetim.setTaraf('sag');
         denetim.selectSheets([turkce], { camera: 'never' });
         // The Türkçe map is now on both sides: the right shows it, the left keeps its own.
         expect(store.get()).toMatchObject({ sheets: [turkce], sag: { index: Y1924, sheets: [turkce] } });
