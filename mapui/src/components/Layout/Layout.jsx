@@ -1,6 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Route, Switch } from 'react-router-dom';
-import Map from "../Map/Map";
+import Pafta from '../../pafta/Pafta';
 import Home from "../Home";
 // import Sidebar from '../Sidebar';
 // import Navbar from '../Navbar';
@@ -10,7 +10,7 @@ const DefaultContainer = () => (
         {/* <Sidebar /> */}
         <div id="page-content-wrapper">
             {/* <Navbar /> */}
-            <Route path="/" exact component={Map} />
+            <Route path="/" exact component={Pafta} />
             <Route path="/map" exact component={Home} />
         </div>
     </div>

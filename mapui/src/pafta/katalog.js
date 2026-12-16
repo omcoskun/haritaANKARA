@@ -1,0 +1,136 @@
+// The catalog as the time ruler sees it: one stop per distinct year, an undated pile in front
+// and "Bugün" at the end, plus the words the interface prints and speaks about a sheet.
+import { layers as KATALOG, LAYER_CATEGORIES, formatLayerYear } from '../data/layers';
+import { buildTimeline, categoryShortLabel, candidateDisplayName } from '../utils/timeline';
+import { pileOf } from './grup';
+
+export { KATALOG };
+
+export const TODAY_KEY = 'bugun';
+export const UNDATED_KEY = 'tarihsiz';
+
+/*
+ * stop: { key, kind: 'undated' | 'year' | 'today', label, tick?, year, layers, count }
+ *   label  what the handle and the caption say ("1940", "~1930", "Tarihsiz", "Bugün")
+ *   tick   what the scale prints under the stop when it differs from the label ("?")
+ *   pile   the sheets in drawing order: largest first (lowest), smallest on top
+ *   together  a year whose sheets show different ground opens with all of them at once (grup.js);
+ *          the undated sheets share no moment and always take turns
+ */
+export function buildStops(catalog) {
+    const stops = [];
+    const undated = catalog.filter(layer => layer.year === null);
+    if (undated.length) {
+        stops.push({ key: UNDATED_KEY, kind: 'undated', label: 'Tarihsiz', tick: '?', year: null, layers: undated, count: undated.length, pile: pileOf(undated).sheets, together: false });
+    }
+    buildTimeline(catalog).forEach(group => {
+        const pile = pileOf(group.layers);
+        stops.push({
+            key: String(group.year),
+            kind: 'year',
+            year: group.year,
+            label: `${group.layers.every(layer => layer.yearApproximate) ? '~' : ''}${group.year}`,
+            layers: group.layers,
+            count: group.layers.length,
+            pile: pile.sheets,
+            together: pile.together
+        });
+    });
+    stops.push({ key: TODAY_KEY, kind: 'today', label: 'Bugün', year: null, layers: [], count: 0, pile: [], together: false });
+    return stops;
+}
+
+export const STOPS = buildStops(KATALOG);
+export const TODAY = STOPS.length - 1;
+
+const BY_ID = new Map(KATALOG.map(layer => [layer.id, layer]));
+
+export const layerById = id => BY_ID.get(id) || null;
+
+export function stopIndexOf(layer, stops = STOPS) {
+    return layer ? stops.findIndex(stop => stop.layers.includes(layer)) : -1;
+}
+
+export function stopIndexByKey(key, stops = STOPS) {
+    return stops.findIndex(stop => stop.key === key);
+}
+
+// ---- words ----------------------------------------------------------------------------------
+
+export const typeName = layer => categoryShortLabel(layer.category);
+
+// The sheet's own name without its year, or '' when it has none ("1940" is just "Harita").
+export function ownName(layer) {
+    const display = String(layer.displayName || '');
+    if (/\d{4}'lar/.test(display)) return display.replace("'", '’');
+    const name = candidateDisplayName(layer);
+    return name === typeName(layer) ? '' : name;
+}
+
+// What a row or the caption calls the sheet: its own name, otherwise its type.
+export const sheetName = layer => ownName(layer) || typeName(layer);
+
+// The line under the name: the type, but only when the name above is not the type already.
+export const sheetSub = layer => (ownName(layer) ? typeName(layer) : '');
+
+export function yearText(stop, layer) {
+    if (stop.kind === 'today') return 'Bugün';
+    if (stop.kind === 'undated') return 'Tarihsiz';
+    return layer ? formatLayerYear(layer) : stop.label;
+}
+
+// The year as it is spoken: "~1930" is printed, "yaklaşık 1930" is read out.
+export function spokenYear(stop, layer) {
+    return yearText(stop, layer).replace(/^~\s*/, 'yaklaşık ');
+}
+
+const lower = text => text.toLocaleLowerCase('tr-TR');
+const capital = text => text.charAt(0).toLocaleUpperCase('tr-TR') + text.slice(1);
+
+// [R2] What a group is made of: "3 hava fotoğrafı", "2 plan", "Harita ve hava fotoğrafı".
+export function groupText(layers) {
+    const parts = LAYER_CATEGORIES
+        .map(category => layers.filter(layer => layer.category === category.id))
+        .filter(list => list.length);
+    if (!parts.length) return '';
+    if (parts.length === 1) return `${parts[0].length} ${lower(typeName(parts[0][0]))}`;
+    const words = parts.map(list => `${list.length > 1 ? `${list.length} ` : ''}${lower(typeName(list[0]))}`);
+    return capital(`${words.slice(0, -1).join(', ')} ve ${words[words.length - 1]}`);
+}
+
+// [R2] The sheets of a group by name, in list order: "Ulus · Yenişehir · Kızılay".
+export const groupNames = stop => stop.layers.map(sheetName).join(' · ');
+
+// More than one sheet on the map can only be a year shown together (R2.3).
+const isGroup = sheets => Boolean(sheets) && sheets.length > 1;
+
+// What the ruler says to a screen reader for a stop and the sheets shown on it.
+export function valueText(stop, sheets) {
+    if (stop.kind === 'today' || !sheets || !sheets.length) return 'Bugün, uydu görüntüsü';
+    if (isGroup(sheets)) return `${stop.label.replace(/^~\s*/, 'yaklaşık ')}, ${lower(groupText(stop.layers))} birlikte.`;
+    const layer = sheets[0];
+    const name = ownName(layer);
+    let text = `${spokenYear(stop, layer)}, ${typeName(layer)}${name ? `: ${name}` : ''}`;
+    if (stop.count > 1) text += `, ${stop.count} görüntüden ${stop.layers.indexOf(layer) + 1}.`;
+    return text;
+}
+
+export function documentTitle(stop, sheets) {
+    if (stop.kind === 'today' || !sheets || !sheets.length) return 'Harita Ankara';
+    if (isGroup(sheets)) return `${stop.label} · ${groupText(stop.layers)} — Harita Ankara`;
+    return `${yearText(stop, sheets[0])} · ${sheetName(sheets[0])} — Harita Ankara`;
+}
+
+// "37 görüntü, en eskisi 1924." Some sheets have no date, so no range
+// is claimed for all of them.
+export function hintText(stops = STOPS, total = KATALOG.length) {
+    const years = stops.filter(stop => stop.kind === 'year');
+    if (!years.length) return '';
+    return `${total} görüntü, en eskisi ${years[0].year}.`;
+}
+
+// Sheets are drawn largest first, so that a small sheet is never buried under a large one.
+export function drawOrder(sheets) {
+    const area = layer => (layer.bounds ? (layer.bounds[2] - layer.bounds[0]) * (layer.bounds[3] - layer.bounds[1]) : 0);
+    return sheets.slice().sort((a, b) => area(b) - area(a));
+}

@@ -58,7 +58,7 @@ export function parseDefaultToken(constantsText) {
     return match ? match[1] : '';
 }
 
-function tokenForSource(source, env, defaultToken) {
+export function tokenForSource(source, env, defaultToken) {
     if (source.startsWith(`${MAPBOX_SCHEME}omcoskun.`)) {
         return env.VITE_MAPBOX_TOKEN_OMCOSKUN || defaultToken;
     }

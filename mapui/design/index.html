@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#F4EEE1">
+    <title>Harita Ankara</title>
+    <link rel="preload" href="./fonts/jost-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="./fonts/jost-latin-ext-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="./sade.css">
+</head>
+<body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <defs>
+            <symbol id="i-menu" viewBox="0 0 20 20"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></symbol>
+            <symbol id="i-ara" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5"/><path d="M12.2 12.2 17 17"/></symbol>
+            <symbol id="i-arti" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></symbol>
+            <symbol id="i-eksi" viewBox="0 0 20 20"><path d="M4 10h12"/></symbol>
+            <symbol id="i-kapat" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></symbol>
+            <symbol id="i-kiyas" viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12"/><path d="M10 1.5v17"/><path d="M5 7.5 3.2 10 5 12.5M15 7.5l1.8 2.5-1.8 2.5" class="ince"/></symbol>
+            <symbol id="i-opak" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 0 0 13z" class="dolu"/></symbol>
+            <symbol id="i-bilgi" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 9v5"/><path d="M10 6.2v.1" class="kalin"/></symbol>
+            <symbol id="i-asagi" viewBox="0 0 20 20"><path d="m5.5 8 4.5 4.5L14.5 8"/></symbol>
+            <symbol id="i-katman" viewBox="0 0 20 20"><path d="m10 3 7 3.6-7 3.6-7-3.6z"/><path d="m3 10 7 3.6 7-3.6M3 13.4 10 17l7-3.6"/></symbol>
+            <symbol id="i-etiket" viewBox="0 0 20 20"><path d="M3 15.5 6.6 5h1.8L12 15.5M4.4 12h6.2"/><path d="M17 15.5v-4.2a1.9 1.9 0 0 0-3.8 0M17 13.6a1.9 1.9 0 1 1-3.8 0 1.9 1.9 0 0 1 3.8 0z" class="ince"/></symbol>
+            <symbol id="i-konum" viewBox="0 0 20 20"><circle cx="10" cy="10" r="5"/><path d="M10 1.5V5M10 15v3.5M1.5 10H5M15 10h3.5"/><circle cx="10" cy="10" r="1.2" class="dolu"/></symbol>
+            <symbol id="i-paylas" viewBox="0 0 20 20"><path d="M15 4 5 10 15 16"/><circle cx="5" cy="10" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="4" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="16" r="2" fill="currentColor" stroke="none"/></symbol>
+            <symbol id="i-dis" viewBox="0 0 20 20"><path d="M8 4H4v12h12v-4"/><path d="M11 3.5h5.5V9M16.5 3.5 9 11"/></symbol>
+            <symbol id="i-tik" viewBox="0 0 20 20"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></symbol>
+            <symbol id="i-cerceve" viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></symbol>
+        </defs>
+    </svg>
+
+    <div class="pafta" id="pafta" data-durum="bugun">
+        <main class="sahne" id="sahne">
+            <header class="ust" id="ust">
+                <h1 class="gizli-baslik">Harita Ankara</h1>
+                <div class="plaka" id="plaka">
+                    <button type="button" class="plaka__ad" id="menu-dugme" aria-haspopup="true" aria-expanded="false" aria-controls="menu">
+                        <svg class="ikon"><use href="#i-menu"/></svg>
+                        <span>HARİTA ANKARA</span>
+                    </button>
+                    <button type="button" class="plaka__ara" id="ara-dugme" aria-label="Yer ara" title="Yer ara">
+                        <svg class="ikon"><use href="#i-ara"/></svg>
+                    </button>
+                </div>
+
+                <form class="arama" id="arama" role="search" hidden autocomplete="off">
+                    <div class="arama__satir">
+                        <svg class="ikon"><use href="#i-ara"/></svg>
+                        <input type="search" id="arama-girdi" class="arama__girdi" placeholder="Mahalle, semt, cadde…" aria-label="Yer ara" aria-controls="arama-sonuc" enterkeyhint="search" spellcheck="false">
+                        <button type="button" class="dugme-ikon" id="arama-kapat" aria-label="Aramayı kapat">
+                            <svg class="ikon"><use href="#i-kapat"/></svg>
+                        </button>
+                    </div>
+                    <ul class="arama__sonuc" id="arama-sonuc" role="listbox" aria-label="Arama sonuçları"></ul>
+                    <p class="arama__not" id="arama-not" role="status"></p>
+                </form>
+
+                <nav class="menu" id="menu" hidden aria-label="Menü">
+                    <button type="button" class="menu__satir" id="m-tumu">
+                        <svg class="ikon"><use href="#i-katman"/></svg>
+                        <span>Tüm katmanlar</span>
+                        <span class="menu__ek" id="m-tumu-sayi"></span>
+                    </button>
+                    <button type="button" class="menu__satir" id="m-etiket" role="switch" aria-checked="false">
+                        <svg class="ikon"><use href="#i-etiket"/></svg>
+                        <span>Bugünün yer adları</span>
+                        <span class="anahtar" aria-hidden="true"></span>
+                    </button>
+                    <button type="button" class="menu__satir" id="m-konum">
+                        <svg class="ikon"><use href="#i-konum"/></svg>
+                        <span>Konumuma git</span>
+                    </button>
+                    <div class="menu__satir menu__satir--yakinlik" id="m-yakinlik" role="group" aria-label="Yakınlık">
+                        <span>Yakınlık</span>
+                        <span class="menu__cift">
+                            <button type="button" class="dugme-ikon dugme-ikon--cizgili" id="m-eksi" aria-label="Uzaklaştır"><svg class="ikon"><use href="#i-eksi"/></svg></button>
+                            <button type="button" class="dugme-ikon dugme-ikon--cizgili" id="m-arti" aria-label="Yakınlaştır"><svg class="ikon"><use href="#i-arti"/></svg></button>
+                        </span>
+                    </div>
+                    <button type="button" class="menu__satir" id="m-hakkinda">
+                        <svg class="ikon"><use href="#i-bilgi"/></svg>
+                        <span>Hakkında</span>
+                    </button>
+                </nav>
+            </header>
+
+            <div class="kose">
+                <div class="yakinlik" id="yakinlik" role="group" aria-label="Yakınlık">
+                    <button type="button" id="y-arti" aria-label="Yakınlaştır" title="Yakınlaştır"><svg class="ikon"><use href="#i-arti"/></svg></button>
+                    <button type="button" id="y-eksi" aria-label="Uzaklaştır" title="Uzaklaştır"><svg class="ikon"><use href="#i-eksi"/></svg></button>
+                </div>
+                <button type="button" class="paylas" id="paylas-dugme" aria-label="Bu görünümü paylaş" title="Bu görünümü paylaş"><svg class="ikon"><use href="#i-paylas"/></svg></button>
+            </div>
+
+            <div id="harita" class="harita"></div>
+            <div id="harita-ust" class="harita harita--ust" hidden aria-hidden="true"></div>
+
+            <div class="ayrac" id="ayrac" hidden>
+                <div class="ayrac__cizgi" aria-hidden="true"></div>
+                <span class="ayrac__etiket ayrac__etiket--sol" id="ayrac-sol" aria-hidden="true"></span>
+                <span class="ayrac__etiket ayrac__etiket--sag" aria-hidden="true">Bugün</span>
+                <div class="ayrac__tutamak" id="ayrac-tutamak" role="slider" tabindex="0" aria-label="Karşılaştırma çizgisi" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+                    <svg class="ikon"><use href="#i-kiyas"/></svg>
+                </div>
+            </div>
+
+            <div class="alt" id="alt">
+                <div class="alt__sol">
+                    <div class="uyari" id="uyari" hidden>
+                        <span class="uyari__metin" id="uyari-metin" role="status"></span>
+                        <button type="button" class="uyari__dugme" id="uyari-dugme"></button>
+                    </div>
+                    <a class="mapbox-logo" id="mapbox-logo" href="https://www.mapbox.com/" target="_blank" rel="noopener noreferrer" aria-label="Mapbox"></a>
+                    <div class="yuva yuva--sol" id="yuva-sol">
+                        <section class="kart kart--secici" id="secici" hidden aria-labelledby="secici-baslik">
+                            <header class="kart__ust">
+                                <h2 class="kart__baslik" id="secici-baslik"></h2>
+                                <button type="button" class="dugme-ikon" data-kapat aria-label="Kapat"><svg class="ikon"><use href="#i-kapat"/></svg></button>
+                            </header>
+                            <ul class="liste" id="secici-liste"></ul>
+                            <button type="button" class="kart__alt-bag" id="secici-tumu">Tüm katmanlar</button>
+                        </section>
+                    </div>
+                </div>
+
+                <div class="alt__sag">
+                    <div class="kaynak ilk" id="kaynak">
+                        <button type="button" class="kaynak__dugme" id="kaynak-dugme" aria-expanded="false" aria-controls="kaynak-metin" aria-label="Kaynaklar">©</button>
+                        <p class="kaynak__metin" id="kaynak-metin">
+                            <a href="https://www.mapbox.com/about/maps" target="_blank" rel="noopener noreferrer">© Mapbox</a>
+                            <a href="https://www.openstreetmap.org/copyright/" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
+                            <a href="https://www.maxar.com/" target="_blank" rel="noopener noreferrer">© Maxar</a>
+                            <a href="https://www.mapbox.com/contribute/" target="_blank" rel="noopener noreferrer">Haritayı düzelt</a>
+                            <a href="https://www.linkedin.com/in/ibrahimsaricicek/" target="_blank" rel="noopener noreferrer">İbrahim SARIÇİÇEK</a>
+                        </p>
+                    </div>
+                    <div class="yuva yuva--sag" id="yuva-sag">
+                        <section class="kart kart--opak" id="opak-kart" hidden aria-labelledby="opak-baslik">
+                            <header class="kart__ust">
+                                <h2 class="kart__baslik" id="opak-baslik">Görünürlük</h2>
+                                <output class="kart__deger" id="opak-deger-2" for="opak-girdi-2">%100</output>
+                                <button type="button" class="dugme-ikon" data-kapat aria-label="Kapat"><svg class="ikon"><use href="#i-kapat"/></svg></button>
+                            </header>
+                            <div class="opak opak--genis">
+                                <span class="opak__uc" aria-hidden="true">Bugün</span>
+                                <input type="range" class="kaydir" id="opak-girdi-2" min="10" max="100" step="5" value="100" aria-labelledby="opak-baslik">
+                                <span class="opak__uc" aria-hidden="true" id="opak-uc-2"></span>
+                            </div>
+                        </section>
+
+                        <section class="kart kart--bilgi" id="bilgi-kart" hidden aria-labelledby="bilgi-baslik">
+                            <header class="kart__ust">
+                                <h2 class="kart__baslik" id="bilgi-baslik"></h2>
+                                <button type="button" class="dugme-ikon" data-kapat aria-label="Kapat"><svg class="ikon"><use href="#i-kapat"/></svg></button>
+                            </header>
+                            <div class="kart__govde" id="bilgi-govde"></div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <aside class="tumu" id="tumu" hidden aria-labelledby="tumu-baslik">
+                <header class="tumu__ust">
+                    <h2 class="tumu__baslik" id="tumu-baslik">Tüm katmanlar</h2>
+                    <span class="tumu__sayi" id="tumu-sayi" aria-live="polite"></span>
+                    <button type="button" class="dugme-ikon" data-kapat aria-label="Kapat"><svg class="ikon"><use href="#i-kapat"/></svg></button>
+                </header>
+                <div class="sekme" id="tumu-sekme" role="group" aria-label="Görüntü türü"></div>
+                <ul class="liste liste--tumu" id="tumu-liste"></ul>
+            </aside>
+        </main>
+
+        <footer class="bant" id="bant">
+            <div class="bant__ilerleme" id="ilerleme" aria-hidden="true"></div>
+
+            <section class="kunye" id="kunye" aria-label="Ekrandaki görüntü"></section>
+
+            <div class="cetvel" id="cetvel">
+                <div class="cetvel__iz">
+                    <svg class="cetvel__cizim" aria-hidden="true" focusable="false"></svg>
+                </div>
+                <input class="cetvel__girdi" id="cetvel-girdi" type="range" aria-label="Zaman cetveli" aria-orientation="horizontal">
+            </div>
+
+            <div class="araclar" id="araclar">
+                <p class="ipucu" id="ipucu">
+                    <span class="ipucu__ok" aria-hidden="true">←</span>
+                    <span><strong>Bir yıl seçin, eski Ankara’yı görün.</strong> <span class="ipucu__ek" id="ipucu-ek"></span></span>
+                </p>
+                <div class="arac-grup" id="arac-grup" hidden>
+                    <div class="arac-dizi">
+                        <button type="button" class="arac" id="kiyas-dugme" aria-pressed="false" aria-label="Karşılaştır" title="Bugünle karşılaştır">
+                            <svg class="ikon"><use href="#i-kiyas"/></svg>
+                            <span class="arac__ad">Karşılaştır</span>
+                        </button>
+                        <button type="button" class="arac arac--opak" id="opak-dugme" aria-expanded="false" aria-controls="opak-kart" aria-label="Görünürlük" title="Görünürlük">
+                            <svg class="ikon"><use href="#i-opak"/></svg>
+                            <span class="arac__ad">Görünürlük</span>
+                        </button>
+                        <button type="button" class="arac" id="bilgi-dugme" aria-expanded="false" aria-controls="bilgi-kart" aria-label="Bilgi" title="Bu görüntü hakkında">
+                            <svg class="ikon"><use href="#i-bilgi"/></svg>
+                            <span class="arac__ad">Bilgi</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <dialog class="hakkinda" id="hakkinda" aria-labelledby="hakkinda-baslik">
+        <div class="hakkinda__ic">
+            <header class="hakkinda__ust">
+                <h2 id="hakkinda-baslik">Harita Ankara nedir?</h2>
+                <button type="button" class="dugme-ikon" id="hakkinda-kapat" aria-label="Kapat"><svg class="ikon"><use href="#i-kapat"/></svg></button>
+            </header>
+            <div class="hakkinda__govde">
+                <p>“Harita Ankara” keyfekeder yaptığım bir çalışma, hadi mesleki deformasyon ürünü diyelim. Angara bebesi olarak eski haritaları sürekli inceleyip Atatürk’ün ve Cumhuriyet Dönemi’nin eserlerine bakarken, bunları günümüzle karşılaştırmak istedim.</p>
+                <p>Belki tarihsel süreçte kente kazandırılanları ve kente yapılan eziyetleri de izlemek olanaklı olur. Özellikle “Ankara’nın Altında Dereler Var” belgeselini izledikten sonra her dönem yapılan eziyet biraz daha anlaşılır oluyor.</p>
+                <h3>Neler görebilirsiniz?</h3>
+                <ul>
+                    <li>Tüm akarsuların bugün yol olduğunu,</li>
+                    <li>AŞTİ’nin bulunduğu alanın 1957 planında golf sahası olarak bırakıldığını,</li>
+                    <li>1940’ta Anıtkabir’in henüz olmadığını,</li>
+                    <li>2000’de Bağlıca’nın henüz bir köy olduğunu.</li>
+                </ul>
+                <h3>Nasıl yapıldı?</h3>
+                <p>Üniversite hocalarımdan ve birkaç sivil toplum kuruluşundan arşiv paylaşmalarını istedim, cevap alamadım. Harita ve planların tümünü internetten buldum, buldukça da eklemeye devam ediyorum.</p>
+                <p>Bulduklarım yalnız bir imajdı, koordinat bilgileri yoktu. En çok zamanımı alan bunları koordinatlandırma işlemi oldu. Bu işlem sonrasında oluşan GeoTIFF’leri Mapbox’ta yayımladım ve MapLibre GL JS ile online harita haline getirdim. Uydu görüntülerini yine Mapbox sağlıyor.</p>
+                <p class="hakkinda__not">Yer adları: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap katkıcıları</a>, ODbL. Yazı tipi: Jost, SIL Open Font License.</p>
+                <h3>Bana ulaşın</h3>
+                <p>Her konuda bana ulaşın. Özellikle “işte o benim! Benim eski bir haritam var” diyenler. “Şunu da yapsanaaaa yaaaa” değil de “benim de yapacaklarım var” diyenlerin daha sık ulaşmasını bekliyorum.</p>
+            </div>
+            <footer class="hakkinda__alt">
+                <a href="mailto:ibrahimsaricicek@gmail.com">E-posta</a>
+                <a href="https://www.linkedin.com/in/ibrahimsaricicek/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                <a href="https://github.com/saricicekibrahim/haritaANKARA" target="_blank" rel="noopener noreferrer">GitHub</a>
+            </footer>
+        </div>
+    </dialog>
+
+    <div class="bildirim" id="bildirim" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./sade.js"></script>
+</body>
+</html>

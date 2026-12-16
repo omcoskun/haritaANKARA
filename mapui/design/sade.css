@@ -1,0 +1,2260 @@
+/* Harita Ankara — "Pafta" prototype.
+   Paper, ink and one accent (kiremit). Everything over the map is a flat paper tag. */
+
+@font-face {
+    font-family: 'Jost';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('./fonts/jost-latin-ext-wght-normal.woff2') format('woff2-variations'), url('./fonts/jost-latin-ext-wght-normal.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Jost';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('./fonts/jost-latin-wght-normal.woff2') format('woff2-variations'), url('./fonts/jost-latin-wght-normal.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+    /* colour */
+    --kagit: #F4EEE1;
+    --kagit-2: #E9E0CD;
+    --kagit-3: #D6CBB3;
+    --beyaz: #FFFDF8;
+    --murekkep: #1A2130;
+    --murekkep-2: #454D5E;
+    --murekkep-3: #5C6474;
+    --kiremit: #B4391F;
+    --kiremit-koyu: #8E2A14;
+
+    /* type */
+    --yazi: 'Jost', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+    --y-kucuk: 12px;
+    --y-alt: 13px;
+    --y-govde: 15px;
+    --y-baslik: 17px;
+    --y-yil: 30px;
+
+    /* space */
+    --b1: 4px;
+    --b2: 8px;
+    --b3: 12px;
+    --b4: 16px;
+    --b5: 24px;
+    --kenar: 12px;
+    --dokunma: 44px;
+
+    /* shape and motion */
+    --yaricap: 2px;
+    --golge: 0 1px 0 rgba(26, 33, 48, 0.3), 0 8px 22px rgba(8, 12, 20, 0.32);
+    --hiz-1: 120ms;
+    --hiz-2: 200ms;
+    --hiz-3: 320ms;
+    --egri: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+    --odak: 0 0 0 2px var(--beyaz), 0 0 0 5px var(--murekkep), 0 0 0 7px var(--beyaz);
+    --cekmece: 0px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+body {
+    font-family: var(--yazi);
+    font-size: var(--y-govde);
+    line-height: 1.35;
+    color: var(--murekkep);
+    background: #0b0f17;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    cursor: pointer;
+    text-align: left;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+    margin: 0;
+    padding: 0;
+}
+
+ul {
+    list-style: none;
+}
+
+a {
+    color: inherit;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+:focus {
+    outline: none;
+}
+
+:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--odak);
+    position: relative;
+    z-index: 3;
+}
+
+.gizli-baslik {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.ikon {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+}
+
+.ikon .dolu,
+symbol .dolu {
+    fill: currentColor;
+    stroke: none;
+}
+
+symbol .ince {
+    stroke-width: 1.3;
+}
+
+symbol .kalin {
+    stroke-width: 2.2;
+}
+
+/* ---- frame --------------------------------------------------------------------------------- */
+
+.pafta {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.sahne {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+    container-type: size;
+    --ayrac: 50%;
+}
+
+/* Two classes on purpose: MapLibre's own sheet sets position: relative on the container. */
+.sahne .harita {
+    position: absolute;
+    inset: 0;
+    background: #0b0f17;
+}
+
+.sahne .harita--ust {
+    z-index: 1;
+    background: none;
+    pointer-events: none;
+    clip-path: inset(0 calc(100% - var(--ayrac)) 0 0);
+}
+
+.maplibregl-canvas:focus-visible {
+    box-shadow: inset 0 0 0 3px var(--beyaz), inset 0 0 0 6px var(--murekkep);
+}
+
+/* ---- tags over the map ---------------------------------------------------------------- */
+
+.ust {
+    position: absolute;
+    z-index: 12;
+    top: var(--kenar);
+    left: calc(var(--kenar) + var(--cekmece) + env(safe-area-inset-left));
+    right: var(--kenar);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--b2);
+    pointer-events: none;
+}
+
+.ust > * {
+    pointer-events: auto;
+}
+
+.plaka {
+    display: flex;
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    box-shadow: var(--golge);
+}
+
+.plaka__ad {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--dokunma);
+    padding: 0 14px 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    white-space: nowrap;
+}
+
+.plaka__ara {
+    display: grid;
+    place-items: center;
+    width: var(--dokunma);
+    min-height: var(--dokunma);
+    border-left: 1px solid var(--murekkep);
+}
+
+.plaka button:hover,
+.yakinlik button:hover,
+.paylas:hover,
+.menu__satir:hover,
+.dugme-ikon:hover {
+    background: var(--kagit-2);
+}
+
+.dugme-ikon {
+    display: grid;
+    place-items: center;
+    width: var(--dokunma);
+    height: var(--dokunma);
+    flex: none;
+    border-radius: var(--yaricap);
+}
+
+.dugme-ikon--cizgili {
+    border: 1px solid var(--murekkep);
+}
+
+.menu {
+    width: min(280px, 100%);
+    max-height: calc(100cqh - 132px - var(--uyari-pay, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--b1) 0;
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    box-shadow: var(--golge);
+}
+
+.menu__satir {
+    display: flex;
+    align-items: center;
+    gap: var(--b3);
+    width: 100%;
+    min-height: 48px;
+    padding: 0 var(--b4) 0 var(--b3);
+}
+
+.menu__satir > span:first-of-type {
+    flex: 1;
+}
+
+.menu__ek {
+    font-size: var(--y-alt);
+    color: var(--murekkep-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.menu__satir--yakinlik {
+    padding-left: calc(var(--b3) + 20px + var(--b3));
+    padding-right: var(--b3);
+}
+
+.menu__cift {
+    display: flex;
+    gap: var(--b2);
+}
+
+.anahtar {
+    position: relative;
+    width: 38px;
+    height: 22px;
+    flex: none;
+    border: 1.5px solid var(--murekkep);
+    border-radius: 11px;
+    transition: background var(--hiz-1) var(--egri);
+}
+
+.anahtar::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--murekkep);
+    transition: transform var(--hiz-2) var(--egri), background var(--hiz-1);
+}
+
+[aria-checked='true'] .anahtar {
+    background: var(--murekkep);
+}
+
+[aria-checked='true'] .anahtar::after {
+    background: var(--kagit);
+    transform: translateX(16px);
+}
+
+.arama {
+    width: min(380px, 100%);
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    box-shadow: var(--golge);
+}
+
+.arama__satir {
+    display: flex;
+    align-items: center;
+    gap: var(--b2);
+    height: var(--dokunma);
+    padding-left: var(--b3);
+}
+
+.arama__girdi {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: none;
+    font-size: 16px;
+    appearance: none;
+}
+
+.arama__girdi::placeholder {
+    color: var(--murekkep-3);
+    opacity: 1;
+}
+
+.arama__girdi::-webkit-search-cancel-button {
+    display: none;
+}
+
+.arama__girdi:focus-visible {
+    box-shadow: none;
+}
+
+.arama:focus-within {
+    box-shadow: var(--odak);
+}
+
+.arama__sonuc {
+    max-height: max(96px, calc(100cqh - 172px - var(--uyari-pay, 0px)));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.arama__sonuc:not(:empty) {
+    border-top: 1px solid var(--kagit-3);
+}
+
+.arama__secenek {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 48px;
+    padding: var(--b1) var(--b3);
+    cursor: pointer;
+}
+
+.arama__secenek:hover,
+.arama__secenek[aria-selected='true'] {
+    background: var(--kagit-2);
+}
+
+.arama__ad {
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.arama__baglam {
+    font-size: var(--y-alt);
+    color: var(--murekkep-2);
+    line-height: 1.25;
+}
+
+.arama__not:not(:empty) {
+    padding: var(--b3);
+    border-top: 1px solid var(--kagit-3);
+    font-size: var(--y-alt);
+    color: var(--murekkep-2);
+}
+
+/* Top right: the zoom tag where there is room for it, and the share tag under it. */
+.kose {
+    position: absolute;
+    z-index: 10;
+    top: var(--kenar);
+    right: calc(var(--kenar) + env(safe-area-inset-right));
+    display: flex;
+    flex-direction: column;
+    gap: var(--b2);
+}
+
+.yakinlik,
+.paylas {
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    box-shadow: var(--golge);
+}
+
+.yakinlik {
+    display: none;
+    flex-direction: column;
+}
+
+.paylas {
+    display: grid;
+    place-items: center;
+    width: calc(var(--dokunma) + 2px);
+    height: calc(var(--dokunma) + 2px);
+}
+
+.paylas:focus-visible {
+    box-shadow: var(--odak);
+}
+
+.yakinlik button {
+    display: grid;
+    place-items: center;
+    width: var(--dokunma);
+    height: var(--dokunma);
+}
+
+.yakinlik button + button {
+    border-top: 1px solid var(--murekkep);
+}
+
+/* ---- bottom of the map: notice, logo, credits and the cards that rise from the band ----
+   The notice and the © button step aside for an open card. The logo does not: it keeps its
+   place and the card lies over it (see "the logo keeps its place" below). */
+
+.alt {
+    position: absolute;
+    z-index: 10;
+    left: calc(var(--cekmece) + env(safe-area-inset-left));
+    right: env(safe-area-inset-right);
+    bottom: 0;
+    padding: 0 var(--kenar) var(--b2);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'uyari uyari' 'logo kaynak' 'yuva yuva';
+    align-items: end;
+    row-gap: var(--b2);
+    pointer-events: none;
+}
+
+.alt__sol,
+.alt__sag {
+    display: contents;
+}
+
+.alt__sol > *,
+.alt__sag > * {
+    pointer-events: auto;
+}
+
+.uyari {
+    grid-area: uyari;
+    justify-self: start;
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    max-width: 100%;
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-left: 4px solid var(--kiremit);
+    border-radius: var(--yaricap);
+    box-shadow: var(--golge);
+}
+
+.uyari__metin {
+    align-self: center;
+    padding: 6px var(--b3);
+    font-size: 14px;
+    line-height: 1.2;
+}
+
+.uyari__dugme {
+    display: flex;
+    align-items: center;
+    min-height: var(--dokunma);
+    padding: 0 var(--b4);
+    border-left: 1px solid var(--murekkep);
+    font-weight: 600;
+    color: var(--kiremit-koyu);
+    white-space: nowrap;
+}
+
+.uyari__dugme:hover {
+    background: var(--kagit-2);
+}
+
+.mapbox-logo {
+    grid-area: logo;
+    display: block;
+    width: 88px;
+    height: var(--dokunma);
+    margin-bottom: 2px;
+    background: url('../src/components/Map/mapbox-logo.svg') no-repeat left bottom / 88px 23px;
+}
+
+.kaynak {
+    grid-area: kaynak;
+    justify-self: end;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: var(--b2);
+    min-width: 0;
+}
+
+.kaynak__dugme {
+    display: grid;
+    place-items: center;
+    width: var(--dokunma);
+    height: var(--dokunma);
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--murekkep);
+}
+
+.kaynak__dugme::before {
+    content: '';
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    z-index: -1;
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(8, 12, 20, 0.3);
+}
+
+.kaynak__dugme {
+    position: relative;
+    z-index: 0;
+}
+
+.kaynak__metin {
+    display: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0 var(--b3);
+    padding: var(--b2) var(--b3);
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    box-shadow: var(--golge);
+    font-size: var(--y-alt);
+    line-height: 1.7;
+}
+
+.kaynak.acik .kaynak__metin {
+    display: flex;
+}
+
+.kaynak__metin a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--dokunma);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.kaynak__metin a:hover {
+    text-decoration: underline;
+}
+
+.yuva {
+    grid-area: yuva;
+    min-width: 0;
+}
+
+.kart {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    /* Phones: a card may take most of the map, but never reaches the title plate (the ©
+       button rides on top of it). The chooser stays lower: the sheet behind it is what is
+       being chosen. */
+    max-height: max(150px, calc(100cqh - 132px - var(--uyari-pay, 0px)));
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    box-shadow: var(--golge);
+}
+
+.kart__ust {
+    display: flex;
+    align-items: center;
+    flex: none;
+    min-height: var(--dokunma);
+    padding-left: var(--b3);
+    border-bottom: 1px solid var(--murekkep);
+}
+
+.kart__baslik {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--y-govde);
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.kart__deger {
+    padding: 0 var(--b2);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.kart__govde {
+    overflow-y: auto;
+    padding: var(--b3);
+    overscroll-behavior: contain;
+}
+
+.kart__alt-bag {
+    flex: none;
+    min-height: var(--dokunma);
+    padding: 0 var(--b3);
+    border-top: 1px solid var(--kagit-3);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.kart__alt-bag:hover {
+    background: var(--kagit-2);
+}
+
+.liste {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.liste li + li {
+    border-top: 1px solid var(--kagit-3);
+}
+
+.satir {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--b3);
+    width: 100%;
+    min-height: 52px;
+    padding: 6px var(--b3) 6px var(--b4);
+}
+
+.satir:hover {
+    background: var(--kagit-2);
+}
+
+.satir[aria-current='true'] {
+    background: var(--beyaz);
+}
+
+.satir[aria-current='true']::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--kiremit);
+}
+
+/* On the map, under another year: marked, but the stripe belongs to the top one. */
+.satir--altta[aria-current='true']::before {
+    display: none;
+}
+
+.satir[aria-disabled='true'] {
+    cursor: default;
+}
+
+.satir[aria-disabled='true']:not([aria-current='true']):hover {
+    background: none;
+}
+
+.satir__ekle {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.satir__durum {
+    flex: none;
+    font-size: var(--y-alt);
+    color: var(--murekkep-2);
+}
+
+.satir__yil {
+    width: 50px;
+    flex: none;
+    font-size: var(--y-baslik);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+}
+
+.satir__metin {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.satir__ad {
+    font-weight: 500;
+    line-height: 1.25;
+}
+
+.satir[aria-current='true'] .satir__ad {
+    font-weight: 600;
+}
+
+.satir__alt {
+    font-size: var(--y-alt);
+    color: var(--murekkep-2);
+    line-height: 1.25;
+}
+
+.kart--secici {
+    max-height: max(150px, min(60cqh, calc(100cqh - 132px - var(--uyari-pay, 0px))));
+}
+
+/* The logo keeps its place. A card that opens where the logo is lies over it: the logo
+   leaves the layout (its cell would ride up with the row above the card), is pinned to the
+   bottom left corner of the map exactly where it stood, and lies one level below the card.
+   On phones every card is as wide as the map, so every card does this; from 640 px on only
+   the chooser opens on the logo's side (see there). `grid-area: auto` matters: without it
+   the pin would be measured from the logo's old cell, not from the corner. */
+@media (max-width: 639.98px) {
+    .pafta[data-yuzey='secici'] .mapbox-logo,
+    .pafta[data-yuzey='opak'] .mapbox-logo,
+    .pafta[data-yuzey='bilgi'] .mapbox-logo {
+        position: absolute;
+        z-index: -1;
+        grid-area: auto;
+        left: var(--kenar);
+        bottom: calc(var(--b2) * 2);
+    }
+}
+
+/* While comparing, a card that stands under the divider's knob stays below it (sade.js sets
+   the class). On phones the card is as wide as the map and the "©" button rides on top of
+   it, so both stay below the knob. */
+.sahne.ayrac-altta .kart {
+    max-height: max(150px, calc(66cqh - 90px - var(--uyari-pay, 0px)));
+}
+
+/* While the notice is up, whatever shares its column gives it room. */
+.pafta[data-uyari='1'] {
+    --uyari-pay: 52px;
+}
+
+/* opacity card */
+
+.opak {
+    display: flex;
+    align-items: center;
+    gap: var(--b3);
+    padding: var(--b2) var(--b3) var(--b3);
+}
+
+.opak__uc {
+    font-size: var(--y-alt);
+    color: var(--murekkep-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.kaydir {
+    --oran: 100%;
+    flex: 1;
+    min-width: 0;
+    height: var(--dokunma);
+    margin: 0;
+    background: none;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: ew-resize;
+}
+
+.kaydir::-webkit-slider-runnable-track {
+    height: 4px;
+    background: linear-gradient(to right, var(--murekkep) var(--oran), var(--kagit-3) var(--oran));
+    border-radius: 0;
+}
+
+.kaydir::-moz-range-track {
+    height: 4px;
+    background: linear-gradient(to right, var(--murekkep) var(--oran), var(--kagit-3) var(--oran));
+}
+
+.kaydir::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 26px;
+    margin-top: -11px;
+    background: var(--beyaz);
+    border: 1.5px solid var(--murekkep);
+    border-radius: 3px;
+    box-shadow: 0 1px 3px rgba(26, 33, 48, 0.3);
+}
+
+.kaydir::-moz-range-thumb {
+    width: 12px;
+    height: 24px;
+    background: var(--beyaz);
+    border: 1.5px solid var(--murekkep);
+    border-radius: 3px;
+}
+
+.kaydir:focus-visible {
+    box-shadow: none;
+}
+
+.kaydir:focus-visible::-webkit-slider-thumb {
+    box-shadow: var(--odak);
+}
+
+.kaydir:focus-visible::-moz-range-thumb {
+    box-shadow: var(--odak);
+}
+
+/* Several years on top of each other: one row each, the top one first. The rows scroll, the
+   foot of the card stays. */
+
+.katmanlar {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.katman {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto var(--dokunma);
+    grid-template-rows: 26px var(--dokunma);
+    align-items: center;
+    padding-left: var(--b4);
+}
+
+.katman + .katman {
+    border-top: 1px solid var(--kagit-3);
+}
+
+.katman:first-child::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--kiremit);
+}
+
+.katman__ad {
+    align-self: end;
+    overflow: hidden;
+    font-weight: 500;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.katman__deger {
+    align-self: end;
+    padding-left: var(--b2);
+    font-size: var(--y-alt);
+    line-height: 1.4;
+    color: var(--murekkep-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.katman .kaydir {
+    grid-row: 2;
+    grid-column: 1 / 3;
+    width: 100%;
+}
+
+.katman__kaldir {
+    grid-row: 1 / 3;
+    grid-column: 3;
+    height: 100%;
+}
+
+.opak__alt {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    flex: none;
+    min-height: 48px;
+    border-top: 1px solid var(--kagit-3);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.katmanlar + .opak__alt {
+    border-top-color: var(--murekkep);
+}
+
+.opak__ekle {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: var(--b2);
+    padding: 0 var(--b2) 0 var(--b3);
+}
+
+.opak__ekle .ikon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.opak__yalniz {
+    padding: 0 var(--b3) 0 var(--b2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.opak__ekle:hover,
+.opak__yalniz:hover {
+    background: var(--kagit-2);
+}
+
+.opak__dolu {
+    align-self: center;
+    padding-left: var(--b3);
+    font-weight: 400;
+    color: var(--murekkep-2);
+}
+
+/* info card: a short label, not a form. One sheet: what it is and from when, in one line.
+   A year together: its sheets. */
+
+.bilgi__kunye {
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.bilgi__liste {
+    margin: calc(var(--b2) * -1) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.bilgi__yaprak {
+    display: flex;
+    align-items: center;
+    gap: var(--b3);
+    min-height: var(--dokunma);
+    border-bottom: 1px solid var(--kagit-3);
+}
+
+.bilgi__yaprak-metin {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    padding: 5px 0;
+}
+
+.bilgi__yaprak-ad {
+    font-weight: 500;
+    line-height: 1.25;
+}
+
+.bilgi__yaprak-tur {
+    font-size: var(--y-alt);
+    line-height: 1.25;
+    color: var(--murekkep-2);
+}
+
+.bilgi__not {
+    display: grid;
+    gap: var(--b2);
+    margin-top: var(--b3);
+    font-size: var(--y-alt);
+    line-height: 1.4;
+    color: var(--murekkep-2);
+}
+
+.bilgi__eylem {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--b2);
+    margin-top: var(--b3);
+}
+
+.dugme {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--b2);
+    min-height: var(--dokunma);
+    padding: 0 var(--b3);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.dugme:hover {
+    background: var(--kagit-2);
+}
+
+.dugme .ikon {
+    width: 18px;
+    height: 18px;
+}
+
+/* ---- compare ---------------------------------------------------------------------------- */
+
+.ayrac {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    bottom: 0;
+    left: var(--ayrac);
+    width: 0;
+    pointer-events: none;
+}
+
+.ayrac__cizgi {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -1.5px;
+    width: 3px;
+    background: var(--kagit);
+    box-shadow: 0 0 0 1px var(--murekkep);
+}
+
+.ayrac__tutamak {
+    position: absolute;
+    top: 34%;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: var(--dokunma);
+    height: var(--dokunma);
+    margin: -22px 0 0 -22px;
+    background: var(--kagit);
+    border: 1.5px solid var(--murekkep);
+    border-radius: 50%;
+    box-shadow: var(--golge);
+    cursor: ew-resize;
+    touch-action: none;
+    pointer-events: auto;
+}
+
+.ayrac__tutamak:focus-visible {
+    position: absolute;
+}
+
+.ayrac__etiket {
+    position: absolute;
+    top: 34%;
+    margin-top: -13px;
+    height: 26px;
+    padding: 0 var(--b2);
+    display: flex;
+    align-items: center;
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    font-size: var(--y-alt);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.ayrac__etiket--sol {
+    right: 30px;
+}
+
+.ayrac.sol-dar .ayrac__etiket--sol,
+.ayrac.sag-dar .ayrac__etiket--sag {
+    visibility: hidden;
+}
+
+.ayrac__etiket--sag {
+    left: 30px;
+}
+
+/* ---- all layers ---------------------------------------------------------------------------- */
+
+.tumu {
+    position: absolute;
+    z-index: 20;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--kagit);
+}
+
+.tumu__ust {
+    display: flex;
+    align-items: center;
+    flex: none;
+    min-height: 52px;
+    padding: 0 var(--b1) 0 var(--b4);
+}
+
+.tumu__baslik {
+    flex: 1;
+    font-size: var(--y-baslik);
+    font-weight: 600;
+}
+
+.tumu__sayi {
+    padding-right: var(--b2);
+    font-size: var(--y-alt);
+    color: var(--murekkep-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.sekme {
+    display: flex;
+    flex: none;
+    gap: var(--b3);
+    padding: 0 var(--b4);
+    border-bottom: 1px solid var(--murekkep);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.sekme::-webkit-scrollbar {
+    display: none;
+}
+
+.sekme__dugme {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    flex: none;
+    min-width: var(--dokunma);
+    min-height: var(--dokunma);
+    padding: 12px 0 0;
+    margin-bottom: -1px;
+    border-bottom: 3px solid transparent;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--murekkep-2);
+    white-space: nowrap;
+}
+
+.sekme__dugme[aria-pressed='true'] {
+    color: var(--murekkep);
+    border-bottom-color: var(--kiremit);
+    font-weight: 600;
+}
+
+.liste--tumu {
+    flex: 1;
+}
+
+.liste__ara {
+    padding: var(--b4) var(--b4) var(--b1);
+    font-size: var(--y-kucuk);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--murekkep-2);
+    border-top: 1px solid var(--murekkep) !important;
+}
+
+/* ---- the band: caption, ruler, tools --------------------------------------------------- */
+
+.bant {
+    position: relative;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'kunye araclar' 'cetvel cetvel';
+    column-gap: var(--b2);
+    align-items: center;
+    padding: 9px max(var(--kenar), env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(var(--kenar), env(safe-area-inset-left));
+    background: var(--kagit);
+    border-top: 2px solid var(--murekkep);
+}
+
+/* The second, thin line of the sheet border. */
+.bant::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 2px;
+    border-top: 1px solid rgba(26, 33, 48, 0.3);
+    pointer-events: none;
+}
+
+.bant__ilerleme {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -2px;
+    height: 2px;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity var(--hiz-2) 250ms;
+}
+
+.bant.yukleniyor .bant__ilerleme {
+    opacity: 1;
+}
+
+.bant__ilerleme::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 28%;
+    background: var(--kiremit);
+    animation: ilerle 1.1s linear infinite;
+    animation-play-state: paused;
+}
+
+.bant.yukleniyor .bant__ilerleme::before {
+    animation-play-state: running;
+}
+
+@keyframes ilerle {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(460%); }
+}
+
+.kunye {
+    grid-area: kunye;
+    min-width: 0;
+}
+
+.kunye__sec {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'yil sayi' 'ad ad';
+    align-items: center;
+    column-gap: var(--b2);
+    width: 100%;
+    min-height: var(--dokunma);
+    border-radius: var(--yaricap);
+}
+
+.kunye__yil {
+    grid-area: yil;
+    font-size: 27px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.015em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.kunye__ad {
+    grid-area: ad;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.25;
+}
+
+.kunye__alt {
+    display: none;
+    grid-area: alt;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--y-alt);
+    line-height: 1.25;
+    color: var(--murekkep-2);
+}
+
+.kunye__sayi {
+    grid-area: sayi;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    height: 22px;
+    padding: 0 2px 0 6px;
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    font-size: var(--y-kucuk);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.kunye__sayi .ikon {
+    width: 16px;
+    height: 16px;
+}
+
+button.kunye__sec:hover .kunye__sayi,
+button.kunye__sec[aria-expanded='true'] .kunye__sayi {
+    background: var(--murekkep);
+    color: var(--kagit);
+}
+
+/* As high as the tools with their border, also while the hint stands in their place: the
+   band, and with it the bottom edge of the map, must not move between "Bugün" and a sheet. */
+.araclar {
+    grid-area: araclar;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    min-height: calc(var(--dokunma) + 2px);
+}
+
+.ipucu {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    max-width: 190px;
+    font-size: var(--y-alt);
+    line-height: 1.25;
+    color: var(--murekkep-2);
+    text-wrap: balance;
+}
+
+.ipucu strong {
+    font-weight: 600;
+    color: var(--murekkep);
+}
+
+.ipucu__ok {
+    color: var(--kiremit);
+    font-weight: 600;
+}
+
+.ipucu__ek {
+    display: none;
+}
+
+.arac-dizi {
+    display: flex;
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+}
+
+.arac {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--b2);
+    min-width: var(--dokunma);
+    height: var(--dokunma);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.arac + .arac {
+    border-left: 1px solid var(--murekkep);
+}
+
+.arac:hover {
+    background: var(--kagit-2);
+}
+
+.arac[aria-pressed='true'],
+.arac[aria-expanded='true'] {
+    background: var(--murekkep);
+    color: var(--kagit);
+}
+
+.arac.degisik:not([aria-expanded='true']) {
+    color: var(--kiremit-koyu);
+}
+
+.arac__ad {
+    display: none;
+}
+
+/* How many years lie on the map: at the corner of the icon, with or without the word. */
+.arac--opak {
+    position: relative;
+}
+
+.arac__rozet {
+    position: absolute;
+    top: 5px;
+    left: 26px;
+    min-width: 14px;
+    height: 14px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 14px;
+    text-align: center;
+    background: var(--murekkep);
+    color: var(--kagit);
+    border-radius: var(--yaricap);
+}
+
+.arac[aria-expanded='true'] .arac__rozet {
+    background: var(--kagit);
+    color: var(--murekkep);
+}
+
+/* the ruler */
+
+.cetvel {
+    grid-area: cetvel;
+    position: relative;
+    height: 64px;
+    min-width: 0;
+    --taban: 34px;
+}
+
+.cetvel__iz {
+    position: absolute;
+    inset: 0;
+    touch-action: none;
+    cursor: ew-resize;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.cetvel__cizim {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.cetvel__girdi {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.cetvel__taban,
+.cetvel__centik {
+    stroke: var(--murekkep);
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+}
+
+.cetvel__kopuk {
+    stroke: var(--murekkep);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+    shape-rendering: crispEdges;
+}
+
+/* One mark per sheet: a year with five sheets carries a pile of five. */
+.cetvel__yaprak {
+    fill: var(--murekkep-3);
+    stroke: none;
+    shape-rendering: crispEdges;
+}
+
+.etkin .cetvel__yaprak {
+    fill: var(--kagit);
+    stroke: var(--kiremit);
+    stroke-width: 1;
+}
+
+.etkin .cetvel__yaprak.secili {
+    fill: var(--kiremit);
+}
+
+/* A year that lies under the active one. */
+.cetvel__yaprak.altta {
+    fill: var(--kagit);
+    stroke: var(--murekkep);
+    stroke-width: 1;
+}
+
+.cetvel__durak.altta .cetvel__etiket {
+    font-weight: 600;
+    fill: var(--murekkep);
+}
+
+.cetvel__bugun {
+    fill: var(--kagit);
+    stroke: var(--murekkep);
+    stroke-width: 1.5;
+}
+
+.etkin .cetvel__bugun {
+    fill: var(--kiremit);
+    stroke: var(--kiremit);
+}
+
+.cetvel__etiket {
+    font-family: var(--yazi);
+    font-size: 12px;
+    font-weight: 500;
+    fill: var(--murekkep-3);
+    font-variant-numeric: tabular-nums;
+    transition: opacity var(--hiz-1) linear;
+}
+
+.cetvel__etiket.gizli {
+    opacity: 0;
+}
+
+/* The needle: under the drawing, so the marks of the active year sit on it like rungs. */
+.cetvel__igne {
+    position: absolute;
+    top: 0;
+    left: -1px;
+    width: 2px;
+    height: calc(var(--taban) + 6px);
+    background: var(--kiremit);
+    pointer-events: none;
+    will-change: transform;
+}
+
+/* The handle: the year under the needle, as a tag one can take hold of. */
+.cetvel__tutamak {
+    position: absolute;
+    top: calc(var(--taban) + 5px);
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 6px;
+    background: var(--murekkep);
+    color: var(--kagit);
+    border-radius: var(--yaricap);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+    will-change: transform;
+}
+
+.cetvel__tutamak::before,
+.cetvel__tutamak::after {
+    content: '';
+    width: 0;
+    height: 0;
+    border: 4px solid transparent;
+    opacity: 0.7;
+}
+
+/* The arrows step one stop back or on; at either end the one that leads nowhere fades. */
+.cetvel__tutamak.ilk::before,
+.cetvel__tutamak.son::after {
+    opacity: 0.25;
+}
+
+.cetvel__tutamak::before {
+    border-left-width: 0;
+    border-right: 5px solid currentColor;
+}
+
+.cetvel__tutamak::after {
+    border-right-width: 0;
+    border-left: 5px solid currentColor;
+}
+
+.cetvel__igne.yerlesiyor,
+.cetvel__tutamak.yerlesiyor {
+    transition: transform var(--hiz-2) var(--egri);
+}
+
+.cetvel.suruklenirken .cetvel__tutamak {
+    background: var(--kiremit-koyu);
+    box-shadow: 0 3px 10px rgba(26, 33, 48, 0.35);
+}
+
+.cetvel.odakta .cetvel__tutamak {
+    box-shadow: var(--odak);
+}
+
+/* ---- markers on the map --------------------------------------------------------------------- */
+
+.isaret-halka {
+    width: 44px;
+    height: 44px;
+    border: 2px solid var(--kiremit);
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--kagit), inset 0 0 0 2px var(--kagit);
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+    touch-action: none;
+    transition: background-color 160ms ease;
+}
+
+.isaret-halka:hover,
+.isaret-halka:active {
+    background: rgba(244, 238, 225, 0.45);
+}
+
+.isaret-halka:focus-visible {
+    position: absolute;
+    box-shadow: var(--odak);
+}
+
+.isaret-halka::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    background: var(--kiremit);
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--kagit);
+}
+
+.isaret-yer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+}
+
+.isaret-yer__nokta {
+    width: 14px;
+    height: 14px;
+    flex: none;
+    background: var(--kiremit);
+    border: 2px solid var(--kagit);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--murekkep);
+}
+
+.isaret-yer__ad {
+    display: flex;
+    align-items: center;
+    padding: 1px 7px;
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    font-family: var(--yazi);
+    font-size: var(--y-alt);
+    font-weight: 600;
+    color: var(--murekkep);
+    white-space: nowrap;
+}
+
+/* Small to look at, finger-sized to press: the target reaches past the tag. */
+.isaret-yer__kapat {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin: 0 -5px 0 3px;
+    pointer-events: auto;
+}
+
+.isaret-yer__kapat::after {
+    content: '';
+    position: absolute;
+    inset: -12px -14px -12px -8px;
+}
+
+.isaret-yer__kapat .ikon {
+    width: 13px;
+    height: 13px;
+}
+
+.isaret-ben {
+    width: 18px;
+    height: 18px;
+    background: var(--murekkep);
+    border: 3px solid var(--kagit);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--murekkep), 0 0 0 8px rgba(244, 238, 225, 0.35);
+}
+
+/* ---- about and toast ------------------------------------------------------------------------- */
+
+.hakkinda {
+    width: min(600px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    padding: 0;
+    color: var(--murekkep);
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    box-shadow: var(--golge);
+}
+
+.hakkinda::backdrop {
+    background: rgba(11, 15, 23, 0.55);
+}
+
+.hakkinda__ic {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 26px);
+}
+
+.hakkinda__ust {
+    display: flex;
+    align-items: center;
+    flex: none;
+    min-height: 56px;
+    padding: 0 var(--b2) 0 var(--b5);
+    border-bottom: 1px solid var(--murekkep);
+}
+
+.hakkinda__ust h2 {
+    flex: 1;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.hakkinda__govde {
+    overflow-y: auto;
+    padding: var(--b4) var(--b5) var(--b5);
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+.hakkinda__govde p + p,
+.hakkinda__govde ul + p {
+    margin-top: var(--b3);
+}
+
+.hakkinda__govde h3 {
+    margin: var(--b5) 0 var(--b2);
+    font-size: var(--y-kucuk);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--kiremit-koyu);
+}
+
+.hakkinda__govde ul {
+    list-style: none;
+}
+
+.hakkinda__govde li {
+    position: relative;
+    padding-left: 18px;
+}
+
+.hakkinda__govde li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 0.72em;
+    width: 8px;
+    border-top: 1.5px solid var(--murekkep);
+}
+
+.hakkinda__not {
+    font-size: var(--y-alt);
+    color: var(--murekkep-2);
+}
+
+.hakkinda__alt {
+    display: flex;
+    flex: none;
+    gap: var(--b2);
+    padding: var(--b3) var(--b5);
+    border-top: 1px solid var(--murekkep);
+}
+
+.hakkinda__alt a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--dokunma);
+    padding: 0 var(--b3);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.hakkinda__alt a:hover {
+    background: var(--kagit-2);
+}
+
+.bildirim {
+    position: fixed;
+    z-index: 40;
+    left: 50%;
+    top: 68px;
+    max-width: calc(100vw - 24px);
+    padding: var(--b2) var(--b4);
+    background: var(--murekkep);
+    color: var(--kagit);
+    border-radius: var(--yaricap);
+    font-size: 14px;
+    font-weight: 500;
+    opacity: 0;
+    transform: translate(-50%, -6px);
+    transition: opacity var(--hiz-2), transform var(--hiz-2) var(--egri);
+    pointer-events: none;
+}
+
+.bildirim.acik {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* On a phone the search field takes the whole width, the share tag's corner too. */
+.pafta[data-yuzey='arama'] .kose {
+    visibility: hidden;
+}
+
+/* On a phone the list of all layers takes the whole sheet; the ruler stays below it. */
+.pafta[data-yuzey='tumu'] .kose,
+.pafta[data-yuzey='tumu'] .ust,
+.pafta[data-yuzey='tumu'] .alt,
+.pafta[data-yuzey='tumu'] .ayrac {
+    visibility: hidden;
+}
+
+/* ---- wider than a phone ---------------------------------------------------------------- */
+
+@media (min-width: 400px) {
+    .ipucu {
+        max-width: 230px;
+    }
+
+    .kunye__yil {
+        font-size: var(--y-yil);
+    }
+}
+
+@media (min-width: 640px) {
+    :root {
+        --kenar: 16px;
+    }
+
+    .pafta[data-yuzey='arama'] .kose {
+        visibility: visible;
+    }
+
+    .alt {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: var(--b3);
+        padding-bottom: var(--b3);
+    }
+
+    /* Left: [chooser card] [notice over logo]. Right: [credits] [opacity or info card]. */
+    .alt__sol {
+        flex: 0 1 auto;
+        display: grid;
+        grid-template-columns: auto minmax(0, auto);
+        grid-template-rows: 1fr auto;
+        grid-template-areas: 'yuva uyari' 'yuva logo';
+        align-items: end;
+        justify-items: start;
+        row-gap: var(--b2);
+        min-width: 0;
+    }
+
+    /* The cards on the right do not reach the logo: it stays in the layout. The chooser
+       opens on top of it: the logo is pinned where it stood, one level below the card, and
+       the notice then stands on the band's edge beside the card. */
+    .pafta[data-yuzey='secici'] .mapbox-logo {
+        position: absolute;
+        z-index: -1;
+        left: var(--kenar);
+        bottom: var(--b3);
+    }
+
+    .pafta[data-yuzey='secici'] .alt__sol {
+        row-gap: 0;
+    }
+
+    .sahne.ayrac-altta .kart {
+        max-height: max(140px, calc(66cqh - 42px));
+    }
+
+    .alt__sag {
+        flex: 1 1 0;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-end;
+        min-width: 0;
+    }
+
+    .kaynak {
+        flex: 0 1 auto;
+    }
+
+    .yuva--sag {
+        flex: none;
+    }
+
+    .kart,
+    .kart--secici {
+        --uyari-pay: 0px;
+    }
+
+    .yuva--sol > .kart:not([hidden]) {
+        margin-right: var(--b3);
+    }
+
+    .yuva--sag > .kart:not([hidden]) {
+        margin-left: var(--b3);
+    }
+
+    .kart,
+    .kart--secici {
+        width: 360px;
+        max-height: max(150px, calc(100cqh - 92px));
+    }
+
+    .kart--opak {
+        width: 320px;
+    }
+
+    .ipucu {
+        max-width: none;
+    }
+
+    .ipucu__ek {
+        display: block;
+    }
+}
+
+/* Zoom buttons: only where there is a pointer-sized corner to spare. Elsewhere (phones in
+   either direction) pinch, double tap and the menu row do the job. */
+@media (min-width: 768px) and (min-height: 481px) {
+    .yakinlik {
+        display: flex;
+    }
+
+    .menu__satir--yakinlik {
+        display: none;
+    }
+
+    /* The cards on the right stop below the zoom and share buttons. */
+    .yuva--sag > .kart {
+        max-height: max(150px, calc(100cqh - 190px));
+    }
+}
+
+@media (min-width: 768px) {
+    .tumu {
+        inset: 0 auto 0 0;
+        width: 340px;
+        border-right: 2px solid var(--murekkep);
+    }
+
+    .pafta[data-yuzey='tumu'] {
+        --cekmece: 340px;
+    }
+
+    .pafta[data-yuzey='tumu'] .kose,
+    .pafta[data-yuzey='tumu'] .ust,
+    .pafta[data-yuzey='tumu'] .alt,
+    .pafta[data-yuzey='tumu'] .ayrac {
+        visibility: visible;
+    }
+
+    .arac {
+        padding: 0 var(--b3);
+    }
+
+    .arac__ad {
+        display: inline;
+    }
+
+    .kunye__sec {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: 'yil ad sayi' 'yil alt sayi';
+        column-gap: var(--b3);
+        width: auto;
+        max-width: 100%;
+    }
+
+    .kunye__yil {
+        font-size: 34px;
+        min-width: 2.6em;
+    }
+
+    .kunye__ad {
+        align-self: end;
+        font-size: var(--y-govde);
+    }
+
+    .kunye__alt {
+        display: block;
+        align-self: start;
+    }
+
+    .kunye__sayi {
+        height: 26px;
+        font-size: var(--y-alt);
+    }
+
+    .cetvel {
+        height: 68px;
+    }
+
+    .bant {
+        padding-top: 10px;
+        column-gap: var(--b4);
+    }
+}
+
+/* Roomy screens with a mouse: a small © button. The credits stand beside it for the first
+   seconds (.ilk), then fold into the panel. Touch screens show the button only, and its panel
+   has finger-sized links. */
+@media (min-width: 1024px) and (min-height: 481px) and (hover: hover) and (pointer: fine) {
+    .kaynak {
+        position: relative;
+        flex-direction: row-reverse;
+        align-items: center;
+        gap: 0;
+        background: rgba(244, 238, 225, 0.92);
+        border-radius: var(--yaricap);
+        font-size: var(--y-kucuk);
+        line-height: 24px;
+    }
+
+    .kaynak__dugme {
+        width: 26px;
+        height: 24px;
+        font-size: 14px;
+    }
+
+    .kaynak__dugme::before {
+        display: none;
+    }
+
+    .kaynak__dugme:hover {
+        color: var(--kiremit-koyu);
+    }
+
+    .kaynak__metin a {
+        min-height: 24px;
+    }
+
+    .kaynak.ilk:not(.acik) .kaynak__metin {
+        display: flex;
+        flex-wrap: nowrap;
+        padding: 0 var(--b1) 0 var(--b2);
+        background: none;
+        border: 0;
+        box-shadow: none;
+        font-size: inherit;
+        line-height: inherit;
+    }
+
+    .kaynak.acik .kaynak__metin {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + var(--b2));
+        flex-direction: column;
+        flex-wrap: nowrap;
+    }
+}
+
+@media (min-width: 1024px) {
+    .tumu,
+    .pafta[data-yuzey='tumu'] {
+        --cekmece: 380px;
+    }
+
+    .tumu {
+        width: 380px;
+    }
+}
+
+/* One line: caption | ruler | tools — the bottom margin of a map sheet. */
+@media (min-width: 1200px), (max-height: 480px) and (min-width: 640px) {
+    .bant {
+        grid-template-columns: var(--kunye-w, clamp(300px, 26vw, 400px)) minmax(0, 1fr) var(--arac-w, 304px);
+        grid-template-areas: 'kunye cetvel araclar';
+        column-gap: var(--b5);
+        padding-top: 8px;
+        padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    }
+
+    .ipucu {
+        max-width: none;
+    }
+}
+
+@media (min-width: 1200px) {
+    .bant {
+        padding-left: var(--b5);
+        padding-right: var(--b5);
+    }
+
+    .ust {
+        top: var(--b4);
+    }
+}
+
+/* A phone held sideways: every pixel of height counts. */
+@media (max-height: 480px) and (min-width: 640px) {
+    .bant {
+        --kunye-w: 216px;
+        --arac-w: 134px;
+        column-gap: var(--b4);
+        padding-top: 6px;
+        padding-bottom: calc(3px + env(safe-area-inset-bottom));
+    }
+
+    .cetvel {
+        height: 60px;
+    }
+
+    .kunye__sec {
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas: 'yil sayi' 'ad ad';
+        column-gap: var(--b2);
+        width: 100%;
+    }
+
+    .kunye__yil {
+        font-size: 26px;
+        min-width: 0;
+    }
+
+    .kunye__ad {
+        font-size: 14px;
+        align-self: center;
+    }
+
+    .kunye__alt {
+        display: none;
+    }
+
+    .kunye__sayi {
+        height: 22px;
+        font-size: var(--y-kucuk);
+    }
+
+    .arac {
+        padding: 0;
+    }
+
+    .arac__ad,
+    .ipucu__ek {
+        display: none;
+    }
+
+    .ipucu {
+        font-size: var(--y-kucuk);
+    }
+
+    .kart,
+    .kart--secici {
+        max-height: max(140px, calc(100cqh - 84px));
+    }
+
+    .tumu,
+    .pafta[data-yuzey='tumu'] {
+        --cekmece: 340px;
+    }
+
+    .tumu {
+        width: 340px;
+    }
+
+    .menu:not([hidden]) {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: min(540px, 100%);
+        padding: 0;
+    }
+
+    .menu__satir {
+        min-height: var(--dokunma);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+
+    .bant__ilerleme::before {
+        width: 100%;
+        animation: none;
+        opacity: 0.6;
+    }
+}
+
+@media (forced-colors: active) {
+    :focus-visible {
+        outline: 3px solid Highlight;
+        outline-offset: 2px;
+    }
+}

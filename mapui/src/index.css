@@ -10,7 +10,8 @@ body,
   overscroll-behavior: none;
 }
 
-body {
+/* Old pages keep their system font; the Pafta page gets its own from pafta.css. */
+body:not(:has(#pafta)) {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans',
     Roboto, Arial, sans-serif;

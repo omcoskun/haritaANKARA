@@ -351,8 +351,8 @@ const layerDefinitions = [
         source: "mapbox://omcoskun.ankara-hava-hacettepe",
         minzoom: 0,
         maxzoom: 22,
-        displayName: "Hacettepe (hava fotoğrafı, tarihi belirsiz)",
-        shortName: "Hacettepe hava fotoğrafı",
+        displayName: "~1975 Hacettepe",
+        shortName: "Hacettepe ~1975",
         originalImage: originalImage("1950_hacettepe.jpg"),
         category: MAP_CONSTANTS.AERIAL_TXT
     },
@@ -361,8 +361,8 @@ const layerDefinitions = [
         source: "mapbox://ibrahimsaricicek.ankara-hava-gar-okan",
         minzoom: 0,
         maxzoom: 22,
-        displayName: "Gar (hava fotoğrafı)",
-        shortName: "Gar hava fotoğrafı",
+        displayName: "1939 Gar",
+        shortName: "Gar 1939",
         originalImage: originalImage("havaGar.jpg"),
         category: MAP_CONSTANTS.AERIAL_TXT
     },
@@ -371,8 +371,8 @@ const layerDefinitions = [
         source: "mapbox://ibrahimsaricicek.ankara-hava-kale-okan",
         minzoom: 0,
         maxzoom: 22,
-        displayName: "Kale (hava fotoğrafı)",
-        shortName: "Kale hava fotoğrafı",
+        displayName: "1939 Kale",
+        shortName: "Kale 1939",
         originalImage: originalImage("havaKale.jpg"),
         category: MAP_CONSTANTS.AERIAL_TXT
     },

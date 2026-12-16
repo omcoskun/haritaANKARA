@@ -36,9 +36,9 @@ describe('layer presentation titles', () => {
     });
 
     test('keeps unknown years on the original short name with explicit metadata', () => {
-        const presentation = getLayerPresentation(byId['ankara-hava-gar-okan']);
-        expect(presentation.title).toBe('Gar hava fotoğrafı');
-        expect(presentation.rowTitle).toBe('Gar hava fotoğrafı');
+        const presentation = getLayerPresentation(byId['ankara-resimli-eglenceli']);
+        expect(presentation.title).toBe('Resimli Ankara');
+        expect(presentation.rowTitle).toBe('Resimli Ankara');
         expect(presentation.yearBadge).toBe('—');
         expect(presentation.metadata).toBe('Tarihi bilinmiyor');
         expect(presentation.unknownYear).toBe(true);

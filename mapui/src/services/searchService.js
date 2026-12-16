@@ -20,6 +20,15 @@ export function foldTurkish(value) {
         .trim();
 }
 
+// "Karanfil Sokağı" and "Karanfil Sokak" are the same to whoever is looking for it. Works on
+// folded text, on whole words only, so a word still being typed is left alone.
+const STREET_WORDS = { sokagi: 'sokak', caddesi: 'cadde', bulvari: 'bulvar', yolu: 'yol' };
+const plainStreetWords = folded => folded.replace(/(^| )(sokagi|caddesi|bulvari|yolu)(?= |$)/g, (all, before, word) => before + STREET_WORDS[word]);
+
+// Among equals the one nearest to the old city, which the sheets show, comes first.
+const CITY = MAP_CONSTANTS.START_VIEW.center;
+const distanceToCity = center => (isFinitePoint(center) ? Math.hypot((center[0] - CITY[0]) * 0.77, center[1] - CITY[1]) : Infinity);
+
 function isFinitePoint(center) {
     return Array.isArray(center)
         && center.length === 2
@@ -97,8 +106,17 @@ export function preparePlaces(places = []) {
         const nameKey = keys[0] || '';
         const type = place.type || '';
         const street = STREET_TYPE_SET.has(type);
+        if (street) {
+            keys.slice().forEach(key => {
+                const plain = plainStreetWords(key);
+                if (!seen.has(plain)) {
+                    seen.add(plain);
+                    keys.push(plain);
+                }
+            });
+        }
         const rankNumber = typeof place.rank === 'number' && Number.isFinite(place.rank) ? place.rank : 99;
-        const nameLength = String(place.name || '').length;
+        const nameLength = (street ? plainStreetWords(nameKey) : String(place.name || '')).length;
         return {
             place,
             keys,
@@ -106,6 +124,7 @@ export function preparePlaces(places = []) {
             street,
             rankNumber,
             nameLength,
+            distance: distanceToCity(place.center),
             inBounds: isInsideBounds(place.center, MAP_CONSTANTS.MAX_BOUNDS)
         };
     });
@@ -126,6 +145,7 @@ function toPrepared(places) {
 function cheapLess(a, b) {
     if (a.entry.rankNumber !== b.entry.rankNumber) return a.entry.rankNumber < b.entry.rankNumber;
     if (a.entry.nameLength !== b.entry.nameLength) return a.entry.nameLength < b.entry.nameLength;
+    if (a.entry.distance !== b.entry.distance) return a.entry.distance < b.entry.distance;
     return a.entry.nameKey < b.entry.nameKey;
 }
 
@@ -146,6 +166,7 @@ function compareCandidates(a, b) {
     if (a.match !== b.match) return a.match - b.match;
     if (a.entry.rankNumber !== b.entry.rankNumber) return a.entry.rankNumber - b.entry.rankNumber;
     if (a.entry.nameLength !== b.entry.nameLength) return a.entry.nameLength - b.entry.nameLength;
+    if (a.entry.distance !== b.entry.distance) return a.entry.distance - b.entry.distance;
     return a.entry.place.name.localeCompare(b.entry.place.name, 'tr');
 }
 
@@ -155,13 +176,14 @@ function candidateInBounds(entry, bounds) {
 }
 
 // Search a prepared index. Ranking: exact > prefix > word-prefix > substring, then rank
-// (districts and places before streets), then the shorter name. Results are capped and at most
+// (districts and places before streets), then the shorter name, then the nearer one. Results are capped and at most
 // half of them may be streets when non-street matches exist, so streets cannot hide a mahalle.
 export function searchPrepared(prepared, query, {
     maxResults = DEFAULT_MAX_RESULTS,
     bounds = MAP_CONSTANTS.MAX_BOUNDS
 } = {}) {
     const foldedQuery = foldTurkish(query);
+    const streetQuery = plainStreetWords(foldedQuery);
     const limit = Math.max(0, Math.floor(Number(maxResults) || 0));
     if (!foldedQuery || limit === 0 || !Array.isArray(prepared) || prepared.length === 0) return [];
 
@@ -178,8 +200,9 @@ export function searchPrepared(prepared, query, {
         if (!entry.keys.length || !candidateInBounds(entry, bounds)) continue;
         let best = 4;
         const keys = entry.keys;
+        const wanted = entry.street ? streetQuery : foldedQuery;
         for (let keyIndex = 0; keyIndex < keys.length; keyIndex++) {
-            const rank = rankKey(keys[keyIndex], foldedQuery);
+            const rank = rankKey(keys[keyIndex], wanted);
             if (rank < best) {
                 best = rank;
                 if (best === 0) break;

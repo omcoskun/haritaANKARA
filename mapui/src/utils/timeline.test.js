@@ -49,7 +49,7 @@ describe('buildTimeline', () => {
     test('groups the catalog years in order without duplicates', () => {
         expect(timelineYearKeys(timeline)).toEqual([
             1924, 1928, 1929, 1930, 1932, 1934, 1936, 1937, 1938, 1939, 1940,
-            1950, 1957, 1960, 1967, 1972, 1982, 1998, 2000, 2011, 2018
+            1950, 1957, 1960, 1967, 1972, 1975, 1982, 1998, 2000, 2011, 2018
         ]);
         expect(TODAY_KEY).toBe('today');
         expect(TODAY_LABEL).toBe('Bugün');
@@ -57,12 +57,7 @@ describe('buildTimeline', () => {
 
     test('keeps null-year catalog layers out of the timeline but marks approximate groups', () => {
         const nullYears = layers.filter(layer => layer.year === null).map(layer => layer.id).sort();
-        expect(nullYears).toEqual([
-            'ankara-hacettepe',
-            'ankara-hava-gar-okan',
-            'ankara-hava-kale-okan',
-            'ankara-resimli-eglenceli'
-        ]);
+        expect(nullYears).toEqual(['ankara-resimli-eglenceli']);
         const timelineLayerIds = new Set(timeline.flatMap(group => group.layers.map(layer => layer.id)));
         nullYears.forEach(id => expect(timelineLayerIds.has(id)).toBe(false));
         expect(groupFor(1928).yearApproximate).toBe(true);
@@ -77,7 +72,7 @@ describe('buildTimeline', () => {
             'clbshfshp005214o7ad5sw4pi',
             'ibrahimsaricicek-1934'
         ]);
-        expect(groupFor(1939).layers).toHaveLength(3);
+        expect(groupFor(1939).layers).toHaveLength(5);
         expect(groupFor(1937).layers).toHaveLength(2);
     });
 

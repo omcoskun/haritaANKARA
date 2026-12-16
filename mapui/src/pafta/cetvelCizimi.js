@@ -1,0 +1,594 @@
+// The time ruler ("zaman cetveli"): the scale is the archive, the needle is the visitor.
+// Framework-free; Cetvel.jsx wraps it for React.
+//
+// stops: [{ key, kind: 'undated' | 'year' | 'today', label, tick?, year, count }]
+//   label  what the handle says when the needle is on the stop ("1940", "~1928", "Tarihsiz")
+//   tick   what the scale prints under the stop when it differs from the label ("?")
+// Options:
+//   index                       the stop the needle starts on (default: the last, "Bugün")
+// Callbacks:
+//   onPreview(index)            the needle is over another stop (fires while dragging)
+//   onCommit(index, { final })  the visitor has settled on a stop
+//   onEngage()                  first touch of the ruler in this gesture
+const SVG = 'http://www.w3.org/2000/svg';
+
+const PAD = 16; // the first and last stop keep this distance from the ends of the track
+const LABEL_FONT = '500 12px Jost, sans-serif';
+const LABEL_GAP = 8;
+const BELOW = 30; // room under the baseline for the row of years and the handle
+const BREAK = 24; // least gap that sets the undated pile apart from the scale
+const DWELL_MS = 140;
+const KEY_COMMIT_MS = 220;
+const DRAG_PX = 5; // movement that turns a handle press into a drag
+const REPEAT_MS = 900; // second tap within this time keeps the handle direction
+const REPEAT_PX = 16; // and this far from the last tap
+
+function svg(tag, attrs = {}) {
+    const node = document.createElementNS(SVG, tag);
+    Object.keys(attrs).forEach(name => node.setAttribute(name, attrs[name]));
+    return node;
+}
+
+// The handle can be moving in a CSS transition, so hit-test its actual screen rectangle and split
+// it at the visible midpoint. The right half owns the exact midpoint.
+export function hitHandle(x, y, rect) {
+    return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+}
+
+export function handleDirection(x, rect) {
+    return x < (rect.left + rect.right) / 2 ? -1 : 1;
+}
+
+export function canRepeat(lastTap, x, y, time) {
+    if (!lastTap) return false;
+    const elapsed = time - lastTap.time;
+    if (elapsed < 0 || elapsed > REPEAT_MS) return false;
+    return Math.hypot(x - lastTap.x, y - lastTap.y) <= REPEAT_PX;
+}
+
+export function isDragMove(startX, startY, x, y) {
+    return Math.hypot(x - startX, y - startY) >= DRAG_PX;
+}
+
+// A drag keeps the needle's original grab offset: pointer travel is added to the needle's
+// position at the press, clamped to the stop range, then put back in viewport px for pointerTo().
+export function dragPosition(needleX, startX, clientX, trackLeft, minX, maxX) {
+    const localX = needleX + clientX - startX;
+    return trackLeft + Math.min(Math.max(localX, minX), maxX);
+}
+
+// Stop positions: every gap gets a guaranteed minimum (so each stop can be hit), and what is
+// left of the width is shared out in proportion to the years that passed between two stops.
+export function stopPositions(stops, width, thisYear, breakGap = BREAK) {
+    const count = stops.length;
+    if (count === 0) return [];
+    const usable = Math.max(1, width - PAD * 2);
+    if (count === 1) return [PAD + usable / 2];
+    const gaps = count - 1;
+    // The undated pile sits apart from the scale: a fixed break, no elapsed time.
+    const isBreak = i => stops[i].kind === 'undated' || stops[i + 1].kind === 'undated';
+    let breaks = 0;
+    for (let i = 0; i < gaps; i++) if (isBreak(i)) breaks += 1;
+    const timed = gaps - breaks;
+    if (timed === 0) return stops.map((stop, i) => PAD + (usable * i) / gaps);
+    const breakWidth = Math.min(breakGap, usable / gaps + 16);
+    const scale = usable - breakWidth * breaks;
+    const even = scale / timed;
+    // Narrow rulers stay close to even spacing; wide ones show the real passage of time.
+    const share = even <= 16 ? 0.85 : even >= 32 ? 0.55 : 0.85 - ((even - 16) / 16) * 0.3;
+    const minimum = even * share;
+    const yearOf = stop => (stop.kind === 'today' ? thisYear : stop.year);
+    const weights = [];
+    for (let i = 0; i < gaps; i++) {
+        weights.push(isBreak(i) ? 0 : Math.max(0, yearOf(stops[i + 1]) - yearOf(stops[i])));
+    }
+    const total = weights.reduce((sum, value) => sum + value, 0) || 1;
+    const spare = scale - minimum * timed;
+    const positions = [PAD];
+    for (let i = 0; i < gaps; i++) {
+        const gap = isBreak(i) ? breakWidth : minimum + (spare * weights[i]) / total;
+        positions.push(positions[i] + gap);
+    }
+    return positions;
+}
+
+export function createCetvel(root, { stops, onPreview, onCommit, onEngage, thisYear, index: startIndex }) {
+    const track = root.querySelector('.cetvel__iz');
+    const input = root.querySelector('.cetvel__girdi');
+    const drawing = root.querySelector('.cetvel__cizim');
+
+    // The needle lies under the drawing (the sheets of the active year are punched out of it);
+    // the handle lies over it (it covers the printed year with its own).
+    const needle = document.createElement('div');
+    needle.className = 'cetvel__igne';
+    needle.setAttribute('aria-hidden', 'true');
+    track.insertBefore(needle, drawing);
+    const handle = document.createElement('div');
+    handle.className = 'cetvel__tutamak';
+    handle.setAttribute('aria-hidden', 'true');
+    const handleText = document.createElement('span');
+    handleText.className = 'cetvel__tutamak-yazi';
+    handle.appendChild(handleText);
+    track.appendChild(handle);
+
+    let width = 0;
+    let height = 0;
+    let xs = [];
+    let index = Number.isInteger(startIndex) ? Math.min(Math.max(startIndex, 0), stops.length - 1) : stops.length - 1;
+    const picks = stops.map(() => [0]); // which sheets of each pile are on the map
+    let altta = new Map(); // stop index -> its sheets that lie on the map under another year
+    let destroyed = false;
+    let dragging = false;
+    let dragX = null;
+    let gesture = null; // { pointerId, handle, startX, startY, direction, needleX } while pressed
+    let lastTap = null; // { x, y, time, direction } of the last successful handle tap
+    let dwellTimer = null;
+    let keyTimer = null;
+    let committed = index;
+    let nodes = [];
+    let baseLabels = new Set();
+    let labelBoxes = [];
+    let handleWidths = [];
+    let byKeyboard = false;
+    let pointerFocus = false;
+    const measure = document.createElement('canvas').getContext('2d');
+    const tickOf = stop => (stop.tick === undefined ? stop.label : stop.tick);
+
+    input.min = '0';
+    input.max = String(stops.length - 1);
+    input.step = '1';
+    input.value = String(index);
+
+    function labelWidth(text) {
+        measure.font = LABEL_FONT;
+        return Math.ceil(measure.measureText(text).width);
+    }
+
+    function boxFor(i) {
+        const w = labelWidth(tickOf(stops[i]));
+        const centre = Math.min(Math.max(xs[i], w / 2 + 1), width - w / 2 - 1);
+        return { left: centre - w / 2, right: centre + w / 2, centre };
+    }
+
+    // Where the handle sits for a needle at x: centred, but never past the ends of the track.
+    function handleBox(i, x) {
+        const w = handleWidths[i] || 56;
+        const centre = Math.min(Math.max(x, w / 2), width - w / 2);
+        return { left: centre - w / 2, right: centre + w / 2, centre };
+    }
+
+    const clash = (a, b, gap = LABEL_GAP) => a.left < b.right + gap && b.left < a.right + gap;
+
+    // Labels that are always on: the two ends first, then whichever stop is farthest from the
+    // labels already placed, until nothing more fits.
+    function chooseLabels() {
+        const boxes = stops.map((stop, i) => boxFor(i));
+        const chosen = [];
+        const tryAdd = i => {
+            if (chosen.some(j => clash(boxes[i], boxes[j]))) return false;
+            chosen.push(i);
+            return true;
+        };
+        const last = stops.length - 1;
+        tryAdd(last);
+        if (stops[0].kind === 'undated') tryAdd(0);
+        const firstYear = stops.findIndex(stop => stop.kind === 'year');
+        if (firstYear !== -1) tryAdd(firstYear);
+        for (;;) {
+            let best = -1;
+            let bestDistance = -1;
+            for (let i = 0; i < stops.length; i++) {
+                if (chosen.includes(i)) continue;
+                if (chosen.some(j => clash(boxes[i], boxes[j]))) continue;
+                const distance = Math.min(...chosen.map(j => Math.abs(xs[i] - xs[j])));
+                if (distance > bestDistance) {
+                    bestDistance = distance;
+                    best = i;
+                }
+            }
+            if (best === -1) break;
+            chosen.push(best);
+        }
+        baseLabels = new Set(chosen);
+        labelBoxes = boxes;
+    }
+
+    function measureHandles() {
+        const keep = handleText.textContent;
+        handleWidths = stops.map(stop => {
+            handleText.textContent = stop.label;
+            return Math.ceil(handle.getBoundingClientRect().width);
+        });
+        handleText.textContent = keep;
+    }
+
+    function layout() {
+        if (destroyed) return;
+        const rect = track.getBoundingClientRect();
+        if (rect.width < 10) return;
+        width = rect.width;
+        height = rect.height;
+        // The break beside the undated pile is wide enough to print "?" next to the first year.
+        let breakGap = BREAK;
+        if (stops.length > 1 && stops[0].kind === 'undated') {
+            breakGap = Math.max(BREAK, Math.ceil(labelWidth(tickOf(stops[0])) / 2 + labelWidth(tickOf(stops[1])) / 2 + LABEL_GAP + 2));
+        }
+        xs = stopPositions(stops, width, thisYear, breakGap);
+        chooseLabels();
+        measureHandles();
+
+        const base = Math.round(height - BELOW) + 0.5;
+        const tallest = Math.max(1, ...stops.map(stop => stop.count));
+        let narrowest = Infinity;
+        for (let i = 1; i < xs.length; i++) narrowest = Math.min(narrowest, xs[i] - xs[i - 1]);
+        // A sheet mark is as wide as the tightest gap allows and as tall as the tallest pile allows.
+        const sheetW = Math.max(5, Math.min(12, Math.floor(narrowest - 3)));
+        const step = Math.max(4, Math.min(6, Math.floor((base - 8) / tallest)));
+        const sheetH = step - 2;
+        root.style.setProperty('--taban', `${base}px`);
+
+        drawing.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        drawing.setAttribute('width', width);
+        drawing.setAttribute('height', height);
+        while (drawing.firstChild) drawing.removeChild(drawing.firstChild);
+
+        const firstYear = stops.findIndex(stop => stop.kind === 'year');
+        const last = stops.length - 1;
+        if (stops[0].kind === 'undated' && firstYear > 0) {
+            drawing.appendChild(svg('line', {
+                x1: xs[0], x2: xs[firstYear], y1: base, y2: base, class: 'cetvel__kopuk'
+            }));
+        }
+        drawing.appendChild(svg('line', {
+            x1: xs[Math.max(firstYear, 0)], x2: xs[last], y1: base, y2: base, class: 'cetvel__taban'
+        }));
+
+        nodes = stops.map((stop, i) => {
+            const group = svg('g', { class: `cetvel__durak cetvel__durak--${stop.kind}` });
+            const x = Math.round(xs[i]) + 0.5;
+            if (stop.kind !== 'today') {
+                group.appendChild(svg('line', { x1: x, x2: x, y1: base, y2: base + 5, class: 'cetvel__centik' }));
+            }
+            const sheets = [];
+            for (let k = 0; k < stop.count; k++) {
+                const sheet = svg('rect', {
+                    x: x - sheetW / 2,
+                    y: base - 4.5 - sheetH - k * step,
+                    width: sheetW,
+                    height: sheetH,
+                    class: 'cetvel__yaprak'
+                });
+                group.appendChild(sheet);
+                sheets.push(sheet);
+            }
+            if (stop.kind === 'today') {
+                group.appendChild(svg('circle', { cx: x, cy: base, r: 4, class: 'cetvel__bugun' }));
+            }
+            const text = svg('text', {
+                x: labelBoxes[i].centre, y: base + 20, 'text-anchor': 'middle', class: 'cetvel__etiket'
+            });
+            text.textContent = tickOf(stop);
+            group.appendChild(text);
+            drawing.appendChild(group);
+            return { group, sheets, text };
+        });
+        paint();
+        placeCursor(false);
+    }
+
+    function paint() {
+        if (!nodes.length) return;
+        handleText.textContent = stops[index].label;
+        handle.classList.toggle('ilk', index === 0);
+        handle.classList.toggle('son', index === stops.length - 1);
+        const x = dragging && dragX !== null ? dragX : xs[index];
+        const active = handleBox(index, x);
+        // The handle prints the active year itself and hides the years it would touch. The
+        // hole that leaves is filled with the nearest years that fit, so the scale never
+        // shows a long unlabelled stretch beside the handle.
+        // Years that lie under the active one are named first.
+        const shown = [];
+        const fits = i => i !== index && !shown.includes(i) && !clash(labelBoxes[i], active, 5)
+            && !shown.some(j => clash(labelBoxes[i], labelBoxes[j]));
+        altta.forEach((ordinals, i) => {
+            if (fits(i)) shown.push(i);
+        });
+        stops.forEach((stop, i) => {
+            if (baseLabels.has(i) && fits(i)) shown.push(i);
+        });
+        for (let step = 1; step < stops.length; step++) {
+            if (index + step < stops.length && fits(index + step)) shown.push(index + step);
+            if (index - step >= 0 && fits(index - step)) shown.push(index - step);
+        }
+        nodes.forEach((node, i) => {
+            const isActive = i === index;
+            const under = !isActive && altta.get(i);
+            node.group.classList.toggle('etkin', isActive);
+            node.group.classList.toggle('altta', Boolean(under));
+            node.text.classList.toggle('gizli', !shown.includes(i));
+            node.sheets.forEach((sheet, k) => {
+                // Sheets are stacked upward in list order: the first of the year sits lowest.
+                sheet.classList.toggle('secili', isActive && picks[i].includes(k));
+                sheet.classList.toggle('altta', Boolean(under) && under.includes(k));
+            });
+        });
+    }
+
+    function placeCursor(animate) {
+        if (!xs.length) return;
+        const x = dragging && dragX !== null ? dragX : xs[index];
+        const box = handleBox(index, x);
+        needle.classList.toggle('yerlesiyor', Boolean(animate));
+        handle.classList.toggle('yerlesiyor', Boolean(animate));
+        needle.style.transform = `translate3d(${x}px, 0, 0)`;
+        handle.style.transform = `translate3d(${box.left}px, 0, 0)`;
+    }
+
+    function nearest(x) {
+        let best = 0;
+        let bestDistance = Infinity;
+        for (let i = 0; i < xs.length; i++) {
+            const distance = Math.abs(xs[i] - x);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    function setIndex(next, { announce = true } = {}) {
+        const clamped = Math.min(Math.max(next, 0), stops.length - 1);
+        if (clamped === index) return false;
+        index = clamped;
+        input.value = String(index);
+        paint();
+        if (announce && onPreview) onPreview(index);
+        return true;
+    }
+
+    function commit(final) {
+        window.clearTimeout(dwellTimer);
+        window.clearTimeout(keyTimer);
+        if (!final && committed === index) return;
+        committed = index;
+        if (onCommit) onCommit(index, { final });
+    }
+
+    function pointerTo(clientX) {
+        const rect = track.getBoundingClientRect();
+        const x = clientX - rect.left;
+        dragX = Math.min(Math.max(x, xs[0]), xs[xs.length - 1]);
+        const changed = setIndex(nearest(dragX));
+        if (!changed) paint(); // the handle moved: the years it covers may have changed
+        placeCursor(false);
+        if (changed) {
+            // Resting on a stop for a moment brings the sharp image in; the camera waits for
+            // the release.
+            window.clearTimeout(dwellTimer);
+            dwellTimer = window.setTimeout(() => commit(false), DWELL_MS);
+        }
+    }
+
+    const showFocus = () => root.classList.toggle('odakta', byKeyboard && document.activeElement === input);
+
+    function releaseCapture(pointerId) {
+        try {
+            track.releasePointerCapture(pointerId);
+        } catch (error) {
+            // Already released.
+        }
+    }
+
+    function beginDrag() {
+        dragging = true;
+        root.classList.add('suruklenirken');
+        lastTap = null;
+    }
+
+    function dragHandleTo(event) {
+        const rect = track.getBoundingClientRect();
+        const clientX = dragPosition(gesture.needleX, gesture.startX, event.clientX, rect.left, xs[0], xs[xs.length - 1]);
+        pointerTo(clientX);
+    }
+
+    const releaseDrag = event => {
+        dragging = false;
+        dragX = null;
+        gesture = null;
+        lastTap = null;
+        root.classList.remove('suruklenirken');
+        releaseCapture(event.pointerId);
+        paint();
+        placeCursor(true);
+        commit(true);
+    };
+
+    const onDown = event => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        if (gesture) return;
+        event.preventDefault();
+        const handleRect = handle.getBoundingClientRect();
+        const repeated = canRepeat(lastTap, event.clientX, event.clientY, event.timeStamp);
+        const onHandle = repeated || hitHandle(event.clientX, event.clientY, handleRect);
+        const direction = repeated ? lastTap.direction : onHandle ? handleDirection(event.clientX, handleRect) : 0;
+        if (!repeated) lastTap = null;
+        byKeyboard = false;
+        if (onHandle) {
+            gesture = {
+                pointerId: event.pointerId,
+                handle: true,
+                startX: event.clientX,
+                startY: event.clientY,
+                direction,
+                needleX: xs[index]
+            };
+        } else {
+            gesture = { pointerId: event.pointerId, handle: false };
+            beginDrag();
+        }
+        try {
+            track.setPointerCapture(event.pointerId);
+        } catch (error) {
+            // Synthetic events have no capturable pointer.
+        }
+        if (onEngage) onEngage();
+        pointerFocus = true;
+        input.focus({ preventScroll: true });
+        pointerFocus = false;
+        showFocus();
+        if (!onHandle) pointerTo(event.clientX);
+    };
+
+    const onMove = event => {
+        if (!gesture || event.pointerId !== gesture.pointerId) return;
+        if (!gesture.handle) {
+            pointerTo(event.clientX);
+            return;
+        }
+        if (!dragging) {
+            if (!isDragMove(gesture.startX, gesture.startY, event.clientX, event.clientY)) return;
+            beginDrag();
+        }
+        dragHandleTo(event);
+    };
+
+    const onUp = event => {
+        if (!gesture || event.pointerId !== gesture.pointerId) return;
+        if (!dragging && gesture.handle) {
+            if (isDragMove(gesture.startX, gesture.startY, event.clientX, event.clientY)) {
+                beginDrag();
+            } else {
+                const direction = gesture.direction;
+                gesture = null;
+                releaseCapture(event.pointerId);
+                if (setIndex(index + direction)) {
+                    placeCursor(true);
+                    commit(true);
+                    lastTap = {
+                        x: event.clientX,
+                        y: event.clientY,
+                        time: event.timeStamp,
+                        direction
+                    };
+                }
+                return;
+            }
+        }
+        // The browser can skip the last pointermove; the release still settles the drag.
+        if (gesture.handle) dragHandleTo(event);
+        releaseDrag(event);
+    };
+
+    const onCancel = event => {
+        if (!gesture || event.pointerId !== gesture.pointerId) return;
+        lastTap = null;
+        if (!dragging) {
+            gesture = null;
+            releaseCapture(event.pointerId);
+            return;
+        }
+        releaseDrag(event);
+    };
+
+    const KEY_STEPS = {
+        ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -5, PageUp: 5
+    };
+    const onKey = event => {
+        byKeyboard = true;
+        showFocus();
+        let next = null;
+        if (event.key in KEY_STEPS) next = index + KEY_STEPS[event.key];
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = stops.length - 1;
+        if (next === null) return;
+        event.preventDefault();
+        lastTap = null;
+        if (onEngage) onEngage();
+        if (setIndex(next)) {
+            placeCursor(true);
+            window.clearTimeout(keyTimer);
+            keyTimer = window.setTimeout(() => commit(true), KEY_COMMIT_MS);
+        }
+    };
+    // Assistive technology changes the native range directly.
+    const onInput = () => {
+        lastTap = null;
+        if (setIndex(Number(input.value))) {
+            placeCursor(true);
+            window.clearTimeout(keyTimer);
+            keyTimer = window.setTimeout(() => commit(true), KEY_COMMIT_MS);
+        }
+    };
+    const onFocus = () => {
+        if (!pointerFocus) byKeyboard = true;
+        showFocus();
+        if (onEngage) onEngage();
+    };
+
+    const listeners = [
+        [track, 'pointerdown', onDown],
+        [track, 'pointermove', onMove],
+        [track, 'pointerup', onUp],
+        [track, 'pointercancel', onCancel],
+        [input, 'keydown', onKey],
+        [input, 'input', onInput],
+        [input, 'focus', onFocus],
+        [input, 'blur', showFocus]
+    ];
+    listeners.forEach(([target, type, handler]) => target.addEventListener(type, handler));
+
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => layout()) : null;
+    if (observer) observer.observe(track);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layout());
+    layout();
+
+    return {
+        get index() {
+            return index;
+        },
+        get dragging() {
+            return dragging;
+        },
+        positions: () => xs.slice(),
+        set(next) {
+            if (setIndex(next, { announce: false })) {
+                lastTap = null;
+                committed = index;
+                placeCursor(true);
+            }
+        },
+        // Which sheets of a stop's pile are on the map (positions in the stop's list).
+        setPicks(stopIndex, ordinals) {
+            if (!picks[stopIndex]) return;
+            picks[stopIndex] = ordinals.slice();
+            paint();
+        },
+        // The years laid under the active one: [{ index, picks }].
+        setAltta(list) {
+            altta = new Map(list.map(item => [item.index, item.picks.slice()]));
+            paint();
+        },
+        setValueText(text) {
+            input.setAttribute('aria-valuetext', text);
+        },
+        layout,
+        focus() {
+            input.focus({ preventScroll: true });
+        },
+        destroy() {
+            destroyed = true;
+            window.clearTimeout(dwellTimer);
+            window.clearTimeout(keyTimer);
+            gesture = null;
+            dragging = false;
+            dragX = null;
+            lastTap = null;
+            listeners.forEach(([target, type, handler]) => target.removeEventListener(type, handler));
+            if (observer) observer.disconnect();
+            needle.remove();
+            handle.remove();
+            while (drawing.firstChild) drawing.removeChild(drawing.firstChild);
+        }
+    };
+}
