@@ -341,52 +341,6 @@ symbol .kalin {
     background: var(--murekkep);
 }
 
-/* The kinds of today's names, under their switch while it is on. */
-.menu__gruplar {
-    padding-bottom: var(--b1);
-    border-bottom: 1px solid var(--kagit-3);
-}
-
-.menu__secenek {
-    display: flex;
-    align-items: center;
-    gap: var(--b3);
-    width: 100%;
-    min-height: 44px;
-    padding: 0 var(--b4) 0 calc(var(--b3) + 20px + var(--b3));
-    font-size: 15px;
-}
-
-.menu__secenek:hover {
-    background: var(--kagit-2);
-}
-
-.kutu {
-    display: grid;
-    place-items: center;
-    width: 18px;
-    height: 18px;
-    flex: none;
-    border: 1.5px solid var(--murekkep);
-    border-radius: 3px;
-}
-
-.kutu .ikon {
-    width: 14px;
-    height: 14px;
-    stroke-width: 2;
-    visibility: hidden;
-}
-
-.menu__secenek[aria-checked='true'] .kutu {
-    background: var(--murekkep);
-    color: var(--kagit);
-}
-
-.menu__secenek[aria-checked='true'] .kutu .ikon {
-    visibility: visible;
-}
-
 [aria-checked='true'] .anahtar::after {
     background: var(--kagit);
     transform: translateX(16px);
@@ -742,202 +696,10 @@ symbol .kalin {
     text-decoration: underline;
 }
 
-.yuva {
-    grid-area: yuva;
-    min-width: 0;
-}
-
-.kart {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    /* Phones: a card may take most of the map, but never reaches the title plate (the ©
-       button rides on top of it). The chooser stays lower: the sheet behind it is what is
-       being chosen. */
-    max-height: max(150px, calc(100cqh - 132px - var(--uyari-pay, 0px)));
-    background: var(--kagit);
-    border: 1px solid var(--murekkep);
-    border-radius: var(--yaricap);
-    box-shadow: var(--golge);
-}
-
-.kart__ust {
-    display: flex;
-    align-items: center;
-    flex: none;
-    min-height: var(--dokunma);
-    padding-left: var(--b3);
-    border-bottom: 1px solid var(--murekkep);
-}
-
-.kart__baslik {
-    flex: 1;
-    min-width: 0;
-    font-size: var(--y-govde);
-    font-weight: 600;
-    line-height: 1.2;
-}
-
-.kart__deger {
-    padding: 0 var(--b2);
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-}
-
-.kart__govde {
-    overflow-y: auto;
-    padding: var(--b3);
-    overscroll-behavior: contain;
-}
-
-.kart__alt-bag {
-    flex: none;
-    min-height: var(--dokunma);
-    padding: 0 var(--b3);
-    border-top: 1px solid var(--kagit-3);
-    font-size: 14px;
-    font-weight: 500;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-.kart__alt-bag:hover {
-    background: var(--kagit-2);
-}
-
-.liste {
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-
-.liste li + li {
-    border-top: 1px solid var(--kagit-3);
-}
-
-.satir {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--b3);
-    width: 100%;
-    min-height: 52px;
-    padding: 6px var(--b3) 6px var(--b4);
-}
-
-.satir:hover {
-    background: var(--kagit-2);
-}
-
-.satir[aria-current='true'] {
-    background: var(--beyaz);
-}
-
-.satir[aria-current='true']::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 4px;
-    background: var(--kiremit);
-}
-
 /* On the map, under another year: marked, but the stripe belongs to the top one. */
-.satir--altta[aria-current='true']::before {
-    display: none;
-}
-
-.satir[aria-disabled='true'] {
-    cursor: default;
-}
-
-.satir[aria-disabled='true']:not([aria-current='true']):hover {
-    background: none;
-}
-
-.satir__ekle {
-    flex: none;
-    width: 16px;
-    height: 16px;
-}
-
-.satir__durum {
-    flex: none;
-    font-size: var(--y-alt);
-    color: var(--murekkep-2);
-}
 
 /* A row of "Tüm katmanlar" with its plus: the row shows its sheet alone, the plus lays the
    year over what is on the map. */
-.satir-ikili {
-    display: flex;
-    align-items: stretch;
-}
-
-.satir-ikili > .satir {
-    flex: 1;
-    min-width: 0;
-    padding-right: var(--b1);
-}
-
-.satir__arti {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 52px;
-    color: var(--murekkep);
-}
-
-.satir__arti .ikon {
-    width: 28px;
-    height: 28px;
-    padding: 5px;
-    border: 1px solid var(--murekkep-2);
-    border-radius: 50%;
-}
-
-.satir__arti:hover {
-    background: var(--kagit-2);
-}
-
-.satir__arti:hover .ikon {
-    border-color: var(--murekkep);
-}
-
-.satir__yil {
-    width: 50px;
-    flex: none;
-    font-size: var(--y-baslik);
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
-}
-
-.satir__metin {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-width: 0;
-}
-
-.satir__ad {
-    font-weight: 500;
-    line-height: 1.25;
-}
-
-.satir[aria-current='true'] .satir__ad {
-    font-weight: 600;
-}
-
-.satir__alt {
-    font-size: var(--y-alt);
-    color: var(--murekkep-2);
-    line-height: 1.25;
-}
-
-.kart--secici {
-    max-height: max(150px, min(60cqh, calc(100cqh - 132px - var(--uyari-pay, 0px))));
-}
 
 /* The logo keeps its place. A card that opens where the logo is lies over it: the logo
    leaves the layout (its cell would ride up with the row above the card), is pinned to the
@@ -967,9 +729,6 @@ symbol .kalin {
 /* While comparing, a card that stands under the divider's knob stays below it (sade.js sets
    the class). On phones the card is as wide as the map and the "©" button rides on top of
    it, so both stay below the knob. */
-.sahne.ayrac-altta .kart {
-    max-height: max(150px, calc(66cqh - 90px - var(--uyari-pay, 0px)));
-}
 
 /* While the notice is up, whatever shares its column gives it room. */
 .pafta[data-uyari='1'] {
@@ -977,20 +736,6 @@ symbol .kalin {
 }
 
 /* opacity card */
-
-.opak {
-    display: flex;
-    align-items: center;
-    gap: var(--b3);
-    padding: var(--b2) var(--b3) var(--b3);
-}
-
-.opak__uc {
-    font-size: var(--y-alt);
-    color: var(--murekkep-2);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
 
 .kaydir {
     --oran: 100%;
@@ -1049,209 +794,10 @@ symbol .kalin {
 /* Several years on top of each other: one row each, the top one first. The rows scroll, the
    foot of the card stays. */
 
-.katmanlar {
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-
-.katman {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto var(--dokunma) var(--dokunma);
-    grid-template-rows: 26px var(--dokunma);
-    align-items: center;
-    padding-left: var(--b4);
-}
-
-.katman + .katman {
-    border-top: 1px solid var(--kagit-3);
-}
-
-.katman:first-child::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 4px;
-    background: var(--kiremit);
-}
-
-.katman__ad {
-    align-self: end;
-    overflow: hidden;
-    font-weight: 500;
-    line-height: 1.25;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.katman__deger {
-    align-self: end;
-    padding-left: var(--b2);
-    font-size: var(--y-alt);
-    line-height: 1.4;
-    color: var(--murekkep-2);
-    font-variant-numeric: tabular-nums;
-}
-
-.katman .kaydir {
-    grid-row: 2;
-    grid-column: 1 / 3;
-    width: 100%;
-}
-
-.katman__uste {
-    grid-row: 1 / 3;
-    grid-column: 3;
-    height: 100%;
-}
-
-.katman__kaldir {
-    grid-row: 1 / 3;
-    grid-column: 4;
-    height: 100%;
-}
-
 /* Hidden for a moment: the eye is pressed, the values wait greyed out. */
-.opak__goz[aria-pressed='true'] {
-    background: var(--murekkep);
-    color: var(--kagit);
-}
-
-.kart--gizli .katmanlar,
-.kart--gizli .opak {
-    opacity: 0.45;
-}
-
-.opak__alt {
-    display: flex;
-    align-items: stretch;
-    justify-content: space-between;
-    flex: none;
-    min-height: 48px;
-    border-top: 1px solid var(--kagit-3);
-    font-size: 14px;
-    font-weight: 500;
-    white-space: nowrap;
-}
-
-.katmanlar + .opak__alt {
-    border-top-color: var(--murekkep);
-}
-
-.opak__ekle {
-    display: flex;
-    align-items: center;
-    flex: 1;
-    gap: var(--b2);
-    padding: 0 var(--b2) 0 var(--b3);
-}
-
-.opak__ekle .ikon {
-    flex: none;
-    width: 16px;
-    height: 16px;
-}
-
-.opak__yalniz {
-    padding: 0 var(--b3) 0 var(--b2);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-.opak__ekle:hover,
-.opak__yalniz:hover {
-    background: var(--kagit-2);
-}
-
-.opak__dolu {
-    align-self: center;
-    padding-left: var(--b3);
-    font-weight: 400;
-    color: var(--murekkep-2);
-}
 
 /* info card: a short label, not a form. One sheet: what it is and from when, in one line.
    A year together: its sheets. */
-
-.bilgi__kunye {
-    font-weight: 500;
-    line-height: 1.3;
-}
-
-.bilgi__liste {
-    margin: calc(var(--b2) * -1) 0 0;
-    padding: 0;
-    list-style: none;
-}
-
-.bilgi__yaprak {
-    display: flex;
-    align-items: center;
-    gap: var(--b3);
-    min-height: var(--dokunma);
-    border-bottom: 1px solid var(--kagit-3);
-}
-
-.bilgi__yaprak-metin {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-width: 0;
-    padding: 5px 0;
-}
-
-.bilgi__yaprak-ad {
-    font-weight: 500;
-    line-height: 1.25;
-}
-
-.bilgi__yaprak-tur {
-    font-size: var(--y-alt);
-    line-height: 1.25;
-    color: var(--murekkep-2);
-}
-
-.bilgi__not {
-    display: grid;
-    gap: var(--b2);
-    margin-top: var(--b3);
-    font-size: var(--y-alt);
-    line-height: 1.4;
-    color: var(--murekkep-2);
-}
-
-.bilgi__eylem {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--b2);
-    margin-top: var(--b3);
-}
-
-.dugme {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--b2);
-    min-height: var(--dokunma);
-    padding: 0 var(--b3);
-    border: 1px solid var(--murekkep);
-    border-radius: var(--yaricap);
-    font-size: 14px;
-    font-weight: 500;
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-.dugme:hover {
-    background: var(--kagit-2);
-}
-
-.dugme .ikon {
-    width: 18px;
-    height: 18px;
-}
 
 /* ---- compare ---------------------------------------------------------------------------- */
 
@@ -1360,86 +906,346 @@ symbol .kalin {
 }
 
 /* The years on the map and the room for more, over the tabs. */
-.tumu__yillar {
+
+/* ---- the list of layers: three groups, one box per sheet ------------------------------- */
+
+.kpanel__giris {
+    flex: none;
+    margin: -4px 0 0;
+    padding: 0 var(--b4) var(--b3);
+    font-size: var(--y-alt);
+    line-height: 1.35;
+    color: var(--murekkep-2);
+    border-bottom: 1px solid var(--murekkep);
+}
+
+.kpanel__liste {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.kgrup + .kgrup {
+    border-top: 1px solid var(--murekkep);
+}
+
+.kgrup__baslik {
+    margin: 0;
+    font: inherit;
+}
+
+.kgrup__dugme {
     display: flex;
     align-items: center;
     gap: var(--b2);
-    flex: none;
-    padding: 0 var(--b2) var(--b1) var(--b4);
-    margin-top: -6px;
-    font-size: var(--y-alt);
-    line-height: 1.3;
-    color: var(--murekkep-2);
+    width: 100%;
+    min-height: 50px;
+    padding: 0 var(--b3) 0 var(--b4);
+    font-size: var(--y-govde);
+    font-weight: 600;
+    text-align: left;
 }
 
-.tumu__yillar-metin {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-}
-
-.tumu__duzenle {
-    flex: none;
-    min-height: var(--dokunma);
-    padding: 0 var(--b2);
-    font-weight: 500;
-    color: var(--murekkep);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-.tumu__duzenle:hover {
+.kgrup__dugme:hover {
     background: var(--kagit-2);
 }
 
-.sekme {
-    display: flex;
-    flex: none;
-    gap: var(--b3);
-    padding: 0 var(--b4);
-    border-bottom: 1px solid var(--murekkep);
-    overflow-x: auto;
-    scrollbar-width: none;
+.kgrup__secili {
+    padding: 1px 6px;
+    font-size: var(--y-kucuk);
+    font-weight: 600;
+    color: var(--beyaz);
+    background: var(--kiremit);
+    border-radius: var(--yaricap);
 }
 
-.sekme::-webkit-scrollbar {
+.kgrup__sayi {
+    margin-left: auto;
+    font-size: var(--y-alt);
+    font-weight: 500;
+    color: var(--murekkep-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.kgrup__ok {
+    transition: transform var(--hiz-2) var(--egri);
+}
+
+.kgrup__dugme[aria-expanded='true'] .kgrup__ok {
+    transform: rotate(180deg);
+}
+
+.kgrup__not {
+    margin: 0;
+    padding: 0 var(--b4) var(--b2);
+    font-size: var(--y-kucuk);
+    line-height: 1.35;
+    color: var(--murekkep-2);
+}
+
+.kgrup__liste {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--kagit-3);
+}
+
+.kgrup__liste li + li {
+    border-top: 1px solid var(--kagit-3);
+}
+
+.ksatir {
+    position: relative;
+}
+
+/* The box itself stays in the keyboard order; the label draws it. */
+.ksatir__girdi {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.ksatir__ana {
+    display: flex;
+    align-items: center;
+    gap: var(--b3);
+    min-height: 50px;
+    padding: 6px var(--b3) 6px var(--b4);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.ksatir__ana:hover {
+    background: var(--kagit-2);
+}
+
+.ksatir__girdi:focus-visible + .ksatir__ana {
+    box-shadow: inset 0 0 0 2px var(--murekkep);
+}
+
+.ksatir__kutu {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    background: var(--beyaz);
+    border: 1.5px solid var(--murekkep);
+    border-radius: var(--yaricap);
+}
+
+.ksatir__kutu .ikon {
+    width: 16px;
+    height: 16px;
+    stroke-width: 2.4;
+    opacity: 0;
+}
+
+.ksatir__girdi:checked + .ksatir__ana .ksatir__kutu {
+    background: var(--kiremit);
+    border-color: var(--kiremit);
+    color: var(--beyaz);
+}
+
+.ksatir__girdi:checked + .ksatir__ana .ksatir__kutu .ikon {
+    opacity: 1;
+}
+
+.ksatir__yil {
+    flex: none;
+    width: 46px;
+    font-size: 16px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+}
+
+.ksatir__ad {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+    line-height: 1.25;
+}
+
+.ksatir--acik {
+    background: var(--beyaz);
+}
+
+.ksatir--acik::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--kiremit);
+}
+
+.ksatir--acik .ksatir__ana:hover {
+    background: none;
+}
+
+.ksatir--acik .ksatir__ad {
+    font-weight: 600;
+}
+
+/* Strength and "go to the sheet", under a ticked row, the slider in line with the year. */
+.ksatir__ayar {
+    display: flex;
+    align-items: center;
+    gap: var(--b2);
+    padding: 0 var(--b2) var(--b1) 50px;
+    margin-top: -8px;
+}
+
+.ksatir__deger {
+    flex: none;
+    width: 40px;
+    font-size: var(--y-alt);
+    color: var(--murekkep-2);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.ksatir__git {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--dokunma);
+    height: var(--dokunma);
+    border-radius: var(--yaricap);
+}
+
+.ksatir__git:hover {
+    background: var(--kagit-2);
+}
+
+.kpanel__alt {
+    flex: none;
+    padding: var(--b2) var(--b4) calc(var(--b2) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--murekkep);
+}
+
+.kpanel__kapat {
+    min-height: var(--dokunma);
+    padding: 0 var(--b3);
+    font-weight: 500;
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+}
+
+.kpanel__kapat:hover {
+    background: var(--kagit-2);
+}
+
+/* The layers button keeps its word on a phone too: it is the way into everything. */
+.arac--katman {
+    position: relative;
+    padding: 0 var(--b3) 0 var(--b2);
+}
+
+.arac .arac__ad--hep {
+    display: inline;
+}
+
+/* On a phone the list rises from the bottom and leaves the top of the map in sight. */
+@media (max-width: 767px) {
+    .tumu.kpanel {
+        inset: auto 0 0 0;
+        max-height: 68%;
+        border-top: 2px solid var(--murekkep);
+        box-shadow: 0 -8px 22px rgba(8, 12, 20, 0.28);
+    }
+}
+
+/* ---- the years as large buttons, in place of the ruler on a phone ------------------------- */
+
+.serit {
+    display: none;
+    grid-area: cetvel;
+    min-width: 0;
+    margin: 0 calc(-1 * var(--kenar));
+}
+
+.serit__liste {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 8px var(--kenar) 4px;
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding: 0 var(--kenar);
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--kenar), #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, transparent 0, #000 var(--kenar), #000 calc(100% - 28px), transparent);
+}
+
+.serit__liste::-webkit-scrollbar {
     display: none;
 }
 
-.sekme__dugme {
-    display: flex;
-    align-items: baseline;
-    gap: 5px;
+.serit__liste > li {
     flex: none;
-    min-width: var(--dokunma);
-    min-height: var(--dokunma);
-    padding: 12px 0 0;
-    margin-bottom: -1px;
-    border-bottom: 3px solid transparent;
-    font-size: 14px;
+    scroll-snap-align: center;
+}
+
+.serit__yil {
+    position: relative;
+    min-width: 62px;
+    height: 46px;
+    padding: 0 12px;
+    font-size: var(--y-baslik);
     font-weight: 500;
-    color: var(--murekkep-2);
-    white-space: nowrap;
-}
-
-.sekme__dugme[aria-pressed='true'] {
+    font-variant-numeric: tabular-nums;
     color: var(--murekkep);
-    border-bottom-color: var(--kiremit);
-    font-weight: 600;
+    background: transparent;
+    border: 1.5px solid var(--kagit-3);
+    border-radius: var(--yaricap);
+    transition: background var(--hiz-1) var(--egri), color var(--hiz-1) var(--egri);
 }
 
-.liste--tumu {
-    flex: 1;
+.serit__yil:active {
+    background: var(--kagit-2);
 }
 
-.liste__ara {
-    padding: var(--b4) var(--b4) var(--b1);
-    font-size: var(--y-kucuk);
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--murekkep-2);
-    border-top: 1px solid var(--murekkep) !important;
+.serit__yil.secili {
+    background: var(--murekkep);
+    border-color: var(--murekkep);
+    color: var(--kagit);
+}
+
+/* A year laid under the one on top: a red mark at its foot. */
+.serit__yil.altta::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 5px;
+    width: 14px;
+    height: 3px;
+    margin-left: -7px;
+    background: var(--kiremit);
+}
+
+.serit__yil:focus-visible {
+    outline: none;
+    box-shadow: var(--odak);
+}
+
+@media (max-width: 767px) {
+    .serit {
+        display: block;
+    }
+
+    .bant .cetvel {
+        display: none;
+    }
 }
 
 /* ---- the band: caption, ruler, tools --------------------------------------------------- */
@@ -1553,32 +1359,6 @@ symbol .kalin {
     color: var(--murekkep-2);
 }
 
-.kunye__sayi {
-    grid-area: sayi;
-    justify-self: start;
-    display: inline-flex;
-    align-items: center;
-    gap: 1px;
-    height: 22px;
-    padding: 0 2px 0 6px;
-    border: 1px solid var(--murekkep);
-    border-radius: var(--yaricap);
-    font-size: var(--y-kucuk);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-}
-
-.kunye__sayi .ikon {
-    width: 16px;
-    height: 16px;
-}
-
-button.kunye__sec:hover .kunye__sayi,
-button.kunye__sec[aria-expanded='true'] .kunye__sayi {
-    background: var(--murekkep);
-    color: var(--kagit);
-}
-
 /* As high as the tools with their border, also while the hint stands in their place: the
    band, and with it the bottom edge of the map, must not move between "Bugün" and a sheet. */
 .araclar {
@@ -1647,18 +1427,11 @@ button.kunye__sec[aria-expanded='true'] .kunye__sayi {
     color: var(--kagit);
 }
 
-.arac.degisik:not([aria-expanded='true']) {
-    color: var(--kiremit-koyu);
-}
-
 .arac__ad {
     display: none;
 }
 
-/* How many years lie on the map: at the corner of the icon, with or without the word. */
-.arac--opak {
-    position: relative;
-}
+/* How many sheets lie on the map: a small count after the word "Katmanlar". */
 
 .arac__rozet {
     position: absolute;
@@ -1673,6 +1446,11 @@ button.kunye__sec[aria-expanded='true'] .kunye__sayi {
     background: var(--murekkep);
     color: var(--kagit);
     border-radius: var(--yaricap);
+}
+
+.arac--katman .arac__rozet {
+    position: static;
+    padding: 0 4px;
 }
 
 .arac[aria-expanded='true'] .arac__rozet {
@@ -1731,7 +1509,7 @@ button.kunye__sec[aria-expanded='true'] .kunye__sayi {
     shape-rendering: crispEdges;
 }
 
-/* One mark per sheet: a year with five sheets carries a pile of five. */
+/* One mark per year with sheets. */
 .cetvel__yaprak {
     fill: var(--murekkep-3);
     stroke: none;
@@ -2090,11 +1868,8 @@ button.kunye__sec[aria-expanded='true'] .kunye__sayi {
     visibility: hidden;
 }
 
-/* On a phone the list of all layers takes the whole sheet; the ruler stays below it. */
-.pafta[data-yuzey='tumu'] .kose,
-.pafta[data-yuzey='tumu'] .ust,
-.pafta[data-yuzey='tumu'] .alt,
-.pafta[data-yuzey='tumu'] .ayrac {
+/* On a phone the list of layers covers the bottom of the map, with what stands there. */
+.pafta[data-yuzey='tumu'] .alt {
     visibility: hidden;
 }
 
@@ -2154,10 +1929,6 @@ button.kunye__sec[aria-expanded='true'] .kunye__sayi {
         row-gap: 0;
     }
 
-    .sahne.ayrac-altta .kart {
-        max-height: max(140px, calc(66cqh - 42px));
-    }
-
     .alt__sag {
         flex: 1 1 0;
         display: flex;
@@ -2174,33 +1945,6 @@ button.kunye__sec[aria-expanded='true'] .kunye__sayi {
     .olcek {
         flex: none;
         margin-right: 0;
-    }
-
-    .yuva--sag {
-        flex: none;
-    }
-
-    .kart,
-    .kart--secici {
-        --uyari-pay: 0px;
-    }
-
-    .yuva--sol > .kart:not([hidden]) {
-        margin-right: var(--b3);
-    }
-
-    .yuva--sag > .kart:not([hidden]) {
-        margin-left: var(--b3);
-    }
-
-    .kart,
-    .kart--secici {
-        width: 360px;
-        max-height: max(150px, calc(100cqh - 92px));
-    }
-
-    .kart--opak {
-        width: 320px;
     }
 
     .ipucu {
@@ -2224,9 +1968,7 @@ button.kunye__sec[aria-expanded='true'] .kunye__sayi {
     }
 
     /* The cards on the right stop below the zoom and share buttons. */
-    .yuva--sag > .kart {
-        max-height: max(150px, calc(100cqh - 190px));
-    }
+
 }
 
 @media (min-width: 768px) {
@@ -2276,11 +2018,6 @@ button.kunye__sec[aria-expanded='true'] .kunye__sayi {
     .kunye__alt {
         display: block;
         align-self: start;
-    }
-
-    .kunye__sayi {
-        height: 26px;
-        font-size: var(--y-alt);
     }
 
     .cetvel {
@@ -2437,11 +2174,6 @@ button.kunye__sec[aria-expanded='true'] .kunye__sayi {
         display: none;
     }
 
-    .kunye__sayi {
-        height: 22px;
-        font-size: var(--y-kucuk);
-    }
-
     .arac {
         padding: 0;
     }
@@ -2453,11 +2185,6 @@ button.kunye__sec[aria-expanded='true'] .kunye__sayi {
 
     .ipucu {
         font-size: var(--y-kucuk);
-    }
-
-    .kart,
-    .kart--secici {
-        max-height: max(140px, calc(100cqh - 84px));
     }
 
     .tumu,

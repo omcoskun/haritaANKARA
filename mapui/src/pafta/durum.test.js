@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { EN_COK, ILK_DURUM, cizilenler, coklu, comparing, createStore, noticeOf, ordinalsOf, saydamliklar, secimler, surfaceFits } from './durum';
+import { ILK_DURUM, cizilenler, coklu, comparing, createStore, noticeOf, ordinalsOf, saydamliklar, secimler } from './durum';
 import { STOPS, TODAY, stopIndexByKey } from './katalog';
 
 const of1939 = STOPS[stopIndexByKey('1939')];
@@ -10,15 +10,17 @@ describe('store', () => {
         const store = createStore();
         expect(store.get().index).toBe(TODAY);
         expect(store.get().sheets).toEqual([]);
+        expect(store.get()).not.toHaveProperty('labels');
+        expect(store.get()).not.toHaveProperty('labelToggles');
     });
 
     it('merges a patch and tells its listeners once', () => {
         const store = createStore();
         const heard = vi.fn();
         store.subscribe(heard);
-        store.set({ opacity: 40, labels: true });
+        store.set({ opacity: 40, compare: true });
         expect(heard).toHaveBeenCalledTimes(1);
-        expect(store.get()).toMatchObject({ opacity: 40, labels: true, divider: 50 });
+        expect(store.get()).toMatchObject({ opacity: 40, compare: true, divider: 50 });
     });
 
     it('stays quiet when nothing changed and after unsubscribing', () => {
@@ -60,16 +62,6 @@ describe('questions about the state', () => {
         expect(noticeOf({ ...state, offscreen: true, error: true })).toBe('hata');
         expect(noticeOf({ ...ILK_DURUM, error: true, offscreen: true })).toBe(null);
     });
-
-    it('knows which cards fit the stop', () => {
-        const single = STOPS.findIndex(stop => stop.count === 1);
-        const one = { ...ILK_DURUM, index: single, sheets: [STOPS[single].layers[0].id] };
-        expect(surfaceFits('secici', one)).toBe(false);
-        expect(surfaceFits('bilgi', one)).toBe(true);
-        expect(surfaceFits('opak', ILK_DURUM)).toBe(false);
-        expect(surfaceFits('menu', ILK_DURUM)).toBe(true);
-        expect(surfaceFits(null, ILK_DURUM)).toBe(true);
-    });
 });
 
 describe('several years at once', () => {
@@ -105,12 +97,5 @@ describe('several years at once', () => {
         expect(strength[first('1924')]).toBe(1);
         of1939.layers.forEach(layer => expect(strength[layer.id]).toBe(0.6));
         expect(strength[first('1940')]).toBe(0.5);
-    });
-
-    it('offers another year only next to one, and up to the limit', () => {
-        expect(EN_COK).toBe(3);
-        expect(surfaceFits('ekle', ILK_DURUM)).toBe(false);
-        expect(surfaceFits('ekle', { ...ILK_DURUM, ...secim('1940', 100) })).toBe(true);
-        expect(surfaceFits('ekle', state)).toBe(false);
     });
 });

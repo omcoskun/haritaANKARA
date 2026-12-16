@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import Ikon, { IkonTanimlari } from './Ikon.jsx';
 
 const IKON_ADLARI = [
-    'menu', 'ara', 'arti', 'eksi', 'kapat', 'kiyas', 'opak', 'bilgi', 'asagi', 'katman', 'etiket', 'konum', 'paylas', 'dis', 'tik', 'cerceve',
-    'pusula', 'ev', 'tamekran', 'tamekran-cik', 'yukari', 'goz', 'goz-kapali'
+    'menu', 'ara', 'arti', 'eksi', 'kapat', 'kiyas', 'bilgi', 'asagi', 'katman', 'konum', 'paylas', 'tik', 'cerceve',
+    'pusula', 'ev', 'tamekran', 'tamekran-cik'
 ];
 
 describe('Ikon', () => {
@@ -20,10 +20,10 @@ describe('Ikon', () => {
 
     it('symbols carry the expected className values', () => {
         const markup = renderToStaticMarkup(<IkonTanimlari />);
-        const opak = markup.match(/<symbol id="i-opak"[\s\S]*?<\/symbol>/)[0];
+        const pusula = markup.match(/<symbol id="i-pusula"[\s\S]*?<\/symbol>/)[0];
         const kiyas = markup.match(/<symbol id="i-kiyas"[\s\S]*?<\/symbol>/)[0];
         const bilgi = markup.match(/<symbol id="i-bilgi"[\s\S]*?<\/symbol>/)[0];
-        expect(opak).toContain('class="dolu"');
+        expect(pusula).toContain('class="dolu"');
         expect(kiyas).toContain('class="ince"');
         expect(bilgi).toContain('class="kalin"');
     });

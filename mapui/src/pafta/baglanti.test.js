@@ -4,7 +4,7 @@ import { adOf, kimlikOf } from './baglantiAdi';
 import { KATALOG, STOPS, TODAY, stopIndexByKey, stopIndexOf } from './katalog';
 
 describe('okuBaglanti', () => {
-    it('reads a single dated sheet with opacity and labels off', () => {
+    it('reads a single dated sheet with opacity', () => {
         const result = okuBaglanti('#v=1&m=14/39.93/32.85&l=ibrahimsaricicek-1940*80&y=1940');
         expect(result).toEqual({
             view: { center: [32.85, 39.93], zoom: 14 },
@@ -12,9 +12,15 @@ describe('okuBaglanti', () => {
             sheets: ['ibrahimsaricicek-1940'],
             opacity: 80,
             divider: null,
-            labels: false,
             altta: []
         });
+    });
+
+    it('reads the same result with or without the removed n label parameter, and has no labels key', () => {
+        const withN = okuBaglanti('#v=1&m=15/39.94/32.85&l=1924&n=1');
+        const withoutN = okuBaglanti('#v=1&m=15/39.94/32.85&l=1924');
+        expect(withN).toEqual(withoutN);
+        expect(withN).not.toHaveProperty('labels');
     });
 
     it('keeps only the active year sheets from an old two-year link', () => {
@@ -35,12 +41,15 @@ describe('okuBaglanti', () => {
         }]);
     });
 
-    it('reads three 1939 aerials as the whole year with swipe divider and labels', () => {
-        const result = okuBaglanti('#v=1&m=14/39.93/32.85&l=ibrahimsaricicek-havaUlus,ibrahimsaricicek-havaYenisehir,ibrahimsaricicek-havaKizilay&c=s30&n=1');
+    it('keeps only the listed subset of a 1939 together year in catalog order with swipe divider', () => {
+        const result = okuBaglanti('#v=1&m=14/39.93/32.85&l=ibrahimsaricicek-havaUlus,ibrahimsaricicek-havaYenisehir,ibrahimsaricicek-havaKizilay&c=s30');
         expect(result.stop).toBe(stopIndexByKey('1939'));
-        expect(result.sheets).toEqual(STOPS[stopIndexByKey('1939')].pile.map(layer => layer.id));
+        expect(result.sheets).toEqual([
+            'ibrahimsaricicek-havaUlus',
+            'ibrahimsaricicek-havaYenisehir',
+            'ibrahimsaricicek-havaKizilay'
+        ]);
         expect(result.divider).toBe(30);
-        expect(result.labels).toBe(true);
         expect(result.altta).toEqual([]);
     });
 
@@ -80,7 +89,6 @@ describe('okuBaglanti', () => {
             sheets: [],
             opacity: null,
             divider: null,
-            labels: false,
             altta: []
         });
         const opacity = okuBaglanti('#v=1&m=12/39.9/32.8&l=ibrahimsaricicek-1940&c=o');
@@ -125,18 +133,31 @@ describe('okuBaglanti', () => {
 describe('yazBaglanti', () => {
     const view = { center: [32.85, 39.93], zoom: 14 };
 
-    it('writes sheets, shared opacity, year, swipe divider and labels', () => {
+    it('writes each listed sheet of a together subset with its opacity and swipe divider', () => {
         const hash = yazBaglanti({
             view,
             stop: stopIndexByKey('1939'),
             sheets: ['ibrahimsaricicek-havaUlus', 'ibrahimsaricicek-havaKizilay'],
             opacity: 70,
             compare: true,
+            divider: 40
+        });
+        expect(hash).toBe('#v=1&m=14/39.93/32.85&l=1939-ulus*70,1939-kizilay*70&c=s40');
+    });
+
+    it('never writes the removed n label parameter, even when a stale labels option is passed', () => {
+        const hash = yazBaglanti({
+            view,
+            stop: stopIndexByKey('1939'),
+            sheets: ['ibrahimsaricicek-havaKizilay'],
+            opacity: 70,
+            compare: true,
             divider: 40,
             labels: true
         });
-        // [R2] A year together is addressed by the year, never by a list of its sheets.
-        expect(hash).toBe('#v=1&m=14/39.93/32.85&y=1939&o=70&c=s40&n=1');
+        expect(hash).not.toContain('n=1');
+        expect(hash).not.toContain('n=');
+        expect(hash).toBe('#v=1&m=14/39.93/32.85&l=1939-kizilay*70&c=s40');
     });
 
     it('[R2] writes one sheet alone by its short name, also in a together year', () => {
@@ -144,17 +165,16 @@ describe('yazBaglanti', () => {
         expect(hash).toBe('#v=1&m=14/39.93/32.85&l=1939-kizilay*70&c=s40');
     });
 
-    it('omits opacity 100, swipe and labels when they are off', () => {
+    it('omits opacity 100 and swipe when they are off', () => {
         const hash = yazBaglanti({
             view,
             stop: stopIndexByKey('1939'),
             sheets: ['ibrahimsaricicek-havaUlus', 'ibrahimsaricicek-havaKizilay'],
             opacity: 100,
             compare: false,
-            divider: 40,
-            labels: false
+            divider: 40
         });
-        expect(hash).toBe('#v=1&m=14/39.93/32.85&y=1939'); // [R2] a year together: the year only
+        expect(hash).toBe('#v=1&m=14/39.93/32.85&l=1939-ulus,1939-kizilay');
     });
 
     it('writes no layers, year or compare for today', () => {
@@ -164,8 +184,7 @@ describe('yazBaglanti', () => {
             sheets: [],
             opacity: 100,
             compare: true,
-            divider: 40,
-            labels: false
+            divider: 40
         });
         expect(hash).toBe('#v=1&m=14/39.93/32.85');
     });
@@ -177,8 +196,7 @@ describe('yazBaglanti', () => {
             sheets: ['ankara-resimli-eglenceli'],
             opacity: 100,
             compare: false,
-            divider: 50,
-            labels: false
+            divider: 50
         });
         expect(hash).toBe('#v=1&m=14/39.93/32.85&l=resimli');
         expect(hash).not.toContain('y=');
@@ -221,17 +239,14 @@ describe('round trip', () => {
             sheets: ['ibrahimsaricicek-havaUlus', 'ibrahimsaricicek-havaKizilay'],
             opacity: 70,
             compare: true,
-            divider: 40,
-            labels: true
+            divider: 40
         };
         const result = okuBaglanti(yazBaglanti(input));
         expect(result.view).toEqual(view);
         expect(result.stop).toBe(input.stop);
-        // The year comes back as a year: the ruler's rule opens it together.
-        expect(result.sheets).toEqual([]);
+        expect(result.sheets).toEqual(input.sheets);
         expect(result.opacity).toBe(70);
         expect(result.divider).toBe(40);
-        expect(result.labels).toBe(true);
     });
 
     it('round trips a turned and tilted view in every kind of link', () => {
@@ -254,8 +269,7 @@ describe('round trip', () => {
             sheets: ['ankara-jansen-22584'],
             opacity: 100,
             compare: false,
-            divider: 40,
-            labels: false
+            divider: 40
         };
         const result = okuBaglanti(yazBaglanti(input));
         expect(result.view).toEqual(view);
@@ -263,7 +277,6 @@ describe('round trip', () => {
         expect(result.sheets).toEqual(input.sheets);
         expect(result.opacity).toBeNull();
         expect(result.divider).toBeNull();
-        expect(result.labels).toBe(false);
     });
 });
 
@@ -279,8 +292,7 @@ describe('several years in a link', () => {
             opacity: 100,
             altta: [{ index: stopIndexByKey('1924'), sheets: ['ibrahimsaricicek-1924'], opacity: 80 }],
             compare: false,
-            divider: 50,
-            labels: false
+            divider: 50
         };
         const hash = yazBaglanti(input);
         expect(hash).toBe('#v=1&m=14/39.93/32.85&l=1924*80,1940');
@@ -290,12 +302,11 @@ describe('several years in a link', () => {
             sheets: ['ibrahimsaricicek-1940'],
             opacity: null,
             divider: null,
-            labels: false,
             altta: [{ index: stopIndexByKey('1924'), sheets: ['ibrahimsaricicek-1924'], opacity: 80 }]
         });
     });
 
-    it('round trips a single, a together year and a single with opacities, compare and labels', () => {
+    it('round trips a single, a together year and a single with opacities and compare', () => {
         const input = {
             view: { center: [32.85, 39.93], zoom: 15 },
             stop: stopIndexByKey('1940'),
@@ -306,18 +317,16 @@ describe('several years in a link', () => {
                 { index: stopIndexByKey('1939'), sheets: pile('1939'), opacity: 60 }
             ],
             compare: true,
-            divider: 40,
-            labels: true
+            divider: 40
         };
         const hash = yazBaglanti(input);
-        expect(hash).toBe('#v=1&m=15/39.93/32.85&l=1924,yil-1939*60,1940*50&c=s40&n=1');
+        expect(hash).toBe('#v=1&m=15/39.93/32.85&l=1924,yil-1939*60,1940*50&c=s40');
         expect(okuBaglanti(hash)).toEqual({
             view: { center: [32.85, 39.93], zoom: 15 },
             stop: stopIndexByKey('1940'),
             sheets: ['ibrahimsaricicek-1940'],
             opacity: 50,
             divider: 40,
-            labels: true,
             altta: [
                 { index: stopIndexByKey('1924'), sheets: ['ibrahimsaricicek-1924'], opacity: 100 },
                 { index: stopIndexByKey('1939'), sheets: pile('1939'), opacity: 60 }
@@ -333,8 +342,7 @@ describe('several years in a link', () => {
             opacity: 60,
             altta: [{ index: stopIndexByKey('1940'), sheets: ['ibrahimsaricicek-1940'], opacity: 100 }],
             compare: false,
-            divider: 50,
-            labels: false
+            divider: 50
         };
         const hash = yazBaglanti(input);
         expect(hash).toBe('#v=1&m=14/39.93/32.85&l=1940,yil-1939*60');
@@ -362,7 +370,7 @@ describe('several years in a link', () => {
     it('takes the last occurrence of a repeated stop', () => {
         const result = okuBaglanti('#v=1&m=14/39.93/32.85&l=1924,1940,1924-2*75');
         expect(result.stop).toBe(stopIndexByKey('1924'));
-        expect(result.sheets).toEqual(['ankara-1924-orijinal']);
+        expect(result.sheets).toEqual(['ibrahimsaricicek-1924', 'ankara-1924-orijinal']);
         expect(result.opacity).toBe(75);
         expect(result.altta).toEqual([
             { index: stopIndexByKey('1940'), sheets: ['ibrahimsaricicek-1940'], opacity: 100 }
@@ -388,8 +396,7 @@ describe('several years in a link', () => {
                 { index: stopIndexByKey('1940'), sheets: ['ibrahimsaricicek-1940'], opacity: 30 }
             ],
             compare: true,
-            divider: 40,
-            labels: false
+            divider: 40
         });
         expect(hash).toBe('#v=1&m=14/39.93/32.85&l=1924*80,1940*60&c=s40');
         const hiddenOnly = yazBaglanti({
@@ -399,8 +406,7 @@ describe('several years in a link', () => {
             opacity: 60,
             altta: [{ index: stopIndexByKey('1940'), sheets: ['ibrahimsaricicek-1940'], opacity: 30 }],
             compare: false,
-            divider: 50,
-            labels: false
+            divider: 50
         });
         expect(hiddenOnly).toBe('#v=1&m=14/39.93/32.85&l=1940*60');
     });
@@ -413,8 +419,7 @@ describe('several years in a link', () => {
             opacity: 100,
             altta: [{ index: stopIndexByKey('1924'), sheets: ['ibrahimsaricicek-1924'], opacity: 70 }],
             compare: true,
-            divider: 40,
-            labels: false
+            divider: 40
         });
         expect(hash).toBe('#v=1&m=14/39.93/32.85');
     });
@@ -426,22 +431,20 @@ describe('several years in a link', () => {
             sheets: ['ibrahimsaricicek-havaKizilay'],
             opacity: 70,
             compare: true,
-            divider: 40,
-            labels: true
+            divider: 40
         };
         expect(yazBaglanti(single)).toBe(yazBaglanti({ ...single, altta: [] }));
-        expect(yazBaglanti({ ...single, altta: [] })).toBe('#v=1&m=14/39.93/32.85&l=1939-kizilay*70&c=s40&n=1');
+        expect(yazBaglanti({ ...single, altta: [] })).toBe('#v=1&m=14/39.93/32.85&l=1939-kizilay*70&c=s40');
         const together = {
             view,
             stop: stopIndexByKey('1939'),
             sheets: pile('1939'),
             opacity: 60,
             compare: true,
-            divider: 40,
-            labels: false
+            divider: 40
         };
         expect(yazBaglanti(together)).toBe(yazBaglanti({ ...together, altta: [] }));
-        expect(yazBaglanti(together)).toBe('#v=1&m=14/39.93/32.85&y=1939&o=60&c=s40');
+        expect(yazBaglanti(together)).toBe('#v=1&m=14/39.93/32.85&l=yil-1939*60&c=s40');
     });
 
     it('ignores yil- tokens for years that are not together and for unknown years', () => {
@@ -461,5 +464,158 @@ describe('several years in a link', () => {
         expect(result.altta).toEqual([
             { index: stopIndexByKey('1939'), sheets: pile('1939'), opacity: 10 }
         ]);
+    });
+});
+
+describe('multi-sheet links', () => {
+    const view = { center: [32.85, 39.93], zoom: 14 };
+    const Y1928 = stopIndexByKey('1928');
+    const Y1939 = stopIndexByKey('1939');
+    const Y1940 = stopIndexByKey('1940');
+    const ids1928 = STOPS[Y1928].layers.map(layer => layer.id);
+    const ids1939 = STOPS[Y1939].layers.map(layer => layer.id);
+    const pile1939 = STOPS[Y1939].pile.map(layer => layer.id);
+    const pair1928 = [ids1928[0], ids1928[2]];
+    const pair1939 = [ids1939[0], ids1939[2]];
+
+    it('keeps today and a single sheet written as before', () => {
+        expect(yazBaglanti({ view, stop: TODAY, sheets: [], opacity: 100, compare: true, divider: 40 }))
+            .toBe('#v=1&m=14/39.93/32.85');
+        expect(yazBaglanti({
+            view,
+            stop: Y1940,
+            sheets: ['ibrahimsaricicek-1940'],
+            opacity: 70,
+            compare: true,
+            divider: 50
+        })).toBe('#v=1&m=14/39.93/32.85&l=1940*70&c=s50');
+        expect(yazBaglanti({
+            view,
+            stop: Y1940,
+            sheets: ['ibrahimsaricicek-1940'],
+            opacity: 100,
+            compare: false,
+            divider: 50
+        })).toBe('#v=1&m=14/39.93/32.85&l=1940');
+    });
+
+    it('writes and reads two sheets of a non-together year in their order', () => {
+        const hash = yazBaglanti({
+            view,
+            stop: Y1928,
+            sheets: pair1928,
+            opacity: 60,
+            compare: true,
+            divider: 40
+        });
+        expect(hash).toBe('#v=1&m=14/39.93/32.85&l=1928-yenisehir*60,1928-angora*60&c=s40');
+        expect(okuBaglanti(hash)).toEqual({
+            view,
+            stop: Y1928,
+            sheets: pair1928,
+            opacity: 60,
+            divider: 40,
+            altta: []
+        });
+    });
+
+    it('reads listed sheets once in catalog order for a non-together year', () => {
+        const result = okuBaglanti(
+            `#v=1&m=14/39.93/32.85&l=${adOf(pair1928[1])},${adOf(pair1928[0])},${adOf(pair1928[1])}`
+        );
+        expect(result).toEqual({
+            view,
+            stop: Y1928,
+            sheets: pair1928,
+            opacity: null,
+            divider: null,
+            altta: []
+        });
+    });
+
+    it('writes and reads a listed subset of a together year in catalog order', () => {
+        const hash = yazBaglanti({
+            view,
+            stop: Y1939,
+            sheets: pair1939,
+            opacity: 60,
+            compare: false,
+            divider: 50
+        });
+        expect(hash).toBe('#v=1&m=14/39.93/32.85&l=1939-ulus*60,1939-kizilay*60');
+        expect(okuBaglanti(hash)).toEqual({
+            view,
+            stop: Y1939,
+            sheets: pair1939,
+            opacity: 60,
+            divider: null,
+            altta: []
+        });
+        const reversed = okuBaglanti(
+            `#v=1&m=14/39.93/32.85&l=${adOf(pair1939[1])}*45,${adOf(pair1939[0])}*75`
+        );
+        expect(reversed).toMatchObject({ stop: Y1939, sheets: pair1939, opacity: 75 });
+    });
+
+    it('writes and reads a whole together year as yil- even alone', () => {
+        const hash = yazBaglanti({
+            view,
+            stop: Y1939,
+            sheets: pile1939,
+            opacity: 70,
+            compare: true,
+            divider: 40
+        });
+        expect(hash).toBe('#v=1&m=14/39.93/32.85&l=yil-1939*70&c=s40');
+        expect(okuBaglanti(hash)).toEqual({
+            view,
+            stop: Y1939,
+            sheets: pile1939,
+            opacity: 70,
+            divider: 40,
+            altta: []
+        });
+        const plain = yazBaglanti({
+            view,
+            stop: Y1939,
+            sheets: pile1939,
+            opacity: 100,
+            compare: false,
+            divider: 50
+        });
+        expect(plain).toBe('#v=1&m=14/39.93/32.85&l=yil-1939');
+        expect(okuBaglanti(plain)).toMatchObject({ stop: Y1939, sheets: pile1939, opacity: null, divider: null });
+        const explicit = okuBaglanti(`#v=1&m=14/39.93/32.85&l=${ids1939.map(adOf).join(',')}`);
+        expect(explicit).toMatchObject({ stop: Y1939, sheets: pile1939 });
+    });
+
+    it('writes three years bottom first with each sheet carrying its year opacity', () => {
+        const input = {
+            view,
+            stop: Y1940,
+            sheets: ['ibrahimsaricicek-1940'],
+            opacity: 50,
+            altta: [
+                { index: Y1928, sheets: pair1928, opacity: 80 },
+                { index: Y1939, sheets: pair1939, opacity: 60 }
+            ],
+            compare: true,
+            divider: 40
+        };
+        const hash = yazBaglanti(input);
+        expect(hash).toBe(
+            '#v=1&m=14/39.93/32.85&l=1928-yenisehir*80,1928-angora*80,1939-ulus*60,1939-kizilay*60,1940*50&c=s40'
+        );
+        expect(okuBaglanti(hash)).toEqual({
+            view,
+            stop: Y1940,
+            sheets: ['ibrahimsaricicek-1940'],
+            opacity: 50,
+            divider: 40,
+            altta: [
+                { index: Y1928, sheets: pair1928, opacity: 80 },
+                { index: Y1939, sheets: pair1939, opacity: 60 }
+            ]
+        });
     });
 });

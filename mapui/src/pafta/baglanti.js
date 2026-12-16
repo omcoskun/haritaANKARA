@@ -1,26 +1,25 @@
 // Maps the Pafta interface state to and from the app's existing version-1 share link.
-// Reading a link yields the flat camera, up to three year selections with their own opacities,
-// the swipe divider and the place-names switch; writing builds the same format through
-// serializeMapUrlState. A single selection keeps the old format (including y= for a together
-// year); several selections list one token per year in l, bottom first, the ruler's last.
+// Reading a link yields the flat camera, up to three year selections with their own opacities
+// and the swipe divider; writing builds the same format through serializeMapUrlState. A single
+// sheet is listed by its short name; every other selection lists one token per sheet in l,
+// bottom first, a whole together year as yil-<key>.
 import { parseMapUrlState, serializeMapUrlState } from '../utils/mapUrlState';
 import { EN_COK } from './durum';
 import { KATALOG, STOPS, layerById, stopIndexOf, stopIndexByKey } from './katalog';
 import { adOf, kimlikOf } from './baglantiAdi';
 
 // One sheet is written by its short name (`l=1939-kizilay`), which also says its year. Links
-// from before the short names list catalog ids; both are read. A whole together year in a
-// multi-year link is written `yil-1939`, which only a together stop accepts.
+// from before the short names list catalog ids; both are read. A whole together year is
+// written `yil-1939`, which only a together stop accepts.
 const YIL_PREFIX = 'yil-';
 const YAZILAN = KATALOG.map(layer => adOf(layer.id));
 const YIL_TOKENS = STOPS.filter(stop => stop.together).map(stop => `${YIL_PREFIX}${stop.key}`);
 const OKUNAN = [...YAZILAN, ...YIL_TOKENS, ...KATALOG.map(layer => layer.id)];
 const OKUNAN_SET = new Set(OKUNAN);
 
-// [R2] Alone, a year shown together is written as the year alone (`y=1939`), never as a list
-// of its sheets: the group is the catalog's, and the link must survive a sheet added to that
-// year. Its opacity and divider then travel in two keys of their own, `o=70` and `c=s40`,
-// because the version-1 format ties both to listed layers.
+// Old year-only links wrote a year alone as `y=1939`, with its opacity and divider in keys of
+// their own, `o=70` and `c=s40`, because the version-1 format ties both to listed layers. They
+// stay readable through rawParam; new links never write `y=` or `o=`.
 function rawParam(hash, key) {
     const body = String(hash || '').replace(/^#/, '');
     const found = body.split('&').find(part => part.split('=')[0] === key);
@@ -83,10 +82,21 @@ function tokenEntry(token) {
     return { index, whole: false, sheetId: layer.id, opacity: token.opacity };
 }
 
+// The listed sheets of a stop once each: pile order when it is a whole together stop, else
+// catalog order, the same order the year keeps them in.
+function orderedSheets(stop, ids) {
+    const listed = new Set(ids);
+    if (stop.together && listed.size === stop.layers.length) {
+        return stop.pile.map(layer => layer.id);
+    }
+    return stop.layers.map(layer => layer.id).filter(id => listed.has(id));
+}
+
 function selectionOfGroup(group) {
     const stop = STOPS[group.index];
-    const whole = group.whole || (stop.together && group.listed.size > 1);
-    const sheets = whole ? stop.pile.map(layer => layer.id) : [group.lastSheet];
+    const sheets = group.whole
+        ? stop.pile.map(layer => layer.id)
+        : orderedSheets(stop, Array.from(group.listed));
     return { index: group.index, sheets, opacity: group.opacity };
 }
 
@@ -101,8 +111,7 @@ function readSelections(hash) {
                 position,
                 opacity: entry.opacity,
                 whole: false,
-                listed: new Set(),
-                lastSheet: null
+                listed: new Set()
             };
             groups.set(entry.index, group);
         }
@@ -112,7 +121,6 @@ function readSelections(hash) {
             group.whole = true;
         } else {
             group.listed.add(entry.sheetId);
-            group.lastSheet = entry.sheetId;
         }
     });
     return Array.from(groups.values())
@@ -171,7 +179,7 @@ function legacyChoice(openLayers, activeYear, leftLayer) {
     return { stop, sheets, byYear };
 }
 
-function legacyResult(hash, parsed, view, labels, { stop, sheets }) {
+function legacyResult(hash, parsed, view, { stop, sheets }) {
     let divider = null;
     if (parsed.viewMode === 'swipe' && stop !== null) {
         divider = clampedDivider(parsed.comparePosition);
@@ -182,10 +190,10 @@ function legacyResult(hash, parsed, view, labels, { stop, sheets }) {
         const swipe = /^s(\d+(\.\d+)?)?$/.exec(rawParam(hash, 'c') || '');
         if (swipe) divider = clampedDivider(swipe[1] === undefined ? 50 : Number(swipe[1]));
     }
-    return { view, stop, sheets, opacity, divider, labels, altta: [] };
+    return { view, stop, sheets, opacity, divider, altta: [] };
 }
 
-function multiResult(parsed, view, labels, selections) {
+function multiResult(parsed, view, selections) {
     const top = selections[selections.length - 1];
     const stop = top ? top.index : null;
     let divider = null;
@@ -198,7 +206,6 @@ function multiResult(parsed, view, labels, selections) {
         sheets: top ? top.sheets : [],
         opacity: top && top.opacity !== 100 ? top.opacity : null,
         divider,
-        labels,
         altta: selections
             .slice(0, -1)
             .map(({ index, sheets, opacity }) => ({ index, sheets, opacity }))
@@ -216,11 +223,10 @@ export function okuBaglanti(hash) {
         ...(parsed.bearing && { bearing: parsed.bearing }),
         ...(parsed.pitch && { pitch: parsed.pitch })
     };
-    const labels = Boolean(parsed.labelsVisible);
 
     // Today has no sheets of its own, so c=t must win over any layers listed in the old link.
     if (parsed.viewMode === 'today') {
-        return { view, stop: null, sheets: [], opacity: null, divider: null, labels, altta: [] };
+        return { view, stop: null, sheets: [], opacity: null, divider: null, altta: [] };
     }
 
     const openLayers = Array.from(new Set(
@@ -235,23 +241,26 @@ export function okuBaglanti(hash) {
     const legacy = legacyChoice(openLayers, parsed.activeYear, leftLayer);
 
     if (explicitLeft !== null || legacy.byYear) {
-        return legacyResult(hash, parsed, view, labels, legacy);
+        return legacyResult(hash, parsed, view, legacy);
     }
-    return multiResult(parsed, view, labels, readSelections(hash));
+    return multiResult(parsed, view, readSelections(hash));
 }
 
-function multiToken(selection) {
-    const stop = STOPS[selection.index];
-    if (stop && stop.together && selection.sheets.length > 1) return `${YIL_PREFIX}${stop.key}`;
-    return adOf(selection.sheets[selection.sheets.length - 1]);
-}
-
-function writeMulti(view, selections, { compare, divider, labels }) {
-    const tokens = selections.map(multiToken);
+function writeMulti(view, selections, { compare, divider }) {
+    const tokens = [];
     const opacity = {};
-    selections.forEach((selection, position) => {
+    selections.forEach(selection => {
+        const stop = STOPS[selection.index];
+        const sheets = Array.isArray(selection.sheets) ? selection.sheets : [];
+        const listed = new Set(sheets);
+        const whole = stop && stop.together && sheets.length === stop.layers.length
+            && stop.layers.every(layer => listed.has(layer.id));
+        const selectionTokens = whole ? [`${YIL_PREFIX}${stop.key}`] : sheets.map(adOf);
         const value = selection.opacity === undefined ? 100 : selection.opacity;
-        if (value !== 100) opacity[tokens[position]] = value;
+        selectionTokens.forEach(token => {
+            tokens.push(token);
+            if (value !== 100) opacity[token] = value;
+        });
     });
     return serializeMapUrlState({
         zoom: view.zoom,
@@ -263,8 +272,7 @@ function writeMulti(view, selections, { compare, divider, labels }) {
         opacity,
         activeYear: null,
         viewMode: compare ? 'swipe' : 'normal',
-        comparePosition: Math.round(divider),
-        labelsVisible: Boolean(labels)
+        comparePosition: Math.round(divider)
     }, { layerIds: tokens });
 }
 
@@ -275,12 +283,11 @@ export function yazBaglanti({
     opacity = 100,
     altta = [],
     compare = false,
-    divider = 50,
-    labels = false
+    divider = 50
 } = {}) {
     const lower = sheets.length ? altta.filter(secim => secim.index !== stop) : [];
-    if (lower.length > 0) {
-        return writeMulti(view, [...lower, { index: stop, sheets, opacity }], { compare, divider, labels });
+    if (lower.length > 0 || sheets.length > 1) {
+        return writeMulti(view, [...lower, { index: stop, sheets, opacity }], { compare, divider });
     }
 
     const opacityById = {};
@@ -290,28 +297,6 @@ export function yazBaglanti({
         });
     }
 
-    const stopData = stop === null || stop === undefined ? null : STOPS[stop];
-    if (sheets.length > 1 && stopData && stopData.kind === 'year') {
-        const base = serializeMapUrlState({
-            zoom: view.zoom,
-            lat: view.center[1],
-            lng: view.center[0],
-            bearing: view.bearing || 0,
-            pitch: view.pitch || 0,
-            openLayers: [],
-            opacity: {},
-            activeYear: stopData.year,
-            viewMode: 'normal',
-            comparePosition: 50,
-            labelsVisible: false
-        });
-        return [
-            base,
-            opacity !== 100 ? `o=${opacity}` : null,
-            compare ? `c=s${Math.round(divider)}` : null,
-            labels ? 'n=1' : null
-        ].filter(Boolean).join('&');
-    }
     const viewMode = compare && sheets.length > 0 ? 'swipe' : 'normal';
 
     return serializeMapUrlState({
@@ -322,9 +307,8 @@ export function yazBaglanti({
         pitch: view.pitch || 0,
         openLayers: sheets.map(adOf),
         opacity: opacityById,
-        activeYear: !sheets.length && stopData && stopData.kind === 'year' ? stopData.year : null,
+        activeYear: null,
         viewMode,
-        comparePosition: Math.round(divider),
-        labelsVisible: Boolean(labels)
+        comparePosition: Math.round(divider)
     }, { layerIds: YAZILAN });
 }

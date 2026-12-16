@@ -218,13 +218,12 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, thisY
         measureHandles();
 
         const base = Math.round(height - BELOW) + 0.5;
-        const tallest = Math.max(1, ...stops.map(stop => stop.count));
         let narrowest = Infinity;
         for (let i = 1; i < xs.length; i++) narrowest = Math.min(narrowest, xs[i] - xs[i - 1]);
-        // A sheet mark is as wide as the tightest gap allows and as tall as the tallest pile allows.
+        // One mark per year, however many sheets it has (they are chosen in the layer list), as
+        // wide as the tightest gap allows.
         const sheetW = Math.max(5, Math.min(12, Math.floor(narrowest - 3)));
-        const step = Math.max(4, Math.min(6, Math.floor((base - 8) / tallest)));
-        const sheetH = step - 2;
+        const sheetH = Math.max(4, Math.min(8, Math.floor(base - 12)));
         root.style.setProperty('--taban', `${base}px`);
 
         drawing.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -250,10 +249,10 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, thisY
                 group.appendChild(svg('line', { x1: x, x2: x, y1: base, y2: base + 5, class: 'cetvel__centik' }));
             }
             const sheets = [];
-            for (let k = 0; k < stop.count; k++) {
+            if (stop.count > 0) {
                 const sheet = svg('rect', {
                     x: x - sheetW / 2,
-                    y: base - 4.5 - sheetH - k * step,
+                    y: base - 4.5 - sheetH,
                     width: sheetW,
                     height: sheetH,
                     class: 'cetvel__yaprak'
@@ -306,10 +305,9 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, thisY
             node.group.classList.toggle('etkin', isActive);
             node.group.classList.toggle('altta', Boolean(under));
             node.text.classList.toggle('gizli', !shown.includes(i));
-            node.sheets.forEach((sheet, k) => {
-                // Sheets are stacked upward in list order: the first of the year sits lowest.
-                sheet.classList.toggle('secili', isActive && picks[i].includes(k));
-                sheet.classList.toggle('altta', Boolean(under) && under.includes(k));
+            node.sheets.forEach(sheet => {
+                sheet.classList.toggle('secili', isActive && picks[i].length > 0);
+                sheet.classList.toggle('altta', Boolean(under) && under.length > 0);
             });
         });
     }

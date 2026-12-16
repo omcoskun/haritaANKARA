@@ -5,10 +5,9 @@
 // be tested without either.
 import { STOPS, TODAY, drawOrder, layerById, stopIndexOf } from './katalog';
 import { bestSheet, isOffscreen } from './kamera';
-import { EN_COK, cizilenler, coklu, comparing, layersOf, saydamliklar, secimler, surfaceFits } from './durum';
+import { EN_COK, cizilenler, coklu, comparing, layersOf, saydamliklar, secimler } from './durum';
 import { preparePlaces, searchPrepared, zoomForPlace } from '../services/searchService';
 import { SHARE_RESULT } from '../services/shareService';
-import { LABEL_GROUPS } from '../services/labelsService';
 
 export const TOAST_MS = 2600;
 export const PREFETCH_DELAY_MS = 400;
@@ -72,7 +71,7 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
     // A changed set must get its strengths before it is shown, never after.
     function syncOpacity(state) {
         if (!state.sheets.length) return; // today shows no sheets of its own
-        harita.setOpacity(state.hiddenAt === null ? saydamliklar(state) : 0);
+        harita.setOpacity(saydamliklar(state));
     }
 
     // What a stop shows: the sheet the visitor picked there, shown alone; otherwise the whole
@@ -120,14 +119,7 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
     // held, so the map keeps its rings away.
     function settle(camera, { retryFrom = null, dragging = false } = {}) {
         const state = store.get();
-        const fits = surfaceFits(state.surface, state);
-        const nextSurface = fits ? state.surface : null;
-        const leaving = state.hiddenAt !== null && nextSurface !== 'opak';
-        store.set({
-            offscreen: false,
-            surface: nextSurface,
-            ...(leaving ? { hiddenAt: null } : {})
-        });
+        store.set({ offscreen: false });
         navigation = null;
         const key = keyOf(state);
         if (!comparing(state)) {
@@ -184,7 +176,6 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
             patch.altta = [];
             patch.opacity = 100;
         }
-        if (state.hiddenAt !== null && state.index !== state.hiddenAt) patch.hiddenAt = null;
         if (Object.keys(patch).length) store.set(patch);
         settle(final && !coklu(store.get()) ? 'auto' : 'rescue', { dragging: !final });
         if (final) gestureDivider = null;
@@ -215,7 +206,7 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
         const changed = key !== selectedKey;
         gestureDivider = null;
         if (changed) pendingDivider = null;
-        store.set({ ...patch, hiddenAt: null });
+        store.set(patch);
         if (changed) {
             selectedKey = key;
             dividerDirty = comparing(store.get());
@@ -264,108 +255,81 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
         applySelection(patch);
     }
 
-    // Puts another year on top at half strength, keeping the visible years under it. The
-    // visibility card opens to show the years, unless `kart` is false (the list on a wide
-    // screen stays open beside the map, so more years can follow from it).
-    function addSelection(ids, { kart = true } = {}) {
-        const choice = normalize(ids);
-        if (!choice) return;
-        const before = store.get();
-        const visible = secimler(before);
-        if (visible.length >= EN_COK) return;
-        if (visible.some(secim => secim.index === choice.index)) return;
-        if (!visible.length) {
-            selectSheets(ids);
-            return;
-        }
-        const stop = STOPS[choice.index];
-        const wholeYear = choice.sheets.length > 1 && stop.together;
-        const sheets = wholeYear ? stop.pile.map(layer => layer.id) : choice.sheets.slice(0, 1);
-        const picks = { ...before.picks };
-        if (wholeYear) delete picks[stop.key];
-        else picks[stop.key] = sheets.slice();
-        applySelection({
-            index: choice.index,
-            sheets,
-            opacity: 50,
-            altta: visible.map(secim => ({
-                index: secim.index,
-                sheets: secim.sheets.slice(),
-                opacity: secim.opacity
-            })),
-            picks,
-            ...(kart ? { surface: 'opak' } : {})
-        });
+    // ---- the list of layers: one box per sheet -------------------------------------------
+
+    // The sheets of a stop in the order the year keeps them: a whole together year as its pile,
+    // any other choice in catalogue order.
+    function yearOrder(stop, ids) {
+        if (stop.together && ids.length === stop.layers.length) return stop.pile.map(layer => layer.id);
+        return stop.layers.map(layer => layer.id).filter(id => ids.includes(id));
     }
 
-    // Takes one year off the map; removing the top promotes the next visible one.
-    function removeSelection(index) {
+    // Lays the years of the list on the map, bottom first; an empty list is today.
+    function applyYears(entries, camera) {
         const before = store.get();
-        const visible = secimler(before);
-        if (visible.length < 2) return;
-        const top = visible[visible.length - 1];
-        if (index === top.index) {
-            const promoted = visible[visible.length - 2];
-            const picks = { ...before.picks };
-            if (promoted.sheets.length === 1) picks[promoted.stop.key] = promoted.sheets.slice();
-            else delete picks[promoted.stop.key];
-            applySelection({
-                index: promoted.index,
-                sheets: promoted.sheets.slice(),
-                opacity: promoted.opacity,
-                altta: visible.slice(0, -2).map(secim => ({
-                    index: secim.index,
-                    sheets: secim.sheets.slice(),
-                    opacity: secim.opacity
-                })),
-                picks
-            }, { camera: 'never' });
+        if (!entries.length) {
+            applySelection({ index: TODAY, sheets: [], altta: [], opacity: 100 }, { camera: 'never' });
             return;
         }
-        if (!visible.some(secim => secim.index === index)) return;
-        applySelection({
-            altta: visible.slice(0, -1)
-                .filter(secim => secim.index !== index)
-                .map(secim => ({
-                    index: secim.index,
-                    sheets: secim.sheets.slice(),
-                    opacity: secim.opacity
-                }))
-        }, { camera: 'never' });
-    }
-
-    // Swaps a lower year with the top one, carrying its sheets and opacity up with it.
-    function raiseSelection(index) {
-        const before = store.get();
-        const visible = secimler(before);
-        if (visible.length < 2) return;
-        const top = visible[visible.length - 1];
-        const lower = visible.slice(0, -1);
-        const at = lower.findIndex(secim => secim.index === index);
-        if (at === -1) return;
-        const promoted = lower[at];
-        const altta = lower.map((secim, position) => {
-            const entry = position === at ? top : secim;
-            return {
-                index: entry.index,
-                sheets: entry.sheets.slice(),
-                opacity: entry.opacity
-            };
-        });
         const picks = { ...before.picks };
-        if (promoted.sheets.length === 1) picks[promoted.stop.key] = promoted.sheets.slice();
-        else delete picks[promoted.stop.key];
+        entries.forEach(entry => {
+            const stop = STOPS[entry.index];
+            if (stop.together && entry.sheets.length === stop.layers.length) delete picks[stop.key];
+            else picks[stop.key] = entry.sheets.slice();
+        });
+        const top = entries[entries.length - 1];
         applySelection({
-            index: promoted.index,
-            sheets: promoted.sheets.slice(),
-            opacity: promoted.opacity,
-            altta,
+            index: top.index,
+            sheets: top.sheets,
+            opacity: top.opacity,
+            altta: entries.slice(0, -1),
             picks
-        }, { camera: 'rescue' });
+        }, { camera });
     }
 
-    function onlyTop() {
-        applySelection({ altta: [], opacity: 100 }, { camera: 'never' });
+    // A box in the list: puts its sheet on the map or takes it off. Sheets of one year share
+    // their place and strength; a new year goes on top at full strength, and a year past
+    // EN_COK takes the place of the lowest one.
+    function toggleSheet(id) {
+        const layer = layerById(id);
+        if (!layer) return;
+        const index = stopIndexOf(layer);
+        const stop = STOPS[index];
+        const entries = secimler(store.get()).map(secim => ({
+            index: secim.index,
+            sheets: secim.sheets.slice(),
+            opacity: secim.opacity
+        }));
+        const at = entries.findIndex(entry => entry.index === index);
+        if (at === -1) {
+            if (entries.length >= EN_COK) {
+                const [dropped] = entries.splice(0, 1);
+                toast(`En çok ${EN_COK} yıl birlikte açılır; ${STOPS[dropped.index].label} kapandı.`);
+            }
+            entries.push({ index, sheets: [id], opacity: 100 });
+            applyYears(entries, entries.length > 1 ? 'rescue' : 'auto');
+            return;
+        }
+        const own = entries[at];
+        const adding = !own.sheets.includes(id);
+        const sheets = adding ? yearOrder(stop, [...own.sheets, id]) : own.sheets.filter(sheet => sheet !== id);
+        if (sheets.length) entries[at] = { ...own, sheets: yearOrder(stop, sheets) };
+        else entries.splice(at, 1);
+        applyYears(entries, adding ? (entries.length > 1 ? 'rescue' : 'auto') : 'never');
+    }
+
+    // "Hepsini kapat": every box off, back to today.
+    function clearSheets() {
+        applyYears([], 'never');
+    }
+
+    // The frame by a ticked row: brings that one sheet into view.
+    function showSheet(id) {
+        const layer = layerById(id);
+        if (!layer) return;
+        navigation = null;
+        store.set({ offscreen: false });
+        harita.fit([layer]);
     }
 
     // The small pictures of all sheets: the nearest stops first, and of each stop the sheets
@@ -447,24 +411,14 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
                     secim.index === index ? { ...secim, opacity } : secim
                 ))
             };
-        if (state.hiddenAt !== null) patch.hiddenAt = null;
         store.set(patch);
         syncOpacity(store.get());
         onLinkChange();
     }
 
-    // The eye in the visibility card: all old sheets off at once, or back as they were.
-    function toggleHidden() {
-        const state = store.get();
-        if (state.surface !== 'opak' || !state.sheets.length) return;
-        store.set({ hiddenAt: state.hiddenAt === null ? state.index : null });
-        syncOpacity(store.get());
-    }
-
     function toggleCompare() {
         const state = store.get();
         const compare = !state.compare;
-        const hidden = state.hiddenAt !== null;
         pendingDivider = null;
         dividerDirty = false;
         const patch = { compare };
@@ -473,9 +427,7 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
             patch.surface = null;
             if (next !== null && next !== state.divider) patch.divider = next;
         }
-        if (hidden) patch.hiddenAt = null;
         store.set(patch);
-        if (hidden) syncOpacity(store.get());
         harita.setCompare(comparing(store.get()));
         onLinkChange();
     }
@@ -483,29 +435,16 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
     // ---- surfaces ------------------------------------------------------------------------
 
     function openSurface(surface) {
-        if (!surfaceFits(surface, store.get())) return;
-        const state = store.get();
-        if (state.hiddenAt !== null && surface !== 'opak') {
-            store.set({ surface, hiddenAt: null });
-            syncOpacity(store.get());
-        } else {
-            store.set({ surface });
-        }
+        store.set({ surface });
         // A failed list is asked for again the next time the search opens.
         if (surface === 'arama') ensurePlaces().then(ensureStreets).catch(() => {});
     }
 
     const closeSurface = () => {
-        const state = store.get();
-        if (state.hiddenAt !== null) {
-            store.set({ surface: null, hiddenAt: null });
-            syncOpacity(store.get());
-            return;
-        }
         store.set({ surface: null });
     };
 
-    // ---- places: search, labels, location ------------------------------------------------
+    // ---- places: search, location ---------------------------------------------------------
 
     function ensurePlaces() {
         if (places) return Promise.resolve(places);
@@ -564,33 +503,6 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
         locationGeneration += 1;
         harita.setPin(place);
         navigate(place.center, zoomForPlace(place));
-    }
-
-    function setLabels(labels) {
-        store.set({ labels });
-        onLinkChange();
-        if (!labels) {
-            harita.setLabels(false);
-            return;
-        }
-        ensurePlaces().then(list => {
-            // Switched off again while the list was loading; read the latest group choices.
-            if (!destroyed && store.get().labels) harita.setLabels(true, list, store.get().labelToggles);
-        }, () => {
-            if (destroyed || !store.get().labels) return;
-            store.set({ labels: false });
-            onLinkChange();
-            toast('Yer adları yüklenemedi.');
-        });
-    }
-
-    // Each kind of today's names can be turned off independently of the master switch.
-    function toggleLabelGroup(id) {
-        if (!LABEL_GROUPS.some(group => group.id === id)) return;
-        const state = store.get();
-        const labelToggles = { ...state.labelToggles, [id]: state.labelToggles[id] === false };
-        store.set({ labelToggles });
-        if (state.labels && places) harita.setLabels(true, places, labelToggles);
     }
 
     // Back to the opening view without borrowing navigate's notice rule.
@@ -658,9 +570,15 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
     // together year are that year together; no sheets, the stop as the ruler opens it.
     function linkedSheets(index, ids) {
         const stop = STOPS[index];
-        if (!ids.length || (ids.length > 1 && stop.together)) return { sheets: sheetsFor(index), picks: {} };
-        const id = ids[ids.length - 1];
-        return { sheets: [id], picks: { [stop.key]: [id] } };
+        const wanted = new Set(Array.isArray(ids) ? ids : []);
+        const sheets = stop
+            ? stop.layers.map(layer => layer.id).filter(id => wanted.has(id))
+            : [];
+        if (!sheets.length) return { sheets: sheetsFor(index), picks: {} };
+        if (stop.together && sheets.length === stop.layers.length) {
+            return { sheets: stop.pile.map(layer => layer.id), picks: {} };
+        }
+        return { sheets, picks: { [stop.key]: sheets.slice() } };
     }
 
     // The topmost two lower years a link carries, bottom first: valid sheets only, no duplicate
@@ -711,7 +629,6 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
             const state = store.get();
             // A link carries its own camera; keep it unless the visitor has moved on already.
             settle(link && state.sheets === opened ? 'never' : 'auto');
-            if (link && link.labels) setLabels(true);
             store.set({ ready: true });
             harita.onceIdle(() => {
                 if (!destroyed) prefetchTimer = setTimeout(prefetchAll, PREFETCH_DELAY_MS);
@@ -739,17 +656,15 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
         commit,
         selectSheets,
         selectTogether,
-        addSelection,
-        removeSelection,
-        raiseSelection,
-        onlyTop,
+        toggleSheet,
+        clearSheets,
+        showSheet,
         prefetchAll,
         mapStatus,
         mapMoved,
         showSheets,
         retry,
         setOpacity,
-        toggleHidden,
         toggleCompare,
         setDivider: divider => {
             gestureDivider = null;
@@ -758,14 +673,10 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
             store.set({ divider });
         },
         dividerDone: onLinkChange,
-        setFilter: filter => store.set({ filter }),
         openSurface,
         closeSurface,
-        toggleSurface: name => (store.get().surface === name ? closeSurface() : openSurface(name)),
         search,
         choosePlace,
-        setLabels,
-        toggleLabelGroup,
         locate,
         home,
         shareLink

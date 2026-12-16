@@ -29,9 +29,7 @@ function menuProps(overrides = {}) {
     return {
         acik: false,
         sayi: 37,
-        etiketler: false,
         onTumu: () => {},
-        onEtiket: () => {},
         onKonum: () => {},
         onUzaklastir: () => {},
         onYakinlastir: () => {},
@@ -57,21 +55,20 @@ describe('Menu', () => {
         expect(markup).toContain('id="m-tumu-sayi">37</span>');
     });
 
-    it('reflects the etiketler switch state', () => {
-        const acik = renderToStaticMarkup(<Menu {...menuProps({ etiketler: true })} />);
-        expect(acik).toContain('role="switch" aria-checked="true"');
-
-        const kapali = renderToStaticMarkup(<Menu {...menuProps({ etiketler: false })} />);
-        expect(kapali).toContain('role="switch" aria-checked="false"');
-        expect(kapali).not.toContain('aria-checked="true"');
+    it('renders no place-name labels switch or group choices', () => {
+        const markup = renderToStaticMarkup(<Menu {...menuProps({ acik: true })} />);
+        expect(markup).not.toContain('id="m-etiket"');
+        expect(markup).not.toContain('id="m-gruplar"');
+        expect(markup).not.toContain('Bugünün yer adları');
     });
 
-    it('renders the five rows in order', () => {
-        const markup = renderToStaticMarkup(<Menu {...menuProps()} />);
+    it('renders the remaining rows in order', () => {
+        const markup = renderToStaticMarkup(<Menu {...menuProps({ tamEkran: false })} />);
         const texts = [
-            'Tüm katmanlar',
-            'Bugünün yer adları',
+            'Katmanlar',
             'Konumuma git',
+            'Bütün şehir',
+            'Tam ekran',
             'Yakınlık',
             'Hakkında',
         ];
@@ -97,7 +94,6 @@ describe('Menu', () => {
 
     it('wires all click handlers', () => {
         const onTumu = vi.fn();
-        const onEtiket = vi.fn();
         const onKonum = vi.fn();
         const onUzaklastir = vi.fn();
         const onYakinlastir = vi.fn();
@@ -105,9 +101,7 @@ describe('Menu', () => {
         const tree = Menu({
             acik: true,
             sayi: 37,
-            etiketler: false,
             onTumu,
-            onEtiket,
             onKonum,
             onUzaklastir,
             onYakinlastir,
@@ -116,9 +110,6 @@ describe('Menu', () => {
 
         findById(tree, 'm-tumu').props.onClick();
         expect(onTumu).toHaveBeenCalledTimes(1);
-
-        findById(tree, 'm-etiket').props.onClick();
-        expect(onEtiket).toHaveBeenCalledTimes(1);
 
         findById(tree, 'm-konum').props.onClick();
         expect(onKonum).toHaveBeenCalledTimes(1);

@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect, vi } from 'vitest';
-import Ayrac, { sinirla, tusKonumu, darKenarlar, ayracAltta } from './Ayrac';
+import Ayrac, { sinirla, tusKonumu, darKenarlar } from './Ayrac';
 
 function kur(props = {}) {
     const tamProps = {
@@ -250,12 +250,6 @@ describe('Ayrac kenar ölçümü', () => {
 });
 
 describe('[R2] the divider and an open card keep out of each other\'s way (8.6)', () => {
-    it('a card under the knob (within 30 px) stays below it', () => {
-        expect(ayracAltta({ left: 0, right: 300 }, 320)).toBe(true);
-        expect(ayracAltta({ left: 0, right: 300 }, 331)).toBe(false);
-        expect(ayracAltta({ left: 400, right: 700 }, 380)).toBe(true);
-        expect(ayracAltta(null, 320)).toBe(false);
-    });
 
     it('a tag that an open surface would cut into steps aside', () => {
         // Stage 1000 x 600: tags sit at 34 % of the height (top 191, 26 px tall).

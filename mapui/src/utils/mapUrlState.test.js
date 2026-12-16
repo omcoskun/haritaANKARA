@@ -24,8 +24,7 @@ const BASE = {
     activeYear: null,
     viewMode: 'normal',
     comparePosition: 50,
-    compareLeftLayerId: null,
-    labelsVisible: false
+    compareLeftLayerId: null
 };
 
 describe('serializeMapUrlState format', () => {
@@ -58,16 +57,15 @@ describe('serializeMapUrlState format', () => {
         expect(hash).toBe('#v=1&m=15.2/39.92155/32.85172&l=layerA*80,layerB,layerC*0');
     });
 
-    test('writes year, compare mode and left layer, and labels in a stable order', () => {
+    test('writes year, compare mode and left layer in a stable order', () => {
         expect(serializeMapUrlState({
             ...BASE,
             openLayers: ['layerA', 'layerB'],
             activeYear: 1934,
             viewMode: 'swipe',
             comparePosition: 50,
-            compareLeftLayerId: 'layerB',
-            labelsVisible: true
-        }, OPTS)).toBe('#v=1&m=15.2/39.92155/32.85172&l=layerA,layerB&y=1934&c=s50&n=1');
+            compareLeftLayerId: 'layerB'
+        }, OPTS)).toBe('#v=1&m=15.2/39.92155/32.85172&l=layerA,layerB&y=1934&c=s50');
 
         expect(serializeMapUrlState({
             ...BASE,
@@ -90,6 +88,17 @@ describe('serializeMapUrlState format', () => {
         }, OPTS)).toBe('#v=1&m=15.2/39.92155/32.85172&l=layerA&c=t');
     });
 
+    test('never writes the removed n labels parameter', () => {
+        const hash = serializeMapUrlState({
+            ...BASE,
+            openLayers: ['layerA'],
+            labelsVisible: true
+        }, OPTS);
+        expect(hash).not.toContain('n=1');
+        expect(hash).not.toContain('n=');
+        expect(hash).toBe('#v=1&m=15.2/39.92155/32.85172&l=layerA');
+    });
+
     test('drops unknown and duplicate layer ids and clamps numbers', () => {
         const hash = serializeMapUrlState({
             ...BASE,
@@ -103,10 +112,9 @@ describe('serializeMapUrlState format', () => {
             activeYear: 1934.5,
             viewMode: 'swipe',
             comparePosition: 999,
-            compareLeftLayerId: 'gone',
-            labelsVisible: 1
+            compareLeftLayerId: 'gone'
         }, OPTS);
-        expect(hash).toBe('#v=1&m=24/85.05113/-180/40&l=layerA,layerB&c=s100&n=1');
+        expect(hash).toBe('#v=1&m=24/85.05113/-180/40&l=layerA,layerB&c=s100');
     });
 
     test('a swipe state without open layers falls back to normal', () => {
@@ -128,8 +136,7 @@ describe('serializeMapUrlState format', () => {
             opacity: {},
             activeYear: null,
             viewMode: 'swipe',
-            compare: { position: 70, leftLayerId: 'layerA', rightLayerId: null },
-            labelsVisible: false
+            compare: { position: 70, leftLayerId: 'layerA', rightLayerId: null }
         }, OPTS);
         expect(hash).toBe('#v=1&m=15.2/39.92155/32.85172&l=layerA,layerB&c=s70&cl=layerA');
     });
@@ -161,17 +168,23 @@ describe('parseMapUrlState', () => {
             activeYear: null,
             viewMode: 'normal',
             comparePosition: 50,
-            compareLeftLayerId: null,
-            labelsVisible: false
+            compareLeftLayerId: null
         };
         expect(parseMapUrlState('#v=1&m=15.2/39.92155/32.85172/0/0', OPTS)).toEqual(expected);
         expect(parseMapUrlState('#v=1&m=15.2/39.92155/32.85172', OPTS)).toEqual(expected);
         expect(parseMapUrlState('v=1&m=15.2/39.92155/32.85172', OPTS)).toEqual(expected);
     });
 
-    test('parses layers, opacity, year, compare and labels', () => {
+    test('ignores the removed n labels parameter', () => {
+        const withN = parseMapUrlState('#v=1&m=15.2/39.92155/32.85172&l=layerA&n=1', OPTS);
+        const withoutN = parseMapUrlState('#v=1&m=15.2/39.92155/32.85172&l=layerA', OPTS);
+        expect(withN).toEqual(withoutN);
+        expect(withN).not.toHaveProperty('labelsVisible');
+    });
+
+    test('parses layers, opacity, year and compare', () => {
         const state = parseMapUrlState(
-            '#v=1&m=15/39.92155/32.85172/-20/40&l=layerA*80,layerB,layerC*0&y=1934&c=s35.5&cl=layerA&n=1',
+            '#v=1&m=15/39.92155/32.85172/-20/40&l=layerA*80,layerB,layerC*0&y=1934&c=s35.5&cl=layerA',
             OPTS
         );
         expect(state).toEqual({
@@ -185,8 +198,7 @@ describe('parseMapUrlState', () => {
             activeYear: 1934,
             viewMode: 'swipe',
             comparePosition: 35.5,
-            compareLeftLayerId: 'layerA',
-            labelsVisible: true
+            compareLeftLayerId: 'layerA'
         });
         expect(parseMapUrlState('#v=1&m=15/39.9/32.8&l=layerA&c=o', OPTS)).toMatchObject({
             viewMode: 'opacity',
@@ -227,7 +239,7 @@ describe('parseMapUrlState', () => {
 
     test('ignores or clamps invalid numbers instead of rejecting the state', () => {
         const state = parseMapUrlState(
-            '#v=1&m=99/999/-999/720/999&l=layerA*abc,layerB*250&y=abc&c=s999&n=yes',
+            '#v=1&m=99/999/-999/720/999&l=layerA*abc,layerB*250&y=abc&c=s999',
             OPTS
         );
         expect(state.zoom).toBe(CAMERA_LIMITS.maxZoom);
@@ -241,7 +253,6 @@ describe('parseMapUrlState', () => {
         expect(state.viewMode).toBe('swipe');
         expect(state.compareLeftLayerId).toBe('layerB');
         expect(state.comparePosition).toBe(100);
-        expect(state.labelsVisible).toBe(false);
 
         const clamped = parseMapUrlState('#v=1&m=-5/0/0&l=layerA*250&y=80&c=s-10', OPTS);
         expect(clamped.zoom).toBe(0);
@@ -323,7 +334,7 @@ describe('parseMapUrlState', () => {
             expect(() => { result = parseMapUrlState(sample, OPTS); }).not.toThrow();
             if (result === null) return;
             expect(Object.keys(result).sort()).toEqual([
-                'activeYear', 'bearing', 'compareLeftLayerId', 'comparePosition', 'labelsVisible',
+                'activeYear', 'bearing', 'compareLeftLayerId', 'comparePosition',
                 'lat', 'lng', 'opacity', 'openLayers', 'pitch', 'viewMode', 'zoom'
             ]);
             expect(Number.isFinite(result.zoom)).toBe(true);
@@ -348,8 +359,7 @@ describe('round trip', () => {
             bearing: -20,
             pitch: 40,
             openLayers: ['layerA'],
-            activeYear: 2018,
-            labelsVisible: true
+            activeYear: 2018
         },
         {
             ...BASE,
@@ -363,8 +373,7 @@ describe('round trip', () => {
             activeYear: 1924,
             viewMode: 'swipe',
             comparePosition: 33.33,
-            compareLeftLayerId: 'layerA',
-            labelsVisible: true
+            compareLeftLayerId: 'layerA'
         },
         {
             ...BASE,
@@ -377,8 +386,7 @@ describe('round trip', () => {
             ...BASE,
             openLayers: ['layerA', 'layerB'],
             activeYear: 1939,
-            viewMode: 'today',
-            labelsVisible: false
+            viewMode: 'today'
         },
         {
             ...BASE,
@@ -406,12 +414,11 @@ describe('round trip', () => {
             activeYear: 1934,
             viewMode: 'swipe',
             comparePosition: 50,
-            compareLeftLayerId: 'ibrahimsaricicek-1934',
-            labelsVisible: true
+            compareLeftLayerId: 'ibrahimsaricicek-1934'
         };
         const hash = serializeMapUrlState(state);
         expect(hash).toBe(
-            '#v=1&m=15.2/39.92155/32.85172&l=ibrahimsaricicek-1934,clbshfshp005214o7ad5sw4pi*60&y=1934&c=s50&cl=ibrahimsaricicek-1934&n=1'
+            '#v=1&m=15.2/39.92155/32.85172&l=ibrahimsaricicek-1934,clbshfshp005214o7ad5sw4pi*60&y=1934&c=s50&cl=ibrahimsaricicek-1934'
         );
         expect(parseMapUrlState(hash)).toEqual(state);
     });

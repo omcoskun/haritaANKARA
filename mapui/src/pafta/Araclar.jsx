@@ -1,7 +1,9 @@
 import React from 'react';
 import Ikon from './Ikon';
 
-export default function Araclar({ bugun, ipucuEk, kiyas, opakAcik, opakDegisik, secimSayisi = 1, bilgiAcik, onKiyas, onOpak, onBilgi }) {
+// The tools at the end of the band: the compare line (only over an old sheet) and the list of
+// layers, always there. Today shows a hint in place of the compare button.
+export default function Araclar({ bugun, ipucuEk, kiyas, katmanAcik, acikSayi = 0, onKiyas, onKatman }) {
     return (
         <div className="araclar" id="araclar">
             <p className="ipucu" id="ipucu" hidden={!bugun}>
@@ -11,46 +13,35 @@ export default function Araclar({ bugun, ipucuEk, kiyas, opakAcik, opakDegisik, 
                     <span className="ipucu__ek" id="ipucu-ek">{ipucuEk}</span>
                 </span>
             </p>
-            <div className="arac-grup" id="arac-grup" hidden={bugun}>
+            <div className="arac-grup" id="arac-grup">
                 <div className="arac-dizi">
+                    {bugun ? null : (
+                        <button
+                            type="button"
+                            className="arac"
+                            id="kiyas-dugme"
+                            aria-pressed={kiyas ? 'true' : 'false'}
+                            aria-label="Karşılaştır"
+                            title="Bugünle karşılaştır"
+                            onClick={onKiyas}
+                        >
+                            <Ikon ad="kiyas" />
+                            <span className="arac__ad">Karşılaştır</span>
+                        </button>
+                    )}
                     <button
                         type="button"
-                        className="arac"
-                        id="kiyas-dugme"
-                        aria-pressed={kiyas ? 'true' : 'false'}
-                        aria-label="Karşılaştır"
-                        title="Bugünle karşılaştır"
-                        onClick={onKiyas}
+                        className="arac arac--katman"
+                        id="katman-dugme"
+                        aria-expanded={katmanAcik ? 'true' : 'false'}
+                        aria-controls="tumu"
+                        aria-label={acikSayi ? `Katmanlar, ${acikSayi} açık` : 'Katmanlar'}
+                        title="Katmanlar"
+                        onClick={onKatman}
                     >
-                        <Ikon ad="kiyas" />
-                        <span className="arac__ad">Karşılaştır</span>
-                    </button>
-                    <button
-                        type="button"
-                        className={opakDegisik ? 'arac arac--opak degisik' : 'arac arac--opak'}
-                        id="opak-dugme"
-                        aria-expanded={opakAcik ? 'true' : 'false'}
-                        aria-controls="opak-kart"
-                        aria-label={secimSayisi > 1 ? `Görünürlük, ${secimSayisi} seçim` : 'Görünürlük'}
-                        title="Görünürlük"
-                        onClick={onOpak}
-                    >
-                        <Ikon ad="opak" />
-                        {secimSayisi > 1 ? <span className="arac__rozet" aria-hidden="true">{secimSayisi}</span> : null}
-                        <span className="arac__ad">Görünürlük</span>
-                    </button>
-                    <button
-                        type="button"
-                        className="arac"
-                        id="bilgi-dugme"
-                        aria-expanded={bilgiAcik ? 'true' : 'false'}
-                        aria-controls="bilgi-kart"
-                        aria-label="Bilgi"
-                        title="Bu görüntü hakkında"
-                        onClick={onBilgi}
-                    >
-                        <Ikon ad="bilgi" />
-                        <span className="arac__ad">Bilgi</span>
+                        <Ikon ad="katman" />
+                        <span className="arac__ad arac__ad--hep">Katmanlar</span>
+                        {acikSayi > 1 ? <span className="arac__rozet" aria-hidden="true">{acikSayi}</span> : null}
                     </button>
                 </div>
             </div>

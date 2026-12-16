@@ -21,7 +21,6 @@ const h = vi.hoisted(() => {
             this.remove = vi.fn();
             this.canvas = { focus: vi.fn() };
             this.isMoving = vi.fn(() => false);
-            this.styleLoaded = true;
             this.touchZoomRotate = { disableRotation: vi.fn() };
             this.keyboard = { disableRotation: vi.fn() };
             maps.push(this);
@@ -88,10 +87,6 @@ const h = vi.hoisted(() => {
 
         unproject([x, y]) {
             return { lng: 32 + x / 1000, lat: 40 - y / 1000 };
-        }
-
-        isStyleLoaded() {
-            return this.styleLoaded;
         }
 
         getCanvas() {
@@ -163,14 +158,8 @@ vi.mock('./kucukResim', () => ({
     thumbFor: () => null
 }));
 
-vi.mock('../services/labelsService', () => ({
-    ensureLabels: vi.fn(),
-    removeLabels: vi.fn()
-}));
-
 import { createHarita } from './harita';
 import { metresBetween } from './kamera';
-import { ensureLabels, removeLabels } from '../services/labelsService';
 
 const A = { id: 'a', bounds: [33.5, 39.0, 33.6, 39.1] };
 const B = { id: 'b', bounds: [33.7, 39.2, 33.8, 39.4] };
@@ -300,15 +289,12 @@ describe('createHarita', () => {
     it('before load, preview and commit only remember and commit returns false', async () => {
         const h2 = make();
         h2.setOpacity(0.4);
-        h2.setLabels(true, [{ name: 'Ankara' }]);
         h2.setInsets({ top: 20 });
         h2.preview([A]);
         expect(h2.commit([B], { camera: 'always' })).toBe(false);
         expect(stacks).toHaveLength(0);
         expect(markers).toHaveLength(0);
         expect(maps[0].fitBounds).not.toHaveBeenCalled();
-        expect(ensureLabels).not.toHaveBeenCalled();
-        expect(removeLabels).not.toHaveBeenCalled();
 
         let resolved = false;
         h2.ready.then(() => { resolved = true; });
@@ -320,275 +306,6 @@ describe('createHarita', () => {
         expect(resolved).toBe(true);
         expect(stacks).toHaveLength(1);
         expect(stacks[0].map).toBe(maps[0]);
-    });
-
-    it('labels switched on before load appear once the map has loaded', async () => {
-        const h2 = make();
-        const places = [{ name: 'Ulus' }];
-        h2.setLabels(true, places);
-        expect(ensureLabels).not.toHaveBeenCalled();
-        loadMain();
-        await flush();
-        expect(ensureLabels).toHaveBeenCalledWith(maps[0], { places });
-    });
-
-    it('applies labels when the main style becomes ready after being switched on', async () => {
-        const h2 = make();
-        loadMain();
-        await flush();
-        vi.clearAllMocks();
-        maps[0].styleLoaded = false;
-        const places = [{ name: 'Ulus' }];
-        h2.setLabels(true, places);
-        expect(ensureLabels).not.toHaveBeenCalled();
-        maps[0].styleLoaded = true;
-        maps[0].fire('data', {});
-        expect(ensureLabels).toHaveBeenCalledWith(maps[0], { places });
-    });
-
-    it('does not run a stale enable after labels are switched off before readiness', async () => {
-        const h2 = make();
-        loadMain();
-        await flush();
-        vi.clearAllMocks();
-        maps[0].styleLoaded = false;
-        h2.setLabels(true, [{ name: 'Ulus' }]);
-        h2.setLabels(false);
-        maps[0].styleLoaded = true;
-        maps[0].fire('data', {});
-        expect(ensureLabels).not.toHaveBeenCalled();
-        expect(removeLabels).toHaveBeenCalledWith(maps[0]);
-    });
-
-    it('removes existing labels when disabled while the style is unready', async () => {
-        const h2 = make();
-        loadMain();
-        await flush();
-        const places = [{ name: 'Ulus' }];
-        h2.setLabels(true, places);
-        expect(ensureLabels).toHaveBeenCalledWith(maps[0], { places });
-        vi.clearAllMocks();
-        maps[0].styleLoaded = false;
-        h2.setLabels(false);
-        expect(removeLabels).not.toHaveBeenCalled();
-        maps[0].styleLoaded = true;
-        maps[0].fire('styledata', {});
-        expect(removeLabels).toHaveBeenCalledWith(maps[0]);
-    });
-
-    it('applies only the latest place list when it changes before readiness', async () => {
-        const h2 = make();
-        loadMain();
-        await flush();
-        vi.clearAllMocks();
-        maps[0].styleLoaded = false;
-        const a = [{ name: 'Ulus' }];
-        const b = [{ name: 'Kızılay' }];
-        h2.setLabels(true, a);
-        h2.setLabels(true, b);
-        maps[0].styleLoaded = true;
-        maps[0].fire('idle');
-        expect(ensureLabels.mock.calls).toEqual([[maps[0], { places: b }]]);
-    });
-
-    it('updates a ready map immediately and lets the unready one catch up independently', async () => {
-        const h2 = make({ overlayContainer: { hidden: true } });
-        loadMain();
-        await flush();
-        const turning = h2.setCompare(true);
-        await flush();
-        maps[1].fire('load');
-        await flush();
-        await turning;
-        vi.clearAllMocks();
-        const places = [{ name: 'Ulus' }];
-        maps[1].styleLoaded = false;
-        h2.setLabels(true, places);
-        expect(ensureLabels.mock.calls).toEqual([[maps[0], { places }]]);
-        maps[1].styleLoaded = true;
-        maps[1].fire('data', {});
-        expect(ensureLabels.mock.calls).toEqual([[maps[0], { places }], [maps[1], { places }]]);
-    });
-
-    it('does not apply stale labels to the hidden overlay after comparison closes', async () => {
-        const h2 = make({ overlayContainer: { hidden: true } });
-        loadMain();
-        await flush();
-        const turning = h2.setCompare(true);
-        await flush();
-        maps[1].fire('load');
-        await flush();
-        await turning;
-        vi.clearAllMocks();
-        maps[1].styleLoaded = false;
-        h2.setLabels(true, [{ name: 'Ulus' }]);
-        await h2.setCompare(false);
-        expect(ensureLabels.mock.calls.every(([target]) => target !== maps[1])).toBe(true);
-        maps[1].styleLoaded = true;
-        maps[1].fire('idle');
-        expect(ensureLabels.mock.calls.every(([target]) => target !== maps[1])).toBe(true);
-        expect(removeLabels).toHaveBeenCalledWith(maps[1]);
-    });
-
-    it('does not rebuild labels on repeated readiness events', async () => {
-        const h2 = make();
-        loadMain();
-        await flush();
-        vi.clearAllMocks();
-        maps[0].styleLoaded = false;
-        const places = [{ name: 'Ulus' }];
-        h2.setLabels(true, places);
-        maps[0].styleLoaded = true;
-        maps[0].fire('data', {});
-        maps[0].fire('data', {});
-        maps[0].fire('styledata', {});
-        maps[0].fire('idle');
-        expect(ensureLabels).toHaveBeenCalledTimes(1);
-        expect(ensureLabels).toHaveBeenCalledWith(maps[0], { places });
-    });
-
-    it('detaches pending label listeners on destroy and ignores later events', async () => {
-        const h2 = make({ overlayContainer: { hidden: true } });
-        loadMain();
-        await flush();
-        const turning = h2.setCompare(true);
-        await flush();
-        maps[1].fire('load');
-        await flush();
-        await turning;
-        vi.clearAllMocks();
-        maps[0].styleLoaded = false;
-        maps[1].styleLoaded = false;
-        h2.setLabels(true, [{ name: 'Ulus' }]);
-        const events = ['data', 'styledata', 'idle'];
-        const pending = events.reduce((total, type) => total
-            + (maps[0].handlers.get(type) || []).length
-            + (maps[1].handlers.get(type) || []).length, 0);
-        expect(pending).toBeGreaterThan(0);
-        h2.destroy();
-        events.forEach(type => {
-            expect(maps[0].handlers.get(type) || []).toHaveLength(0);
-            expect(maps[1].handlers.get(type) || []).toHaveLength(0);
-        });
-        vi.clearAllMocks();
-        maps[0].styleLoaded = true;
-        maps[1].styleLoaded = true;
-        events.forEach(type => {
-            maps[0].fire(type);
-            maps[1].fire(type);
-        });
-        expect(ensureLabels).not.toHaveBeenCalled();
-        expect(removeLabels).not.toHaveBeenCalled();
-    });
-
-    it('passes label group preferences to both maps', async () => {
-        const h2 = make({ overlayContainer: { hidden: true } });
-        loadMain();
-        await flush();
-        const turning = h2.setCompare(true);
-        await flush();
-        maps[1].fire('load');
-        await flush();
-        await turning;
-        vi.clearAllMocks();
-        const places = [{ name: 'Ulus' }];
-        const toggles = { ilce: false, semt: true, street: true, yapi: true };
-        h2.setLabels(true, places, toggles);
-        expect(ensureLabels.mock.calls).toEqual([
-            [maps[0], { places, toggles }],
-            [maps[1], { places, toggles }]
-        ]);
-        ensureLabels.mockClear();
-        const next = { ...toggles, street: false };
-        h2.setLabels(true, places, next);
-        expect(ensureLabels.mock.calls).toEqual([
-            [maps[0], { places, toggles: next }],
-            [maps[1], { places, toggles: next }]
-        ]);
-    });
-
-    it('applies the latest label groups when a style becomes ready', async () => {
-        const h2 = make();
-        loadMain();
-        await flush();
-        vi.clearAllMocks();
-        maps[0].styleLoaded = false;
-        const places = [{ name: 'Ulus' }];
-        const first = { ilce: false, semt: true, street: true, yapi: true };
-        const second = { ilce: true, semt: true, street: false, yapi: true };
-        h2.setLabels(true, places, first);
-        h2.setLabels(true, places, second);
-        expect(ensureLabels).not.toHaveBeenCalled();
-        maps[0].styleLoaded = true;
-        maps[0].fire('data', {});
-        expect(ensureLabels.mock.calls).toEqual([[maps[0], { places, toggles: second }]]);
-    });
-
-    it('keeps the latest groups for an overlay that is not ready yet', async () => {
-        const h2 = make({ overlayContainer: { hidden: true } });
-        loadMain();
-        await flush();
-        const turning = h2.setCompare(true);
-        await flush();
-        maps[1].fire('load');
-        await flush();
-        await turning;
-        vi.clearAllMocks();
-        const places = [{ name: 'Ulus' }];
-        const first = { ilce: false, semt: true, street: true, yapi: true };
-        const second = { ilce: false, semt: false, street: true, yapi: true };
-        maps[1].styleLoaded = false;
-        h2.setLabels(true, places, first);
-        expect(ensureLabels.mock.calls).toEqual([[maps[0], { places, toggles: first }]]);
-        h2.setLabels(true, places, second);
-        expect(ensureLabels.mock.calls).toEqual([
-            [maps[0], { places, toggles: first }],
-            [maps[0], { places, toggles: second }]
-        ]);
-        maps[1].styleLoaded = true;
-        maps[1].fire('data', {});
-        expect(ensureLabels).toHaveBeenCalledWith(maps[1], { places, toggles: second });
-    });
-
-    it('applies retained label groups when the overlay is created later', async () => {
-        const h2 = make({ overlayContainer: { hidden: true } });
-        loadMain();
-        await flush();
-        const places = [{ name: 'Ulus' }];
-        const toggles = { ilce: true, semt: false, street: false, yapi: true };
-        h2.setLabels(true, places, toggles);
-        expect(ensureLabels).toHaveBeenCalledWith(maps[0], { places, toggles });
-        vi.clearAllMocks();
-        const turning = h2.setCompare(true);
-        await flush();
-        maps[1].fire('load');
-        await flush();
-        await turning;
-        expect(ensureLabels).toHaveBeenCalledWith(maps[1], { places, toggles });
-    });
-
-    it('removes labels from both maps when off and keeps groups for the next enable', async () => {
-        const h2 = make({ overlayContainer: { hidden: true } });
-        loadMain();
-        await flush();
-        const turning = h2.setCompare(true);
-        await flush();
-        maps[1].fire('load');
-        await flush();
-        await turning;
-        const places = [{ name: 'Ulus' }];
-        const toggles = { ilce: false, semt: true, street: false, yapi: true };
-        h2.setLabels(true, places, toggles);
-        vi.clearAllMocks();
-        h2.setLabels(false);
-        expect(ensureLabels).not.toHaveBeenCalled();
-        expect(removeLabels.mock.calls).toEqual([[maps[0]], [maps[1]]]);
-        vi.clearAllMocks();
-        h2.setLabels(true, places);
-        expect(ensureLabels.mock.calls).toEqual([
-            [maps[0], { places, toggles }],
-            [maps[1], { places, toggles }]
-        ]);
     });
 
     describe('rings', () => {
@@ -1289,7 +1006,6 @@ describe('createHarita', () => {
         h2.zoomBy(1);
         h2.fit([B]);
         h2.setOpacity(0.5);
-        h2.setLabels(true, []);
         h2.setInsets({ top: 1 });
         h2.setPin(null);
         h2.setMe(null);

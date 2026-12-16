@@ -34,9 +34,6 @@ export function darKenarlar(konum, genislik, solEn, sagEn, ortu = null, yuksekli
     };
 }
 
-// [R2] A card that stands under the knob (x, same coordinates) stays below it.
-export const ayracAltta = (kart, x) => Boolean(kart) && kart.left < x + 30 && kart.right > x - 30;
-
 export default class Ayrac extends React.Component {
     constructor(props) {
         super(props);

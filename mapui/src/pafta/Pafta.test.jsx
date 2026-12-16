@@ -12,7 +12,6 @@ vi.mock('./denetim', () => ({ createDenetim: mocks.createDenetim }));
 vi.mock('../services/gazetteerService', () => ({ loadCorePlaces: vi.fn(), loadStreetPlaces: vi.fn(), placeContext: () => '' }));
 
 import Pafta from './Pafta';
-import { stopIndexByKey } from './katalog';
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -25,7 +24,19 @@ const ONLY_IN_PROTOTYPE = [
     // Cetvel.jsx renders the ruler as .cetvel without the prototype's id.
     'cetvel',
     // Cetvel.jsx renders the ruler input as .cetvel__girdi without the prototype's id.
-    'cetvel-girdi'
+    'cetvel-girdi',
+    // The owner removed today's place-name labels and their menu switch.
+    'i-etiket',
+    'm-etiket',
+    // The simplified design (2026-12-16) replaced the year picker, the visibility and info cards and the
+    // two-tab drawer with one checkbox list of layers (Katmanlar.jsx).
+    'yuva-sol', 'secici', 'secici-baslik', 'secici-liste', 'secici-tumu',
+    'yuva-sag', 'opak-kart', 'opak-baslik', 'opak-deger-2', 'opak-girdi-2', 'opak-uc-2',
+    'bilgi-kart', 'bilgi-baslik', 'bilgi-govde', 'tumu-sekme', 'opak-dugme', 'bilgi-dugme',
+    // Ikon.jsx no longer renders the removed icons that only the old cards used.
+    'i-opak', 'i-dis',
+    // Karşılaştır shows only over an old sheet; the first render is today.
+    'kiyas-dugme'
 ];
 
 // Every id in the frozen prototype's index.html (design-base snapshot of 2026-12-15 17:37), kept here so the
@@ -86,7 +97,7 @@ describe('Pafta', () => {
         const alt = at(RENDERED, '<div class="alt" id="alt"');
         const altSol = at(RENDERED, '<div class="alt__sol"');
         const altSag = at(RENDERED, '<div class="alt__sag"');
-        const tumu = at(RENDERED, '<aside class="tumu" id="tumu"');
+        const tumu = at(RENDERED, '<aside class="tumu kpanel" id="tumu"');
         const mainEnd = at(RENDERED, '</main>');
         const bant = at(RENDERED, '<footer class="bant" id="bant"');
         const dialog = at(RENDERED, '<dialog class="hakkinda" id="hakkinda"');
@@ -115,7 +126,7 @@ describe('Pafta', () => {
         expect(root).toContain('data-durum="bugun"');
         expect(root).toContain('data-yuzey=""');
         expect(root).toContain('data-uyari=""');
-        for (const id of ['menu', 'arama', 'secici', 'opak-kart', 'bilgi-kart', 'tumu']) {
+        for (const id of ['menu', 'arama', 'tumu']) {
             expect(tagFor(RENDERED, id)).toContain('hidden=""');
         }
         // data-durum="gecmis" and class "pafta hazir" need the store to change first; the browser QA covers them.
@@ -129,10 +140,8 @@ describe('Pafta', () => {
             'Uydu görüntüsü',
             'Günümüz Ankara’sı',
             'Bir yıl seçin, eski Ankara’yı görün.',
-            'Karşılaştır',
-            'Görünürlük',
-            'Bilgi',
-            'Tüm katmanlar',
+            'Katmanlar',
+            'Açmak istediğiniz görüntüyü işaretleyin',
             'Harita Ankara nedir?'
         ];
         for (const text of texts) expect(RENDERED).toContain(text);
@@ -176,13 +185,11 @@ function makePafta({ width = 390, surface = null } = {}) {
     const trigger = fakeElement();
     const drawer = fakeElement();
     const list = fakeElement();
-    const seciciList = fakeElement();
     const cetvel = fakeElement();
     const elements = new Map([
-        ['menu-dugme', trigger],
+        ['katman-dugme', trigger],
         ['tumu', drawer],
         ['tumu-liste', list],
-        ['secici-liste', seciciList],
         ['cetvel', cetvel]
     ]);
     vi.stubGlobal('window', {
@@ -227,161 +234,40 @@ function makePafta({ width = 390, surface = null } = {}) {
     };
 }
 
-describe('phone drawer and map inertness', () => {
-    it('makes the map containers inert while the phone drawer is open and restores them on close', () => {
-        const ctx = makePafta({ width: 390, surface: 'tumu' });
-        ctx.a.yuzeyDegisti(null, 'tumu');
-        expect(ctx.main.inert).toBe(true);
-        expect(ctx.main.hasAttribute('inert')).toBe(true);
-        expect(ctx.overlay.inert).toBe(true);
-        expect(ctx.overlay.hasAttribute('inert')).toBe(true);
-        expect(ctx.overlay.hidden).toBe(true);
-        expect(ctx.overlay.getAttribute('aria-hidden')).toBe('true');
-        expect(ctx.sahne.inert).toBe(false);
-        expect(ctx.sahne.hasAttribute('inert')).toBe(false);
-        expect(ctx.cetvel.inert).toBe(false);
-        expect(ctx.cetvel.hasAttribute('inert')).toBe(false);
-
-        ctx.a.kapat();
-        ctx.a.yuzeyDegisti('tumu', null);
-        expect(ctx.main.inert).toBe(false);
-        expect(ctx.main.hasAttribute('inert')).toBe(false);
-        expect(ctx.overlay.inert).toBe(false);
-        expect(ctx.overlay.hasAttribute('inert')).toBe(false);
-        expect(ctx.trigger.focus).toHaveBeenCalledWith({ preventScroll: true });
-    });
-
-    it('restores interactivity when a phone row closes the drawer through the focus-return path', () => {
-        const ctx = makePafta({ width: 390, surface: 'tumu' });
-        ctx.a.yuzeyDegisti(null, 'tumu');
-        ctx.a.katmanSec('sheet-1');
-        expect(ctx.a.denetim.selectSheets).toHaveBeenCalledWith(['sheet-1'], { alone: true });
-        expect(ctx.a.denetim.closeSurface).toHaveBeenCalledTimes(1);
-        ctx.a.yuzeyDegisti('tumu', null);
-        expect(ctx.main.inert).toBe(false);
-        expect(ctx.main.hasAttribute('inert')).toBe(false);
-        expect(ctx.overlay.inert).toBe(false);
-        expect(ctx.trigger.focus).toHaveBeenCalledWith({ preventScroll: true });
-    });
-
-    it('keeps desktop row selection open and does not disable the map', () => {
-        const ctx = makePafta({ width: 1024, surface: 'tumu' });
-        ctx.a.yuzeyDegisti(null, 'tumu');
-        expect(ctx.main.inert).toBe(false);
-        expect(ctx.main.hasAttribute('inert')).toBe(false);
-        expect(ctx.overlay.inert).toBe(false);
-        ctx.a.katmanSec('sheet-1');
-        expect(ctx.a.denetim.selectSheets).toHaveBeenCalledWith(['sheet-1'], { alone: true });
-        expect(ctx.a.denetim.closeSurface).not.toHaveBeenCalled();
-        expect(ctx.a.odakDonecek).toBe(false);
-    });
-
-    it('keeps the desktop list open after a plus and gives its row the focus', () => {
-        const ctx = makePafta({ width: 1024, surface: 'tumu' });
-        const row = fakeElement();
-        ctx.list.querySelector = vi.fn(() => row);
-        ctx.a.denetim.addSelection = vi.fn(() => ctx.a.store.set({ sheets: ['sheet-2'] }));
-        ctx.a.ustuneEkle('sheet-2');
-        expect(ctx.a.denetim.addSelection).toHaveBeenCalledWith(['sheet-2'], { kart: false });
-        expect(ctx.a.denetim.closeSurface).not.toHaveBeenCalled();
-        ctx.a.state.durum = ctx.a.store.get();
-        ctx.a.duzenle = vi.fn();
-        ctx.a.componentDidUpdate({}, { durum: ctx.a.state.durum });
-        expect(ctx.list.querySelector).toHaveBeenCalledWith('.satir[data-id="sheet-2"]');
-        expect(row.focus).toHaveBeenCalledWith({ preventScroll: true });
-        expect(ctx.a.odakSatir).toBe(null);
-    });
-
-    it('leaves the focus alone when a desktop plus changed nothing', () => {
-        const ctx = makePafta({ width: 1024, surface: 'tumu' });
-        ctx.a.denetim.addSelection = vi.fn();
-        ctx.a.ustuneEkle('sheet-2');
-        expect(ctx.a.odakSatir).toBe(null);
-    });
-
-    it('gives the first slider the focus once after raising a lower year to the top', () => {
-        const ctx = makePafta({ width: 1024, surface: 'opak' });
-        const Y1940 = stopIndexByKey('1940');
-        const Y1950 = stopIndexByKey('1950');
-        ctx.a.denetim.raiseSelection = vi.fn();
-        ctx.a.yilUsteAl(Y1940, 1);
-        expect(ctx.a.denetim.raiseSelection).not.toHaveBeenCalled();
-        expect(ctx.a.odakKatman).toBe(null);
-
-        ctx.a.store.set({
-            index: Y1950,
-            sheets: ['sheet-1950'],
-            opacity: 50,
-            altta: [{ index: Y1940, sheets: ['sheet-1940'], opacity: 100 }]
-        });
-        ctx.a.denetim.raiseSelection.mockImplementation(() => ctx.a.store.set({
-            index: Y1940,
-            sheets: ['sheet-1940'],
-            opacity: 100,
-            altta: [{ index: Y1950, sheets: ['sheet-1950'], opacity: 50 }]
-        }));
-        const first = fakeElement();
-        const second = fakeElement();
-        const opak = fakeElement({ querySelectorAll: vi.fn(() => [first, second]) });
-        const getElementById = globalThis.document.getElementById;
-        globalThis.document.getElementById = id => (id === 'opak-kart' ? opak : getElementById(id));
-
-        ctx.a.yilUsteAl(Y1940, 1);
-        expect(ctx.a.denetim.raiseSelection).toHaveBeenCalledWith(Y1940);
-        expect(ctx.a.odakKatman).toBe(0);
-        expect(ctx.a.store.get().surface).toBe('opak');
-        ctx.a.state.durum = ctx.a.store.get();
-        ctx.a.duzenle = vi.fn();
-        ctx.a.componentDidUpdate({}, { durum: ctx.a.state.durum });
-        expect(opak.querySelectorAll).toHaveBeenCalledWith('input[type="range"]');
-        expect(first.focus).toHaveBeenCalledTimes(1);
-        expect(first.focus).toHaveBeenCalledWith({ preventScroll: true });
-        expect(second.focus).not.toHaveBeenCalled();
-        expect(ctx.a.odakKatman).toBe(null);
-
-        ctx.a.componentDidUpdate({}, { durum: ctx.a.state.durum });
-        expect(first.focus).toHaveBeenCalledTimes(1);
-    });
-
-    it('on a phone, the first year closes the list and further years hand it to the visibility card', () => {
-        const first = makePafta({ width: 390, surface: 'tumu' });
-        first.a.denetim.addSelection = vi.fn();
-        first.a.ustuneEkle('sheet-1');
-        expect(first.a.denetim.addSelection).toHaveBeenCalledWith(['sheet-1']);
-        expect(first.a.denetim.closeSurface).toHaveBeenCalledTimes(1);
-        expect(first.a.odakDonecek).toBe(true);
-
-        const more = makePafta({ width: 390, surface: 'tumu' });
-        more.a.denetim.addSelection = vi.fn(() => more.a.store.set({ surface: 'opak' }));
-        more.a.ustuneEkle('sheet-2');
-        expect(more.a.denetim.closeSurface).not.toHaveBeenCalled();
-        expect(more.a.store.get().surface).toBe('opak');
-    });
-
-    it('updates the state when resizing across 767 and 768 px with the drawer open', () => {
-        const ctx = makePafta({ width: 767, surface: 'tumu' });
-        ctx.a.yuzeyDegisti(null, 'tumu');
-        expect(ctx.main.inert).toBe(true);
-        ctx.setWidth(768);
-        ctx.a.olc();
-        expect(ctx.main.inert).toBe(false);
-        expect(ctx.main.hasAttribute('inert')).toBe(false);
-        expect(ctx.overlay.inert).toBe(false);
-        ctx.setWidth(767);
-        ctx.a.olc();
-        expect(ctx.main.inert).toBe(true);
-        expect(ctx.overlay.hasAttribute('inert')).toBe(true);
-    });
-
-    it('does not disable the map for other phone surfaces', () => {
-        for (const surface of ['menu', 'arama', 'secici', 'opak', 'bilgi', 'kaynak']) {
-            const ctx = makePafta({ width: 390, surface });
-            ctx.a.yuzeyDegisti(null, surface);
+describe('the layer list', () => {
+    it('never makes the map inert, so the map stays usable above the phone sheet', () => {
+        for (const width of [390, 1024]) {
+            const ctx = makePafta({ width, surface: 'tumu' });
+            ctx.a.yuzeyDegisti(null, 'tumu');
             expect(ctx.main.inert).toBe(false);
             expect(ctx.main.hasAttribute('inert')).toBe(false);
             expect(ctx.overlay.inert).toBe(false);
-            expect(ctx.overlay.hasAttribute('inert')).toBe(false);
         }
+    });
+
+    it('gives the focus back to the layer button when it closes on purpose', () => {
+        const ctx = makePafta({ width: 390, surface: 'tumu' });
+        ctx.a.kapat();
+        expect(ctx.a.denetim.closeSurface).toHaveBeenCalledTimes(1);
+        ctx.a.yuzeyDegisti('tumu', null);
+        expect(ctx.trigger.focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+
+    it('steps aside on a phone before going to a sheet', () => {
+        const ctx = makePafta({ width: 390, surface: 'tumu' });
+        ctx.a.denetim.showSheet = vi.fn();
+        ctx.a.katmanaGit('sheet-1');
+        expect(ctx.a.denetim.closeSurface).toHaveBeenCalledTimes(1);
+        expect(ctx.a.denetim.showSheet).toHaveBeenCalledWith('sheet-1');
+    });
+
+    it('stays open on a desktop when going to a sheet', () => {
+        const ctx = makePafta({ width: 1024, surface: 'tumu' });
+        ctx.a.denetim.showSheet = vi.fn();
+        ctx.a.katmanaGit('sheet-1');
+        expect(ctx.a.denetim.closeSurface).not.toHaveBeenCalled();
+        expect(ctx.a.denetim.showSheet).toHaveBeenCalledWith('sheet-1');
+        expect(ctx.a.odakDonecek).toBe(false);
     });
 });
 

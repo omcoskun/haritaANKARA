@@ -7,7 +7,6 @@
 //      &y=1934                          active timeline year
 //      &c=s50 | c=o | c=t               compare: swipe (with divider %), opacity, today
 //      &cl=layerA                       swipe left layer when it is not the top layer
-//      &n=1                             present-day labels visible
 //
 // Camera order is zoom/lat/lng/bearing/pitch, each rounded to at most 5 decimals. Bearing and
 // pitch are omitted when they are 0 (trailing zeros are dropped). Nothing about the visitor's
@@ -54,8 +53,7 @@ export const DEFAULT_URL_STATE = Object.freeze({
     activeYear: null,
     viewMode: 'normal',
     comparePosition: 50,
-    compareLeftLayerId: null,
-    labelsVisible: false
+    compareLeftLayerId: null
 });
 
 const MIN_YEAR = 1000;
@@ -179,8 +177,7 @@ export function normalizeMapUrlState(state = {}, { layerIds } = {}) {
         activeYear: normalizeYear(source.activeYear),
         viewMode,
         comparePosition,
-        compareLeftLayerId,
-        labelsVisible: Boolean(source.labelsVisible)
+        compareLeftLayerId
     };
 }
 
@@ -188,7 +185,7 @@ function layerToken(id, opacity) {
     return opacity === 100 ? id : `${id}*${formatNumber(opacity, 2)}`;
 }
 
-// Returns a hash string, e.g. "#v=1&m=15.2/39.92155/32.85172&l=layerA*80,layerB&n=1".
+// Returns a hash string, e.g. "#v=1&m=15.2/39.92155/32.85172&l=layerA*80,layerB".
 export function serializeMapUrlState(state = {}, { layerIds } = {}) {
     const normalized = normalizeMapUrlState(state, { layerIds });
     const parts = [`v=${URL_STATE_VERSION}`];
@@ -221,7 +218,6 @@ export function serializeMapUrlState(state = {}, { layerIds } = {}) {
         parts.push('c=t');
     }
 
-    if (normalized.labelsVisible) parts.push('n=1');
     return `#${parts.join('&')}`;
 }
 
@@ -345,8 +341,7 @@ export function parseMapUrlState(hash, { layerIds } = {}) {
         activeYear,
         viewMode: compare.viewMode,
         comparePosition: compare.comparePosition,
-        compareLeftLayerId: compare.compareLeftLayerId,
-        labelsVisible: params.get('n') === '1'
+        compareLeftLayerId: compare.compareLeftLayerId
     };
 }
 

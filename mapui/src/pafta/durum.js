@@ -1,7 +1,6 @@
 // The state of the Pafta interface: one small store, its starting value and the questions the
 // rest of the code asks about it. Nothing here knows about the map, React or the browser.
 import { STOPS, TODAY, drawOrder, layerById } from './katalog';
-import { DEFAULT_LABEL_TOGGLES } from '../services/labelsService';
 
 export const EN_COK = 3; // how many selections (years) may lie on the map at once
 
@@ -15,12 +14,8 @@ export const ILK_DURUM = {
     // shown (see secimler), so passing over its year on the ruler loses nothing.
     altta: [],
     compare: false,
-    hiddenAt: null, // stop where the old sheets were hidden from the open visibility card
     divider: 50, // percent from the left
-    labels: false,
-    labelToggles: { ...DEFAULT_LABEL_TOGGLES },
     surface: null, // the one open surface (see yuzeyler.js)
-    filter: null, // category shown in "Tüm katmanlar", null for all
     loading: false,
     error: false,
     failed: 0, // how many sheets of the set could not be loaded (plural notice)
@@ -93,12 +88,4 @@ export function noticeOf(state) {
     if (!state.sheets.length) return null;
     if (state.error) return 'hata';
     return state.offscreen ? 'disarida' : null;
-}
-
-// Cards about the current sheets have nothing to say once the stop no longer fits them.
-export function surfaceFits(surface, state) {
-    if (surface === 'secici') return stopOf(state).count > 1;
-    if (surface === 'ekle') return state.sheets.length > 0 && secimler(state).length < EN_COK;
-    if (surface === 'bilgi' || surface === 'opak') return state.sheets.length > 0;
-    return true;
 }

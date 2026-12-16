@@ -1,29 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
 import { ILK_DURUM } from './durum';
-import { KATALOG, STOPS, stopIndexByKey, stopIndexOf, groupNames } from './katalog';
+import { KATALOG, STOPS, stopIndexByKey, stopIndexOf } from './katalog';
 import {
-    GEOREF_NOTE,
-    SEKMELER,
-    TOGETHER_NOTE,
+    PLAN_KISA,
     alttaMetni,
     baslikMetni,
-    bilgiBilgisi,
     cetvelMetni,
-    ekleBilgisi,
-    katmanListesi,
-    katmanlarBilgisi,
+    katmanGruplari,
     kunyeBilgisi,
-    seciciBilgisi,
-    tumuBilgisi,
     uyariBilgisi,
     yilMetni
 } from './gorunum';
-import { PLAN_NOTE } from '../utils/timeline';
 
 const showing = (...layers) => ({ ...ILK_DURUM, index: stopIndexOf(layers[0]), sheets: layers.map(layer => layer.id) });
 const of1939 = STOPS[stopIndexByKey('1939')].layers;
-const of1939Names = ['Ulus', 'Yenişehir', 'Kızılay', 'Gar', 'Kale'];
 const stopByKey = key => STOPS[stopIndexByKey(key)];
 const secim = (key, opacity, layers = [stopByKey(key).layers[0]]) => ({
     index: stopIndexByKey(key),
@@ -99,177 +90,6 @@ describe('caption', () => {
 
 });
 
-describe('chooser', () => {
-    it('[R2] a together year starts with "Hepsi birlikte"; exactly one row is current', () => {
-        const together = seciciBilgisi(showing(...of1939));
-        expect(together.baslik).toBe(`1939 yılından ${of1939.length} görüntü`);
-        expect(together.satirlar[0]).toEqual({ id: 'hepsi', ad: 'Hepsi birlikte', alt: '5 hava fotoğrafı', current: true });
-        expect(together.satirlar.filter(row => row.current)).toHaveLength(1);
-        const alone = seciciBilgisi(showing(of1939[2]));
-        expect(alone.satirlar.map(row => row.current)).toEqual([false, false, false, true, false, false]);
-        const turns = STOPS[stopIndexByKey('1928')];
-        expect(seciciBilgisi(showing(turns.layers[0])).satirlar.map(row => row.id)).toEqual(turns.layers.map(layer => layer.id));
-    });
-
-    it('titles the undated pile', () => {
-        const { layers, count } = STOPS[0];
-        expect(seciciBilgisi(showing(layers[0])).baslik).toBe(`Tarihi bilinmeyen ${count} görüntü`);
-    });
-
-    it('keeps rows in the stop order', () => {
-        const view = seciciBilgisi(showing(of1939[0]));
-        expect(view.satirlar.map(row => row.id)).toEqual(['hepsi', ...of1939.map(layer => layer.id)]);
-    });
-
-    it('names an unnamed sheet by its type with no subtitle', () => {
-        const bare = KATALOG.find(layer => layer.id === 'ibrahimsaricicek-1934');
-        const row = seciciBilgisi(showing(bare)).satirlar.find(item => item.id === bare.id);
-        expect(row).toMatchObject({ ad: 'Harita', alt: '' });
-    });
-});
-
-describe('all layers', () => {
-    it('lists the whole catalog by year, undated last', () => {
-        const { sayiMetni, satirlar } = tumuBilgisi(ILK_DURUM);
-        expect(sayiMetni).toBe(`${KATALOG.length} görüntü`);
-        expect(satirlar).toHaveLength(KATALOG.length + 1);
-        const heading = satirlar.findIndex(row => row.ara === 'Tarihsiz');
-        expect(satirlar.slice(heading + 1).every(row => row.yil === '—')).toBe(true);
-        expect(satirlar.slice(0, heading).some(row => row.yil === '—')).toBe(false);
-    });
-
-    it('filters by kind and counts what is left', () => {
-        SEKMELER.slice(1).forEach(({ id }) => {
-            const { sayiMetni, satirlar } = tumuBilgisi({ ...ILK_DURUM, filter: id });
-            const wanted = KATALOG.filter(layer => layer.category === id);
-            expect(satirlar.filter(row => row.id)).toHaveLength(wanted.length);
-            expect(sayiMetni).toBe(`${wanted.length} görüntü`);
-        });
-    });
-
-    it('lists every catalog sheet exactly once without a filter', () => {
-        const { satirlar } = tumuBilgisi(ILK_DURUM);
-        const ids = satirlar.filter(row => row.id).map(row => row.id);
-        expect(ids).toHaveLength(KATALOG.length);
-        expect(new Set(ids).size).toBe(KATALOG.length);
-        expect(ids.slice().sort()).toEqual(KATALOG.map(layer => layer.id).sort());
-    });
-
-    it('shows the undated heading only while undated rows remain', () => {
-        [null, ...SEKMELER.slice(1).map(tab => tab.id)].forEach(filter => {
-            const { satirlar } = tumuBilgisi({ ...ILK_DURUM, filter });
-            const hasUndated = KATALOG.some(layer => layer.year === null && (!filter || layer.category === filter));
-            expect(satirlar.some(row => row.ara === 'Tarihsiz')).toBe(hasUndated);
-        });
-    });
-
-    it('marks every sheet shown together as current', () => {
-        const shown = of1939;
-        const state = { ...ILK_DURUM, index: stopIndexOf(shown[0]), sheets: shown.map(layer => layer.id) };
-        const current = tumuBilgisi(state).satirlar.filter(row => row.current).map(row => row.id);
-        expect(current.slice().sort()).toEqual(shown.map(layer => layer.id).sort());
-    });
-});
-
-describe('info card', () => {
-    it('[R2] one sheet: a short label, notes; no table, no original', () => {
-        const view = bilgiBilgisi(showing(of1939[0]));
-        expect(view).toMatchObject({ baslik: '1939 · Ulus', kunye: 'Hava fotoğrafı', liste: null, notlar: [GEOREF_NOTE] });
-        expect(of1939[0].originalImage).toBeTruthy();
-        expect(JSON.stringify(view)).not.toContain(of1939[0].originalImage);
-        expect(view.satirlar).toBeUndefined();
-    });
-
-    it('explains plans, approximate years and missing dates', () => {
-        const plan = KATALOG.find(layer => layer.category === 'plan' && layer.year !== null);
-        expect(bilgiBilgisi(showing(plan)).notlar).toEqual([PLAN_NOTE, GEOREF_NOTE]);
-        const about = KATALOG.find(layer => layer.yearApproximate);
-        if (about) expect(bilgiBilgisi(showing(about)).kunye).toMatch(/yaklaşık \d{4}$/i);
-        expect(bilgiBilgisi(showing(STOPS[0].layers[0])).kunye).toMatch(/· tarihi bilinmiyor$/);
-    });
-
-    it('does not repeat what the title says', () => {
-        const photo = KATALOG.find(layer => bilgiBilgisi(showing(layer)).baslik === '2018 · Hava fotoğrafı');
-        expect(bilgiBilgisi(showing(photo)).kunye).toBe('');
-        KATALOG.forEach(layer => {
-            const { baslik, kunye } = bilgiBilgisi(showing(layer));
-            kunye.split(' · ').filter(Boolean).forEach(part => {
-                expect(baslik.toLocaleLowerCase('tr')).not.toContain(part.toLocaleLowerCase('tr'));
-            });
-        });
-    });
-
-    it('returns an empty card when no sheets are shown', () => {
-        expect(bilgiBilgisi(ILK_DURUM)).toEqual({ baslik: '', kunye: '', liste: null, notlar: [] });
-    });
-
-    it('[R2] a year together: the composition, every sheet, the together note, no originals', () => {
-        const view = bilgiBilgisi(showing(...of1939));
-        expect(view.baslik).toBe('1939 · 5 hava fotoğrafı');
-        expect(view.kunye).toBe('');
-        expect(view.liste.map(item => item.ad)).toEqual(of1939Names);
-        view.liste.forEach((item, i) => {
-            expect(item).toEqual({ id: of1939[i].id, ad: of1939Names[i], tur: 'Hava fotoğrafı' });
-        });
-        expect(view.notlar).toEqual([
-            'Bu yılın görüntüleri birlikte gösteriliyor. Üst üste geldikleri yerde küçük olan üstte durur.',
-            GEOREF_NOTE
-        ]);
-    });
-
-    it('[R2] no visible text carries a source or a size', () => {
-        const states = [...STOPS.filter(stop => stop.layers.length).map(stop => showing(...stop.pile))];
-        KATALOG.forEach(layer => states.push(showing(layer)));
-        states.forEach(state => {
-            const text = JSON.stringify([kunyeBilgisi(state), seciciBilgisi(state), bilgiBilgisi(state), baslikMetni(state)]);
-            expect(text).not.toMatch(/\d\s?km|\d\s?m\b|×|Mapbox ·|mapbox:\/\/|Kaynak|Kapsam/);
-        });
-    });
-});
-
-describe('tabs', () => {
-    it('starts with all and names the kinds in order', () => {
-        expect(SEKMELER[0]).toEqual({ id: null, ad: 'Tümü' });
-        expect(SEKMELER.map(tab => tab.ad)).toEqual(['Tümü', 'Haritalar', 'Planlar', 'Fotoğraflar']);
-    });
-});
-
-
-describe('several years: visibility rows', () => {
-    it('is empty for today and lists the top selection first', () => {
-        expect(katmanlarBilgisi(ILK_DURUM)).toEqual([]);
-        expect(katmanlarBilgisi({ ...ILK_DURUM, ...secim('1940', 50) })).toEqual([
-            { index: stopIndexByKey('1940'), yil: '1940', ad: 'Harita', opacity: 50, etiket: '1940, Harita' }
-        ]);
-        expect(katmanlarBilgisi(ucYil())).toEqual([
-            { index: stopIndexByKey('1940'), yil: '1940', ad: 'Harita', opacity: 50, etiket: '1940, Harita' },
-            { index: stopIndexByKey('1939'), yil: '1939', ad: '5 hava fotoğrafı', opacity: 60, etiket: '1939, 5 hava fotoğrafı' },
-            { index: stopIndexByKey('1924'), yil: '1924', ad: 'Harita', opacity: 100, etiket: '1924, Harita' }
-        ]);
-    });
-
-    it('prints the printed year but speaks an approximate one, and names the undated stop', () => {
-        expect(katmanlarBilgisi(showing(stopByKey('1930').layers[0]))).toEqual([
-            {
-                index: stopIndexByKey('1930'),
-                yil: '~1930',
-                ad: 'Umumi İnşaat Planı',
-                opacity: 100,
-                etiket: 'yaklaşık 1930, Umumi İnşaat Planı'
-            }
-        ]);
-        expect(katmanlarBilgisi(showing(STOPS[0].layers[0]))).toEqual([
-            {
-                index: 0,
-                yil: 'Tarihsiz',
-                ad: 'Resimli Ankara',
-                opacity: 100,
-                etiket: 'Tarihsiz, Resimli Ankara'
-            }
-        ]);
-    });
-});
-
 describe('several years: lower years', () => {
     it('names the lower years nearest first, and nothing with one selection', () => {
         expect(alttaMetni(ILK_DURUM)).toBe('');
@@ -332,180 +152,6 @@ describe('several years: caption and ruler', () => {
         expect(yilMetni(ucYil())).toBe('Geçmiş');
         expect(yilMetni(showing(of1939[0]))).toBe('1939');
         expect(yilMetni(ILK_DURUM)).toBe('');
-    });
-});
-
-describe('several years: info card', () => {
-    it('lists every selection top first, with no kunye and no together note', () => {
-        const view = bilgiBilgisi(ucYil());
-        expect(view).toEqual({
-            baslik: 'Ekrandaki görüntüler',
-            kunye: '',
-            liste: [
-                { id: '1940', ad: '1940 · Harita', tur: '' },
-                { id: '1939', ad: '1939 · 5 hava fotoğrafı', tur: 'Ulus · Yenişehir · Kızılay · Gar · Kale' },
-                { id: '1924', ad: '1924 · Harita', tur: '' }
-            ],
-            notlar: [GEOREF_NOTE]
-        });
-        expect(view.notlar).not.toContain(TOGETHER_NOTE);
-    });
-
-    it('names a sheet with its own name, a whole plan year and the undated stop', () => {
-        const named = bilgiBilgisi({
-            ...ILK_DURUM,
-            ...secim('1939', 60, [of1939[2]]),
-            altta: [secim('1940', 50)]
-        });
-        expect(named.liste[0]).toEqual({ id: '1939', ad: '1939 · Kızılay', tur: 'Hava fotoğrafı' });
-        const plans1936 = stopByKey('1936').layers;
-        const planYear = bilgiBilgisi({
-            ...ILK_DURUM,
-            ...secim('1936', 80, plans1936),
-            altta: [secim('1940', 50)]
-        });
-        expect(planYear.liste[0]).toEqual({
-            id: '1936',
-            ad: '1936 · 2 plan',
-            tur: groupNames(stopByKey('1936'))
-        });
-        expect(planYear.notlar).toEqual([PLAN_NOTE, GEOREF_NOTE]);
-        const withUndated = bilgiBilgisi({
-            ...ILK_DURUM,
-            ...secim('1940', 50),
-            altta: [secim('tarihsiz', 100)]
-        });
-        expect(withUndated.liste[1]).toEqual({ id: 'tarihsiz', ad: 'Tarihsiz · Resimli Ankara', tur: 'Harita' });
-    });
-
-    it('adds the plan note once when any visible selection is a plan', () => {
-        const view = bilgiBilgisi({
-            ...ILK_DURUM,
-            ...secim('1940', 50),
-            altta: [secim('1930', 70), secim('1936', 80, stopByKey('1936').layers)]
-        });
-        expect(view.notlar).toEqual([PLAN_NOTE, GEOREF_NOTE]);
-    });
-});
-
-describe('several years: all layers', () => {
-    it('marks every visible sheet current and every lower visible sheet as below', () => {
-        const state = ucYil();
-        const rows = tumuBilgisi(state).satirlar;
-        const visible = [
-            stopByKey('1940').layers[0].id,
-            ...of1939.map(layer => layer.id),
-            stopByKey('1924').layers[0].id
-        ];
-        expect(rows.filter(row => row.current).map(row => row.id).sort()).toEqual(visible.slice().sort());
-        expect(rows.filter(row => row.altta).map(row => row.id).sort()).toEqual([
-            ...of1939.map(layer => layer.id),
-            stopByKey('1924').layers[0].id
-        ].sort());
-        expect(rows.find(row => row.id === stopByKey('1940').layers[0].id)).toEqual({
-            id: 'ibrahimsaricicek-1940',
-            ad: 'Harita',
-            alt: '',
-            current: true,
-            yil: '1940'
-        });
-        expect(rows.find(row => row.id === of1939[0].id)).toMatchObject({ current: true, altta: true });
-    });
-});
-
-describe('adding a year', () => {
-    it('marks visible stops as on screen and others as addable, with spoken labels', () => {
-        const state = { ...ILK_DURUM, ...secim('1940', 50), altta: [secim('1939', 60, of1939)] };
-        const { sayiMetni: count, satirlar } = ekleBilgisi(state);
-        expect(count).toBe(`${KATALOG.length} görüntü`);
-        const together = STOPS.filter(stop => stop.kind === 'year' && stop.together);
-        expect(satirlar.filter(row => row.ids)).toHaveLength(together.length);
-        together.forEach(stop => {
-            const at = satirlar.findIndex(row => row.id === `yil-${stop.key}`);
-            expect(at).toBeGreaterThanOrEqual(0);
-            expect(satirlar[at + 1].id).toBe(stop.layers[0].id);
-        });
-        expect(satirlar.find(row => row.id === 'yil-1939')).toEqual({
-            id: 'yil-1939',
-            ids: of1939.map(layer => layer.id),
-            yil: '1939',
-            ad: 'Hepsi birlikte',
-            alt: '5 hava fotoğrafı',
-            ekranda: true,
-            etiket: '1939, Hepsi birlikte, ekranda'
-        });
-        const top = satirlar.find(row => row.id === 'ibrahimsaricicek-1940');
-        expect(top).toMatchObject({ ekranda: true, current: true, etiket: '1940, Harita, ekranda' });
-        expect(top.ekle).toBeUndefined();
-        const lower = satirlar.find(row => row.id === of1939[0].id);
-        expect(lower).toMatchObject({ ekranda: true, current: true, altta: true, etiket: '1939, Ulus, ekranda' });
-        const other = satirlar.find(row => row.id === 'ibrahimsaricicek-1924');
-        expect(other).toMatchObject({ ekle: true, current: false, etiket: '1924, Harita, ekle' });
-        expect(other.ekranda).toBeUndefined();
-        expect(satirlar.find(row => row.id === 'ankara-1930-umumi-insaat').etiket).toBe('yaklaşık 1930, Umumi İnşaat Planı, ekle');
-        expect(satirlar.find(row => row.id === 'ankara-resimli-eglenceli').etiket).toBe('Tarihsiz, Resimli Ankara, ekle');
-    });
-
-    it('marks every row of an already visible stop on screen, even one sheet', () => {
-        const state = { ...ILK_DURUM, ...secim('1939', 100, [of1939[2]]), altta: [secim('1940', 100)] };
-        const rows = ekleBilgisi(state).satirlar;
-        expect(rows.find(row => row.id === of1939[0].id)).toMatchObject({
-            current: false,
-            ekranda: true,
-            etiket: '1939, Ulus, ekranda'
-        });
-        expect(rows.find(row => row.id === 'yil-1939')).toMatchObject({ ekranda: true });
-    });
-
-    it('respects the filter and counts only sheets', () => {
-        const state = { ...ILK_DURUM, ...secim('1940', 50), altta: [secim('1939', 60, of1939)], filter: 'plan' };
-        const { sayiMetni: count, satirlar } = ekleBilgisi(state);
-        const plans = KATALOG.filter(layer => layer.category === 'plan');
-        expect(count).toBe(`${plans.length} görüntü`);
-        expect(satirlar).toHaveLength(plans.length);
-        expect(satirlar.some(row => row.ids || 'ara' in row)).toBe(false);
-        expect(satirlar.every(row => row.ekle === true)).toBe(true);
-    });
-});
-
-describe('all layers with a plus', () => {
-    const sheetRows = view => view.satirlar.filter(row => row.id);
-
-    it('offers every sheet on today and says what the plus does', () => {
-        const view = katmanListesi(ILK_DURUM);
-        expect(sheetRows(view)).toHaveLength(KATALOG.length);
-        expect(sheetRows(view).every(row => row.arti && row.arti.endsWith(', haritaya ekle'))).toBe(true);
-        expect(view.yillar).toEqual({ metin: '+ ile en fazla 3 yılı üst üste açabilirsin.', duzenle: false });
-        expect(view.sayiMetni).toBe(tumuBilgisi(ILK_DURUM).sayiMetni);
-    });
-
-    it('keeps the plus off the rows of a year on the map, the others lay theirs over it', () => {
-        const state = showing(of1939[2]);
-        const rows = sheetRows(katmanListesi(state));
-        of1939.forEach(layer => expect(rows.find(row => row.id === layer.id).arti).toBeUndefined());
-        expect(rows.find(row => row.id === 'ibrahimsaricicek-1924').arti).toBe('1924, Harita, üstüne ekle');
-        expect(rows.find(row => row.id === 'ankara-1930-umumi-insaat').arti).toBe('yaklaşık 1930, Umumi İnşaat Planı, üstüne ekle');
-        expect(katmanListesi(state).yillar).toEqual({
-            metin: 'Haritada 1939. + ile üstüne başka yıl ekle, en fazla 3.',
-            duzenle: false
-        });
-    });
-
-    it('names the years top first, counts the room left and stops at three', () => {
-        const two = { ...ILK_DURUM, ...secim('1940', 50), altta: [secim('1939', 60, of1939)] };
-        expect(katmanListesi(two).yillar).toEqual({ metin: 'Haritada 1940, 1939. 1 yıl daha eklenebilir.', duzenle: true });
-        const full = katmanListesi(ucYil());
-        expect(full.yillar).toEqual({ metin: 'Haritada 1940, 1939, 1924. En fazla 3 yıl.', duzenle: true });
-        expect(sheetRows(full).some(row => row.arti)).toBe(false);
-    });
-
-    it('is the plain list otherwise: same rows, marks and filter', () => {
-        const state = { ...ucYil(), filter: 'plan' };
-        const plain = tumuBilgisi(state);
-        const withPlus = katmanListesi(state);
-        expect(withPlus.sayiMetni).toBe(plain.sayiMetni);
-        expect(withPlus.satirlar.map(({ arti, ...row }) => row)).toEqual(plain.satirlar);
-        expect(tumuBilgisi(ILK_DURUM).satirlar.some(row => 'arti' in row)).toBe(false);
     });
 });
 
@@ -579,13 +225,56 @@ describe('single selection stays exactly as before', () => {
             snapshot[name] = {
                 yilMetni: yilMetni(state),
                 baslikMetni: baslikMetni(state),
-                kunyeBilgisi: kunyeBilgisi(state),
-                seciciBilgisi: seciciBilgisi(state),
-                tumuBilgisi: tumuBilgisi(state),
-                bilgiBilgisi: bilgiBilgisi(state)
+                kunyeBilgisi: kunyeBilgisi(state)
             };
         });
         const frozen = createHash('sha256').update(stable(snapshot)).digest('hex');
-        expect(frozen).toBe('d06ee824310b95e63acb4d16bf65db3048ac30578ba9a3e4d9156f05e5d302b1');
+        expect(frozen).toBe('997d48ee9ffe87736350caaffc31c5cdaf6cd33333a0b6f31c72d7740dbb6173');
+    });
+});
+
+describe('layer groups', () => {
+    const Y1924 = stopIndexByKey('1924');
+    const Y1940 = stopIndexByKey('1940');
+    const first = index => STOPS[index].layers[0];
+    const all = groups => groups.flatMap(group => group.satirlar);
+
+    it('lists every sheet once, in the three groups of the first site', () => {
+        const groups = katmanGruplari(ILK_DURUM);
+        expect(groups.map(group => group.ad)).toEqual(['Haritalar', 'Planlar', 'Hava fotoğrafları']);
+        const ids = all(groups).map(row => row.id);
+        expect(new Set(ids).size).toBe(ids.length);
+        expect(ids.length).toBe(STOPS.reduce((sum, stop) => sum + stop.layers.length, 0));
+        expect(all(groups).every(row => !row.secili && row.opak === 100)).toBe(true);
+        expect(groups.find(group => group.id === 'plan').not).toBe(PLAN_KISA);
+        expect(groups.find(group => group.id === 'map').not).toBe(null);
+    });
+
+    it('orders rows by year and puts undated sheets last', () => {
+        katmanGruplari(ILK_DURUM).forEach(group => {
+            const indexes = group.satirlar.filter(row => row.yil).map(row => row.index);
+            expect(indexes).toEqual(indexes.slice().sort((a, b) => a - b));
+            const undated = group.satirlar.findIndex(row => !row.yil);
+            if (undated !== -1) {
+                expect(group.satirlar.slice(undated).every(row => !row.yil)).toBe(true);
+                expect(group.satirlar[undated].ad).toMatch(/\(tarihsiz\)$/);
+            }
+        });
+    });
+
+    it('ticks the sheets on the map with the strength of their year', () => {
+        const state = {
+            ...ILK_DURUM,
+            index: Y1940,
+            sheets: [first(Y1940).id],
+            opacity: 40,
+            altta: [{ index: Y1924, sheets: [first(Y1924).id], opacity: 100 }]
+        };
+        const rows = all(katmanGruplari(state)).filter(row => row.secili);
+        expect(rows.map(row => [row.id, row.opak, row.index])).toEqual(expect.arrayContaining([
+            [first(Y1940).id, 40, Y1940],
+            [first(Y1924).id, 100, Y1924]
+        ]));
+        expect(rows.length).toBe(2);
     });
 });

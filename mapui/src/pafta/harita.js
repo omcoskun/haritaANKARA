@@ -1,6 +1,6 @@
 // The map behind the "Pafta" interface.
 //
-// One main map (satellite and today's labels) and, only while comparing, a second transparent
+// One main map (satellite) and, only while comparing, a second transparent
 // map on top that holds the historical sheets and is clipped by CSS at the divider.
 //
 // The sheets of the current ruler stop (one or several) are drawn in two steps, so that a fast
@@ -13,7 +13,6 @@ import maplibregl from './maplibre';
 import { MAP_CONSTANTS } from '../Constants';
 import { satelliteStyle, mapboxTileUrl } from '../components/Map/mapbox';
 import { getMapboxToken } from '../services/mapSourceService';
-import { ensureLabels, removeLabels } from '../services/labelsService';
 import { TURKISH_MAP_LOCALE } from '../utils/maplibreLocale';
 import { prefetchThumbs } from './kucukResim';
 import { coverage as coverageOf, cameraWanted, fitPadding, startZoom, unionBounds, clampPitch, normalBearing, FIT_MAX_ZOOM, FIT_MS, LEVEL_MS, MAX_PITCH, metresBetween } from './kamera';
@@ -23,7 +22,6 @@ export { Yigin, sameSheets };
 
 const RING = 44; // px: a sheet smaller than this on screen gets a ring
 const PRESS_EVENTS = ['pointerdown', 'mousedown', 'touchstart', 'dblclick']; // kept from the map under a button
-const LABEL_RETRY_EVENTS = ['data', 'styledata', 'idle']; // events that can mark a style ready
 
 const retina = () => typeof window !== 'undefined' && window.devicePixelRatio >= 1.5;
 
@@ -81,9 +79,6 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
     let current = [];
     let compare = false;
     let compareToken = 0;
-    let labels = false;
-    let places = [];
-    let labelToggles = null;
     let opacity = 1;
     let ringed = []; // sheets that get a ring while they are too small to see
     let ringsLater = null; // sheets whose rings wait for the end of our own camera move
@@ -95,7 +90,6 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
     let insets = { top: 0, right: 0, bottom: 0, left: 0 };
     // True while one of our camera moves is being started, see runProgrammatic.
     let programmaticCall = false;
-    const labelWaits = new Map(); // map -> pending readiness handler
 
     const status = next => {
         if (onStatus) onStatus(next);
@@ -108,8 +102,6 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
         if (destroyed) return;
         mainStack = new Yigin(map, { fadeMs, onStatus: s => { if (!compare) status(s); } });
         applyOpacity(mainStack);
-        // Labels may have been switched on while the style was still loading.
-        syncLabels(map);
         if (finishReady) finishReady();
         finishReady = null;
     };
@@ -170,8 +162,6 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
                 overlayStack = new Yigin(overlay, { fadeMs, onStatus: s => { if (compare) status(s); } });
                 overlayStack.enabled = false;
                 applyOpacity(overlayStack);
-                // The overlay may already be wanted for labels when its own load finishes.
-                syncLabels(overlay);
                 resolve();
             };
             overlay.on('load', overlayLoad);
@@ -314,39 +304,6 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
         placeRings();
     }
 
-    function detachLabelWait(target) {
-        const handler = labelWaits.get(target);
-        if (!handler) return;
-        labelWaits.delete(target);
-        LABEL_RETRY_EVENTS.forEach(type => target.off(type, handler));
-    }
-
-    function syncLabels(target) {
-        if (destroyed || !target) return;
-        if (target === map ? !mainStack : !overlayStack) return;
-        // Detach first: ensureLabels/removeLabels can emit data events themselves.
-        detachLabelWait(target);
-        if (!target.isStyleLoaded()) {
-            const handler = () => {
-                if (destroyed || labelWaits.get(target) !== handler) return;
-                if (!target.isStyleLoaded()) return;
-                syncLabels(target);
-            };
-            labelWaits.set(target, handler);
-            LABEL_RETRY_EVENTS.forEach(type => target.on(type, handler));
-            return;
-        }
-        // Read the current preference, places, groups and comparison state on every attempt.
-        if (labels && (target === map || compare)) {
-            ensureLabels(target, labelToggles ? { places, toggles: labelToggles } : { places });
-        } else removeLabels(target);
-    }
-
-    function applyLabels() {
-        syncLabels(map);
-        syncLabels(overlay);
-    }
-
     function marker(className, children, options, lngLat) {
         const el = document.createElement('div');
         el.className = className;
@@ -465,15 +422,6 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
             stack.commit(current);
             if (!current.length) status({ loading: false, error: false, failed: 0, failedIds: [] });
             else status(stack.status);
-            applyLabels();
-        },
-
-        setLabels(on, loadedPlaces, toggles) {
-            if (destroyed) return;
-            labels = on;
-            if (loadedPlaces) places = loadedPlaces;
-            if (toggles) labelToggles = toggles;
-            applyLabels();
         },
 
         setPin(place) {
@@ -599,7 +547,6 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
         destroy() {
             if (destroyed) return;
             destroyed = true;
-            Array.from(labelWaits.keys()).forEach(detachLabelWait);
             map.off('load', onMainLoad);
             if (finishReady) {
                 finishReady();
