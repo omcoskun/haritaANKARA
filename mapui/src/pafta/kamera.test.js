@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+    clampPitch,
+    isLevel,
+    metresBetween,
+    normalBearing,
+    scaleBar,
+    SCALE_MAX_PX,
     bestSheet,
     cameraWanted,
     coverage,
@@ -138,5 +144,67 @@ describe('bestSheet', () => {
 
     it('returns null for no sheets', () => {
         expect(bestSheet([], VIEW, [5, 5])).toBeNull();
+    });
+});
+
+describe('turn and tilt', () => {
+    it('holds the tilt between flat and the limit', () => {
+        expect(clampPitch(30)).toBe(30);
+        expect(clampPitch(-5)).toBe(0);
+        expect(clampPitch(85)).toBe(60);
+        expect(clampPitch(undefined)).toBe(0);
+        expect(clampPitch(NaN)).toBe(0);
+    });
+
+    it('turns any bearing into degrees from north', () => {
+        expect(normalBearing(10)).toBe(10);
+        expect(normalBearing(370)).toBe(10);
+        expect(normalBearing(-190)).toBe(170);
+        expect(normalBearing(180)).toBe(180);
+        expect(normalBearing(-180)).toBe(180);
+        expect(normalBearing(null)).toBe(0);
+    });
+
+    it('counts a hair of turn or tilt as level', () => {
+        expect(isLevel(0, 0)).toBe(true);
+        expect(isLevel(0.4, 0.4)).toBe(true);
+        expect(isLevel(359.7, 0)).toBe(true);
+        expect(isLevel(2, 0)).toBe(false);
+        expect(isLevel(0, 1)).toBe(false);
+    });
+});
+
+describe('scale bar', () => {
+    it('picks the longest round length that fits and sizes the bar to it', () => {
+        // 96 px at 10 m/px is 960 m: 500 m fits, 1 km does not.
+        expect(scaleBar(10, 96)).toEqual({ width: 50, label: '500 m' });
+        // 96 px at 40 m/px is 3840 m: 3 km.
+        expect(scaleBar(40, 96)).toEqual({ width: 75, label: '3 km' });
+        expect(scaleBar(1, 96)).toEqual({ width: 50, label: '50 m' });
+        expect(scaleBar(0.25, 96)).toEqual({ width: 80, label: '20 m' });
+        expect(scaleBar(250, 96)).toEqual({ width: 80, label: '20 km' });
+    });
+
+    it('never draws wider than the limit, nor narrower than a fifth of it', () => {
+        for (let m = 0.05; m < 5000; m *= 1.37) {
+            const bar = scaleBar(m);
+            expect(bar.width).toBeLessThanOrEqual(SCALE_MAX_PX);
+            expect(bar.width).toBeGreaterThanOrEqual(SCALE_MAX_PX / 5 - 1);
+        }
+    });
+
+    it('shows nothing for a map without a size', () => {
+        expect(scaleBar(null)).toBeNull();
+        expect(scaleBar(0)).toBeNull();
+        expect(scaleBar(NaN)).toBeNull();
+        expect(scaleBar(10, 0)).toBeNull();
+    });
+
+    it('measures great-circle distance in metres', () => {
+        // One degree of longitude on the equator.
+        expect(metresBetween({ lng: 0, lat: 0 }, { lng: 1, lat: 0 })).toBeCloseTo(111195, -1);
+        // Shorter at Ankara's latitude.
+        const ankara = metresBetween({ lng: 32, lat: 39.93 }, { lng: 33, lat: 39.93 });
+        expect(ankara).toBeCloseTo(111195 * Math.cos(39.93 * Math.PI / 180), -2);
     });
 });

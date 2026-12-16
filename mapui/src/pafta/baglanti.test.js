@@ -99,11 +99,14 @@ describe('okuBaglanti', () => {
         expect(read('*100')).toBeNull();
     });
 
-    it('drops bearing and pitch from the view', () => {
-        const result = okuBaglanti('#v=1&m=12/39.9/32.8/20/40');
-        expect(result.view).toEqual({ center: [32.8, 39.9], zoom: 12 });
-        expect(result.view).not.toHaveProperty('bearing');
-        expect(result.view).not.toHaveProperty('pitch');
+    it('keeps the turn and tilt of the view, and leaves a flat view without them', () => {
+        expect(okuBaglanti('#v=1&m=12/39.9/32.8/20/40').view).toEqual({ center: [32.8, 39.9], zoom: 12, bearing: 20, pitch: 40 });
+        expect(okuBaglanti('#v=1&m=12/39.9/32.8/-35').view).toEqual({ center: [32.8, 39.9], zoom: 12, bearing: -35 });
+        // A tilt past what the map allows comes back at the limit.
+        expect(okuBaglanti('#v=1&m=12/39.9/32.8/0/85').view).toEqual({ center: [32.8, 39.9], zoom: 12, pitch: 60 });
+        const flat = okuBaglanti('#v=1&m=12/39.9/32.8').view;
+        expect(flat).not.toHaveProperty('bearing');
+        expect(flat).not.toHaveProperty('pitch');
     });
 
     it('drops unknown ids and rejects broken hashes', () => {
@@ -229,6 +232,19 @@ describe('round trip', () => {
         expect(result.opacity).toBe(70);
         expect(result.divider).toBe(40);
         expect(result.labels).toBe(true);
+    });
+
+    it('round trips a turned and tilted view in every kind of link', () => {
+        const tilted = { center: [32.85, 39.93], zoom: 14, bearing: -27.5, pitch: 45 };
+        const single = { view: tilted, stop: stopIndexByKey('1928'), sheets: ['ankara-jansen-22584'] };
+        const together = { view: tilted, stop: stopIndexByKey('1939'), sheets: ['ibrahimsaricicek-havaUlus', 'ibrahimsaricicek-havaKizilay'] };
+        const several = {
+            ...single,
+            altta: [{ index: stopIndexByKey('1939'), sheets: ['ibrahimsaricicek-havaUlus'], opacity: 100 }]
+        };
+        [single, together, several].forEach(input => {
+            expect(okuBaglanti(yazBaglanti(input)).view).toEqual(tilted);
+        });
     });
 
     it('round trips a 1928 single sheet with opacity 100 and no compare', () => {

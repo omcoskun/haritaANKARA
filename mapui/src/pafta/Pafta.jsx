@@ -5,6 +5,7 @@ import { createHarita } from './harita';
 import { createDenetim } from './denetim';
 import { EN_COK, cizilenler, coklu, comparing, createStore, noticeOf, ordinalsOf, secimler, stopOf } from './durum';
 import { okuBaglanti, yazBaglanti } from './baglanti';
+import { scaleBar } from './kamera';
 import { KATALOG, STOPS, hintText } from './katalog';
 import {
     HEPSI, SEKMELER, baslikMetni, bilgiBilgisi, cetvelMetni, ekleBilgisi, katmanListesi, katmanlarBilgisi,
@@ -23,9 +24,11 @@ import Hakkinda from './Hakkinda';
 import Kaynaklar from './Kaynaklar';
 import Kunye from './Kunye';
 import Menu from './Menu';
+import Olcek from './Olcek';
 import OpakKart from './OpakKart';
 import Paylas from './Paylas';
 import Plaka from './Plaka';
+import Pusula from './Pusula';
 import Secici from './Secici';
 import TumKatmanlar from './TumKatmanlar';
 import Uyari from './Uyari';
@@ -48,6 +51,23 @@ const alttakiler = durum => secimler(durum).slice(0, -1).map(({ index, stop, lay
 const byId = id => document.getElementById(id);
 const matches = query => window.matchMedia(query).matches;
 
+// The browser's usable full-screen API: standard first, then the WebKit-prefixed methods.
+function tamEkranApi(doc) {
+    const root = doc && doc.documentElement;
+    if (!root) return null;
+    if (doc.fullscreenEnabled === true
+        && typeof root.requestFullscreen === 'function'
+        && typeof doc.exitFullscreen === 'function') {
+        return { request: 'requestFullscreen', exit: 'exitFullscreen', element: 'fullscreenElement', event: 'fullscreenchange' };
+    }
+    if (doc.webkitFullscreenEnabled === true
+        && typeof root.webkitRequestFullscreen === 'function'
+        && typeof doc.webkitExitFullscreen === 'function') {
+        return { request: 'webkitRequestFullscreen', exit: 'webkitExitFullscreen', element: 'webkitFullscreenElement', event: 'webkitfullscreenchange' };
+    }
+    return null;
+}
+
 // Bring the row of the sheet on the map into the middle of its list.
 function ortala(list) {
     const current = list.querySelector(SUANKI);
@@ -67,7 +87,7 @@ export default class Pafta extends React.Component {
     constructor(props) {
         super(props);
         this.store = createStore();
-        this.state = { durum: this.store.get(), genislik: 0, yukseklik: 0, altta: false, ortu: null, aralik: TUM_EN };
+        this.state = { durum: this.store.get(), genislik: 0, yukseklik: 0, altta: false, ortu: null, aralik: TUM_EN, yon: 0, egim: 0, tamEkran: null, olcek: null };
         this.sahne = React.createRef();
         this.harita = React.createRef();
         this.haritaUst = React.createRef();
@@ -92,7 +112,11 @@ export default class Pafta extends React.Component {
             reducedMotion: matches('(prefers-reduced-motion: reduce)'),
             onStatus: status => this.denetim.mapStatus(status),
             onMove: move => this.denetim.mapMoved(move),
-            onCamera: () => this.aralikOlc()
+            onCamera: () => {
+                this.aralikOlc();
+                this.yonOlc();
+                this.olcekOlc();
+            }
         });
         this.denetim = createDenetim({
             store: this.store,
@@ -111,9 +135,12 @@ export default class Pafta extends React.Component {
         if (import.meta.env.DEV) window.__pafta = { store: this.store, denetim: this.denetim, harita: this.map, STOPS };
         this.denetim.start(link);
         this.olc();
+        this.yonOlc(); // a shared link may open the map turned or tilted
+        this.olcekOlc();
         window.addEventListener('resize', this.olc);
         document.addEventListener('keydown', this.tusaBasildi);
         document.addEventListener('pointerdown', this.basildi, true);
+        this.tamEkranKur();
         document.title = baslikMetni(this.store.get());
     }
 
@@ -137,6 +164,69 @@ export default class Pafta extends React.Component {
         this.aralikOlc();
         this.duzenle();
     }
+
+    // The scale bar follows zoom, latitude, tilt and the size of the map.
+    olcekOlc() {
+        const metresPerPx = this.map && this.map.metresPerPx ? this.map.metresPerPx() : null;
+        const olcek = scaleBar(metresPerPx);
+        const once = this.state.olcek;
+        if (olcek === once || (olcek && once && olcek.width === once.width && olcek.label === once.label)) return;
+        this.setState({ olcek });
+    }
+
+    // The compass follows the map's turn and tilt, to a tenth of a degree.
+    yonOlc() {
+        const view = this.map.view();
+        if (!view) return;
+        const yon = Math.round(view.bearing * 10) / 10;
+        const egim = Math.round(view.pitch * 10) / 10;
+        if (yon !== this.state.yon || egim !== this.state.egim) this.setState({ yon, egim });
+    }
+
+    // The compass goes away once the map is flat: the keyboard stays on the map.
+    duzle = () => {
+        this.map.level();
+        this.haritayaOdaklan();
+    };
+
+    // The menu closes on its way home, so the keyboard lands on the map, not the page.
+    baslangic = () => {
+        this.denetim.home();
+        this.haritayaOdaklan();
+    };
+
+    haritayaOdaklan() {
+        const canvas = this.harita.current && this.harita.current.querySelector('canvas');
+        if (canvas) odaklan(canvas);
+    }
+
+    tamEkranKur() {
+        const api = tamEkranApi(document);
+        if (!api) return;
+        this.tamEkranApi = api;
+        document.addEventListener(api.event, this.tamEkranDegisti);
+        this.setState({ tamEkran: Boolean(document[api.element]) });
+    }
+
+    tamEkranDegisti = () => {
+        const api = this.tamEkranApi;
+        if (!api) return;
+        this.setState({ tamEkran: Boolean(document[api.element]) });
+    };
+
+    // State follows the browser's change event, never the click itself.
+    tamEkranDegistir = () => {
+        const api = this.tamEkranApi;
+        if (!api) return;
+        try {
+            const pending = document[api.element]
+                ? document[api.exit]()
+                : document.documentElement[api.request]();
+            if (pending && typeof pending.then === 'function') Promise.resolve(pending).catch(() => {});
+        } catch (error) {
+            // Refused by policy or without a gesture; the change event still owns the state.
+        }
+    };
 
     // How far the divider may go: to the ends of the sheets, as they lie on the screen now.
     aralikOlc() {
@@ -194,6 +284,10 @@ export default class Pafta extends React.Component {
         window.removeEventListener('resize', this.olc);
         document.removeEventListener('keydown', this.tusaBasildi);
         document.removeEventListener('pointerdown', this.basildi, true);
+        if (this.tamEkranApi) {
+            document.removeEventListener(this.tamEkranApi.event, this.tamEkranDegisti);
+            this.tamEkranApi = null;
+        }
         this.unsubscribe();
         this.baglanti.dispose();
         this.denetim.destroy();
@@ -248,6 +342,7 @@ export default class Pafta extends React.Component {
         this.haritaAtaletiniAyarla();
         this.setState({ genislik: this.sahne.current.clientWidth });
         this.paylariBildir();
+        this.olcekOlc();
     };
 
     kapat = () => {
@@ -303,6 +398,14 @@ export default class Pafta extends React.Component {
     yilKaldir = (index, row) => {
         this.odakKatman = row;
         this.denetim.removeSelection(index);
+    };
+
+    yilUsteAl = (index, row) => {
+        if (!(row > 0)) return;
+        const visible = secimler(this.store.get());
+        if (!visible.slice(0, -1).some(secim => secim.index === index)) return;
+        this.odakKatman = 0;
+        this.denetim.raiseSelection(index);
     };
 
     yalnizUst = () => {
@@ -362,9 +465,14 @@ export default class Pafta extends React.Component {
                                 acik={surface === 'menu'}
                                 sayi={KATALOG.length}
                                 etiketler={durum.labels}
+                                gruplar={durum.labelToggles}
+                                tamEkran={this.state.tamEkran}
                                 onTumu={() => this.denetim.openSurface('tumu')}
                                 onEtiket={() => this.denetim.setLabels(!durum.labels)}
+                                onGrup={id => this.denetim.toggleLabelGroup(id)}
                                 onKonum={() => this.denetim.locate()}
+                                onBaslangic={this.baslangic}
+                                onTamEkran={this.tamEkranDegistir}
                                 onUzaklastir={uzaklastir}
                                 onYakinlastir={yakinlastir}
                                 onHakkinda={this.hakkindaAc}
@@ -374,6 +482,7 @@ export default class Pafta extends React.Component {
                         <div className="kose">
                             <Yakinlik onYakinlastir={yakinlastir} onUzaklastir={uzaklastir} />
                             <Paylas onPaylas={() => this.denetim.shareLink()} />
+                            <Pusula yon={this.state.yon} egim={this.state.egim} onDuzle={this.duzle} />
                         </div>
 
                         <div id="harita" className="harita" ref={this.harita} />
@@ -406,18 +515,22 @@ export default class Pafta extends React.Component {
                                 </div>
                             </div>
                             <div className="alt__sag">
+                                <Olcek olcek={this.state.olcek} />
                                 <Kaynaklar acik={surface === 'kaynak'} onToggle={() => this.degistir('kaynak')} />
                                 <div className="yuva yuva--sag" id="yuva-sag">
                                     <OpakKart
                                         acik={surface === 'opak'}
+                                        gizli={durum.hiddenAt !== null}
                                         deger={opacity}
                                         yil={yil}
                                         katmanlar={katmanlarBilgisi(durum)}
                                         doldu={secimSayisi >= EN_COK}
                                         onDeger={(value, index) => this.denetim.setOpacity(value, index)}
                                         onKaldir={this.yilKaldir}
+                                        onUste={this.yilUsteAl}
                                         onEkle={() => this.denetim.openSurface('ekle')}
                                         onYalnizUst={this.yalnizUst}
+                                        onGizle={() => this.denetim.toggleHidden()}
                                         onKapat={this.kapat}
                                     />
                                     <BilgiKart

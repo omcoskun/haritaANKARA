@@ -77,6 +77,7 @@ export class Yigin {
         this.destroyed = false;
         this.opacity = 1;
         this.opacityMoving = new Set(); // sheets whose transition is still at 0
+        this.frameActive = false; // whether the outline is still in its display window
         this.enabled = true;
         this.current = []; // sheets shown, in drawing order (bottom first)
         this.committed = new Set(); // ids whose sharp tiles were asked for
@@ -403,8 +404,11 @@ export class Yigin {
 
     setOpacity(value) {
         if (this.destroyed) return;
+        const wasHidden = this.opacity === 0;
         const before = this.current.map(layer => ({ layer, opacity: this.opacityOf(layer.id) }));
         this.opacity = value;
+        const hidden = value === 0;
+        if (hidden !== wasHidden && this.frameActive) this.paintFrame(hidden ? 0 : 1);
         if (!this.enabled) return;
         const changed = before
             .map(entry => ({ ...entry, next: this.opacityOf(entry.layer.id) }))
@@ -449,23 +453,31 @@ export class Yigin {
         this.report();
     }
 
+    paintFrame(value) {
+        this.map.setPaintProperty(FRAME_CASING, 'line-opacity', value * 0.9);
+        this.map.setPaintProperty(FRAME_LINE, 'line-opacity', value);
+    }
+
     frame(layers, { hold = false } = {}) {
         if (this.destroyed) return;
         const source = this.map.getSource(FRAME_SOURCE);
         if (!source) return;
         this.clearTimer(this.frameTimer);
         const framed = (layers || []).filter(layer => layer && layer.bounds);
-        const opacity = value => {
-            this.map.setPaintProperty(FRAME_CASING, 'line-opacity', value * 0.9);
-            this.map.setPaintProperty(FRAME_LINE, 'line-opacity', value);
-        };
-        if (!framed.length || !this.enabled) {
-            opacity(0);
+        this.frameActive = framed.length > 0 && this.enabled;
+        if (!this.frameActive) {
+            this.paintFrame(0);
             return;
         }
         source.setData(framesOf(framed));
-        opacity(1);
-        if (!hold) this.frameTimer = this.later(() => opacity(0), FRAME_MS);
+        this.paintFrame(this.opacity === 0 ? 0 : 1);
+        if (!hold) {
+            this.frameTimer = this.later(() => {
+                this.frameActive = false;
+                this.frameTimer = null;
+                this.paintFrame(0);
+            }, FRAME_MS);
+        }
     }
 
     destroy() {

@@ -8,16 +8,31 @@ import Ikon from './Ikon';
  * one row each, the top one first. `katmanlar` comes from katmanlarBilgisi (gorunum.js).
  *   onDeger(value, index)   index: the stop of the row (left out with a single selection)
  *   onKaldir(index, row)    row: its place in the card, so the focus can stay near it
+ *   onUste(index, row)      puts a lower row on top (the ruler moves to its year)
+ *   gizli / onGizle         the old maps are hidden for a moment and today shows through; the
+ *                           values in the card stay as they are
  */
 export default function OpakKart({
-    acik, deger, yil, katmanlar = [], doldu = false, onDeger, onKaldir, onEkle, onYalnizUst, onKapat
+    acik, deger, yil, katmanlar = [], doldu = false, gizli = false,
+    onDeger, onKaldir, onUste, onEkle, onYalnizUst, onGizle, onKapat
 }) {
     const coklu = katmanlar.length > 1;
     return (
-        <section className="kart kart--opak" id="opak-kart" hidden={!acik} aria-labelledby="opak-baslik">
+        <section className={gizli ? 'kart kart--opak kart--gizli' : 'kart kart--opak'} id="opak-kart" hidden={!acik} aria-labelledby="opak-baslik">
             <header className="kart__ust">
                 <h2 className="kart__baslik" id="opak-baslik">Görünürlük</h2>
                 {coklu ? null : <output className="kart__deger" id="opak-deger-2" htmlFor="opak-girdi-2">{`%${deger}`}</output>}
+                <button
+                    type="button"
+                    className="dugme-ikon opak__goz"
+                    id="opak-gizle"
+                    aria-pressed={gizli ? 'true' : 'false'}
+                    aria-label={coklu ? 'Eski haritaları gizle' : 'Eski haritayı gizle'}
+                    title={gizli ? 'Göster' : 'Gizle, yalnız bugünü gör'}
+                    onClick={onGizle}
+                >
+                    <Ikon ad={gizli ? 'goz-kapali' : 'goz'} />
+                </button>
                 <button type="button" className="dugme-ikon" aria-label="Kapat" onClick={onKapat}>
                     <Ikon ad="kapat" />
                 </button>
@@ -33,6 +48,17 @@ export default function OpakKart({
                                 aria-label={`${katman.etiket}, görünürlük`}
                                 onDeger={value => onDeger(value, katman.index)}
                             />
+                            {sira > 0 ? (
+                                <button
+                                    type="button"
+                                    className="dugme-ikon katman__uste"
+                                    aria-label={`${katman.etiket}, üste al`}
+                                    title="Üste al"
+                                    onClick={() => onUste(katman.index, sira)}
+                                >
+                                    <Ikon ad="yukari" />
+                                </button>
+                            ) : null}
                             <button
                                 type="button"
                                 className="dugme-ikon katman__kaldir"

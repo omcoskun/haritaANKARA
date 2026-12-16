@@ -3,12 +3,15 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import Ikon, { IkonTanimlari } from './Ikon.jsx';
 
-const IKON_ADLARI = ['menu', 'ara', 'arti', 'eksi', 'kapat', 'kiyas', 'opak', 'bilgi', 'asagi', 'katman', 'etiket', 'konum', 'paylas', 'dis', 'tik', 'cerceve'];
+const IKON_ADLARI = [
+    'menu', 'ara', 'arti', 'eksi', 'kapat', 'kiyas', 'opak', 'bilgi', 'asagi', 'katman', 'etiket', 'konum', 'paylas', 'dis', 'tik', 'cerceve',
+    'pusula', 'ev', 'tamekran', 'tamekran-cik', 'yukari', 'goz', 'goz-kapali'
+];
 
 describe('Ikon', () => {
-    it('IkonTanimlari renders 16 symbols with matching ids and aria-hidden', () => {
+    it('IkonTanimlari renders one symbol per icon name, with matching ids and aria-hidden', () => {
         const markup = renderToStaticMarkup(<IkonTanimlari />);
-        expect((markup.match(/<symbol/g) || []).length).toBe(16);
+        expect((markup.match(/<symbol/g) || []).length).toBe(IKON_ADLARI.length);
         for (const name of IKON_ADLARI) {
             expect(markup).toContain(`id="i-${name}"`);
         }

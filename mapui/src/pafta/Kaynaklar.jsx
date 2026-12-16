@@ -6,6 +6,7 @@ export const KAYNAKLAR = [
     { href: 'https://www.maxar.com/', metin: '© Maxar' },
     { href: 'https://www.mapbox.com/contribute/', metin: 'Haritayı düzelt' },
     { href: 'https://www.linkedin.com/in/ibrahimsaricicek/', metin: 'İbrahim SARIÇİÇEK' },
+    { href: 'https://maplibre.org/', metin: 'MapLibre' },
 ];
 
 // The map licences ask for the credits to be seen at first; after that they may fold behind the ©.

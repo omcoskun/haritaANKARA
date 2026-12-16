@@ -1,6 +1,7 @@
 // The state of the Pafta interface: one small store, its starting value and the questions the
 // rest of the code asks about it. Nothing here knows about the map, React or the browser.
 import { STOPS, TODAY, drawOrder, layerById } from './katalog';
+import { DEFAULT_LABEL_TOGGLES } from '../services/labelsService';
 
 export const EN_COK = 3; // how many selections (years) may lie on the map at once
 
@@ -14,8 +15,10 @@ export const ILK_DURUM = {
     // shown (see secimler), so passing over its year on the ruler loses nothing.
     altta: [],
     compare: false,
+    hiddenAt: null, // stop where the old sheets were hidden from the open visibility card
     divider: 50, // percent from the left
     labels: false,
+    labelToggles: { ...DEFAULT_LABEL_TOGGLES },
     surface: null, // the one open surface (see yuzeyler.js)
     filter: null, // category shown in "Tüm katmanlar", null for all
     loading: false,

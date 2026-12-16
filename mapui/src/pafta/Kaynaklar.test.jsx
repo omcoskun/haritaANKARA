@@ -20,13 +20,14 @@ describe('Kaynaklar', () => {
         expect(html).toContain('aria-label="Kaynaklar"');
     });
 
-    it('bes kaynagi sirayla ve dogru hreflerle gosterir', () => {
+    it('alti kaynagi sirayla ve dogru hreflerle gosterir', () => {
         const metinler = [
             '© Mapbox',
             '© OpenStreetMap',
             '© Maxar',
             'Haritayı düzelt',
             'İbrahim SARIÇİÇEK',
+            'MapLibre',
         ];
         const hrefler = [
             'https://www.mapbox.com/about/maps',
@@ -34,6 +35,7 @@ describe('Kaynaklar', () => {
             'https://www.maxar.com/',
             'https://www.mapbox.com/contribute/',
             'https://www.linkedin.com/in/ibrahimsaricicek/',
+            'https://maplibre.org/',
         ];
         expect(KAYNAKLAR.map(kaynak => kaynak.metin)).toEqual(metinler);
         const html = renderToStaticMarkup(<Kaynaklar acik={false} onToggle={() => {}} />);
@@ -45,8 +47,8 @@ describe('Kaynaklar', () => {
             onceki = konum;
             expect(panel).toContain(`href="${hrefler[sira]}"`);
         });
-        expect(panel.match(/target="_blank"/g)).toHaveLength(5);
-        expect(panel.match(/rel="noopener noreferrer"/g)).toHaveLength(5);
+        expect(panel.match(/target="_blank"/g)).toHaveLength(6);
+        expect(panel.match(/rel="noopener noreferrer"/g)).toHaveLength(6);
     });
 
     it('dugme tiklamasini onToggle ile baglar', () => {

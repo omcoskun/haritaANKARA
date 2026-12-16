@@ -8,6 +8,7 @@ import { bestSheet, isOffscreen } from './kamera';
 import { EN_COK, cizilenler, coklu, comparing, layersOf, saydamliklar, secimler, surfaceFits } from './durum';
 import { preparePlaces, searchPrepared, zoomForPlace } from '../services/searchService';
 import { SHARE_RESULT } from '../services/shareService';
+import { LABEL_GROUPS } from '../services/labelsService';
 
 export const TOAST_MS = 2600;
 export const PREFETCH_DELAY_MS = 400;
@@ -71,7 +72,7 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
     // A changed set must get its strengths before it is shown, never after.
     function syncOpacity(state) {
         if (!state.sheets.length) return; // today shows no sheets of its own
-        harita.setOpacity(saydamliklar(state));
+        harita.setOpacity(state.hiddenAt === null ? saydamliklar(state) : 0);
     }
 
     // What a stop shows: the sheet the visitor picked there, shown alone; otherwise the whole
@@ -120,7 +121,13 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
     function settle(camera, { retryFrom = null, dragging = false } = {}) {
         const state = store.get();
         const fits = surfaceFits(state.surface, state);
-        store.set({ offscreen: false, surface: fits ? state.surface : null });
+        const nextSurface = fits ? state.surface : null;
+        const leaving = state.hiddenAt !== null && nextSurface !== 'opak';
+        store.set({
+            offscreen: false,
+            surface: nextSurface,
+            ...(leaving ? { hiddenAt: null } : {})
+        });
         navigation = null;
         const key = keyOf(state);
         if (!comparing(state)) {
@@ -172,9 +179,13 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
     function commit(index, { final }) {
         if (index !== store.get().index) preview(index);
         const state = store.get();
+        const patch = {};
         if (final && state.index === TODAY && state.altta.length) {
-            store.set({ altta: [], opacity: 100 });
+            patch.altta = [];
+            patch.opacity = 100;
         }
+        if (state.hiddenAt !== null && state.index !== state.hiddenAt) patch.hiddenAt = null;
+        if (Object.keys(patch).length) store.set(patch);
         settle(final && !coklu(store.get()) ? 'auto' : 'rescue', { dragging: !final });
         if (final) gestureDivider = null;
     }
@@ -204,7 +215,7 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
         const changed = key !== selectedKey;
         gestureDivider = null;
         if (changed) pendingDivider = null;
-        store.set(patch);
+        store.set({ ...patch, hiddenAt: null });
         if (changed) {
             selectedKey = key;
             dividerDirty = comparing(store.get());
@@ -323,6 +334,36 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
         }, { camera: 'never' });
     }
 
+    // Swaps a lower year with the top one, carrying its sheets and opacity up with it.
+    function raiseSelection(index) {
+        const before = store.get();
+        const visible = secimler(before);
+        if (visible.length < 2) return;
+        const top = visible[visible.length - 1];
+        const lower = visible.slice(0, -1);
+        const at = lower.findIndex(secim => secim.index === index);
+        if (at === -1) return;
+        const promoted = lower[at];
+        const altta = lower.map((secim, position) => {
+            const entry = position === at ? top : secim;
+            return {
+                index: entry.index,
+                sheets: entry.sheets.slice(),
+                opacity: entry.opacity
+            };
+        });
+        const picks = { ...before.picks };
+        if (promoted.sheets.length === 1) picks[promoted.stop.key] = promoted.sheets.slice();
+        else delete picks[promoted.stop.key];
+        applySelection({
+            index: promoted.index,
+            sheets: promoted.sheets.slice(),
+            opacity: promoted.opacity,
+            altta,
+            picks
+        }, { camera: 'rescue' });
+    }
+
     function onlyTop() {
         applySelection({ altta: [], opacity: 100 }, { camera: 'never' });
     }
@@ -399,31 +440,42 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
 
     function setOpacity(opacity, index = store.get().index) {
         const state = store.get();
-        if (index === state.index) {
-            store.set({ opacity });
-        } else {
-            store.set({
+        const patch = index === state.index
+            ? { opacity }
+            : {
                 altta: state.altta.map(secim => (
                     secim.index === index ? { ...secim, opacity } : secim
                 ))
-            });
-        }
-        harita.setOpacity(saydamliklar(store.get()));
+            };
+        if (state.hiddenAt !== null) patch.hiddenAt = null;
+        store.set(patch);
+        syncOpacity(store.get());
         onLinkChange();
     }
 
+    // The eye in the visibility card: all old sheets off at once, or back as they were.
+    function toggleHidden() {
+        const state = store.get();
+        if (state.surface !== 'opak' || !state.sheets.length) return;
+        store.set({ hiddenAt: state.hiddenAt === null ? state.index : null });
+        syncOpacity(store.get());
+    }
+
     function toggleCompare() {
-        const compare = !store.get().compare;
+        const state = store.get();
+        const compare = !state.compare;
+        const hidden = state.hiddenAt !== null;
         pendingDivider = null;
         dividerDirty = false;
+        const patch = { compare };
         if (compare) {
             const next = dividerInSheets();
-            const patch = { compare, surface: null };
-            if (next !== null && next !== store.get().divider) patch.divider = next;
-            store.set(patch);
-        } else {
-            store.set({ compare });
+            patch.surface = null;
+            if (next !== null && next !== state.divider) patch.divider = next;
         }
+        if (hidden) patch.hiddenAt = null;
+        store.set(patch);
+        if (hidden) syncOpacity(store.get());
         harita.setCompare(comparing(store.get()));
         onLinkChange();
     }
@@ -432,12 +484,26 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
 
     function openSurface(surface) {
         if (!surfaceFits(surface, store.get())) return;
-        store.set({ surface });
+        const state = store.get();
+        if (state.hiddenAt !== null && surface !== 'opak') {
+            store.set({ surface, hiddenAt: null });
+            syncOpacity(store.get());
+        } else {
+            store.set({ surface });
+        }
         // A failed list is asked for again the next time the search opens.
         if (surface === 'arama') ensurePlaces().then(ensureStreets).catch(() => {});
     }
 
-    const closeSurface = () => store.set({ surface: null });
+    const closeSurface = () => {
+        const state = store.get();
+        if (state.hiddenAt !== null) {
+            store.set({ surface: null, hiddenAt: null });
+            syncOpacity(store.get());
+            return;
+        }
+        store.set({ surface: null });
+    };
 
     // ---- places: search, labels, location ------------------------------------------------
 
@@ -508,14 +574,32 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
             return;
         }
         ensurePlaces().then(list => {
-            // Switched off again while the list was loading.
-            if (!destroyed && store.get().labels) harita.setLabels(true, list);
+            // Switched off again while the list was loading; read the latest group choices.
+            if (!destroyed && store.get().labels) harita.setLabels(true, list, store.get().labelToggles);
         }, () => {
             if (destroyed || !store.get().labels) return;
             store.set({ labels: false });
             onLinkChange();
             toast('Yer adları yüklenemedi.');
         });
+    }
+
+    // Each kind of today's names can be turned off independently of the master switch.
+    function toggleLabelGroup(id) {
+        if (!LABEL_GROUPS.some(group => group.id === id)) return;
+        const state = store.get();
+        const labelToggles = { ...state.labelToggles, [id]: state.labelToggles[id] === false };
+        store.set({ labelToggles });
+        if (state.labels && places) harita.setLabels(true, places, labelToggles);
+    }
+
+    // Back to the opening view without borrowing navigate's notice rule.
+    function home() {
+        closeSurface();
+        locationGeneration += 1;
+        navigation = null;
+        store.set({ offscreen: false });
+        harita.home();
     }
 
     function locate() {
@@ -657,6 +741,7 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
         selectTogether,
         addSelection,
         removeSelection,
+        raiseSelection,
         onlyTop,
         prefetchAll,
         mapStatus,
@@ -664,6 +749,7 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
         showSheets,
         retry,
         setOpacity,
+        toggleHidden,
         toggleCompare,
         setDivider: divider => {
             gestureDivider = null;
@@ -679,7 +765,9 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
         search,
         choosePlace,
         setLabels,
+        toggleLabelGroup,
         locate,
+        home,
         shareLink
     };
 }

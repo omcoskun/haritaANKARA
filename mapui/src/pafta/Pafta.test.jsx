@@ -12,6 +12,7 @@ vi.mock('./denetim', () => ({ createDenetim: mocks.createDenetim }));
 vi.mock('../services/gazetteerService', () => ({ loadCorePlaces: vi.fn(), loadStreetPlaces: vi.fn(), placeContext: () => '' }));
 
 import Pafta from './Pafta';
+import { stopIndexByKey } from './katalog';
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -298,6 +299,50 @@ describe('phone drawer and map inertness', () => {
         expect(ctx.a.odakSatir).toBe(null);
     });
 
+    it('gives the first slider the focus once after raising a lower year to the top', () => {
+        const ctx = makePafta({ width: 1024, surface: 'opak' });
+        const Y1940 = stopIndexByKey('1940');
+        const Y1950 = stopIndexByKey('1950');
+        ctx.a.denetim.raiseSelection = vi.fn();
+        ctx.a.yilUsteAl(Y1940, 1);
+        expect(ctx.a.denetim.raiseSelection).not.toHaveBeenCalled();
+        expect(ctx.a.odakKatman).toBe(null);
+
+        ctx.a.store.set({
+            index: Y1950,
+            sheets: ['sheet-1950'],
+            opacity: 50,
+            altta: [{ index: Y1940, sheets: ['sheet-1940'], opacity: 100 }]
+        });
+        ctx.a.denetim.raiseSelection.mockImplementation(() => ctx.a.store.set({
+            index: Y1940,
+            sheets: ['sheet-1940'],
+            opacity: 100,
+            altta: [{ index: Y1950, sheets: ['sheet-1950'], opacity: 50 }]
+        }));
+        const first = fakeElement();
+        const second = fakeElement();
+        const opak = fakeElement({ querySelectorAll: vi.fn(() => [first, second]) });
+        const getElementById = globalThis.document.getElementById;
+        globalThis.document.getElementById = id => (id === 'opak-kart' ? opak : getElementById(id));
+
+        ctx.a.yilUsteAl(Y1940, 1);
+        expect(ctx.a.denetim.raiseSelection).toHaveBeenCalledWith(Y1940);
+        expect(ctx.a.odakKatman).toBe(0);
+        expect(ctx.a.store.get().surface).toBe('opak');
+        ctx.a.state.durum = ctx.a.store.get();
+        ctx.a.duzenle = vi.fn();
+        ctx.a.componentDidUpdate({}, { durum: ctx.a.state.durum });
+        expect(opak.querySelectorAll).toHaveBeenCalledWith('input[type="range"]');
+        expect(first.focus).toHaveBeenCalledTimes(1);
+        expect(first.focus).toHaveBeenCalledWith({ preventScroll: true });
+        expect(second.focus).not.toHaveBeenCalled();
+        expect(ctx.a.odakKatman).toBe(null);
+
+        ctx.a.componentDidUpdate({}, { durum: ctx.a.state.durum });
+        expect(first.focus).toHaveBeenCalledTimes(1);
+    });
+
     it('on a phone, the first year closes the list and further years hand it to the visibility card', () => {
         const first = makePafta({ width: 390, surface: 'tumu' });
         first.a.denetim.addSelection = vi.fn();
@@ -394,5 +439,234 @@ describe('sharing from Pafta', () => {
         expect(order).toEqual(['flush', 'read', `share:${href}`]);
         await expect(pending).resolves.toBe('copied');
         expect(writeText).toHaveBeenCalledWith(href);
+    });
+});
+
+function mountPafta({ document: documentExtra = {}, documentElement: elementExtra = {} } = {}) {
+    const listeners = new Map();
+    const documentElement = {
+        requestFullscreen: vi.fn(() => Promise.resolve()),
+        webkitRequestFullscreen: vi.fn(),
+        ...elementExtra
+    };
+    const doc = {
+        title: '',
+        getElementById: vi.fn(),
+        documentElement,
+        ...documentExtra,
+        addEventListener: vi.fn((type, handler) => {
+            const list = listeners.get(type) || [];
+            list.push(handler);
+            listeners.set(type, list);
+        }),
+        removeEventListener: vi.fn((type, handler) => {
+            const list = listeners.get(type) || [];
+            listeners.set(type, list.filter(item => item !== handler));
+        }),
+        fire: type => (listeners.get(type) || []).slice().forEach(handler => handler({ type })),
+        listenerCount: type => (listeners.get(type) || []).length
+    };
+    vi.stubGlobal('window', {
+        matchMedia: vi.fn(() => ({ matches: false })),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        location: { hash: '', pathname: '/haritaankara/', search: '', href: 'https://example.org/haritaankara/' },
+        history: { state: null, replaceState: vi.fn() }
+    });
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('navigator', { geolocation: null, maxTouchPoints: 0 });
+    mocks.createHarita.mockReturnValue({
+        view: () => ({ center: [32.85, 39.93], zoom: 14, bearing: 0, pitch: 0 }),
+        destroy: vi.fn()
+    });
+    mocks.createDenetim.mockReturnValue({ start: vi.fn(), destroy: vi.fn() });
+    const a = new Pafta({});
+    a.sahne = { current: fakeElement() };
+    a.harita = { current: fakeElement() };
+    a.haritaUst = { current: fakeElement() };
+    a.setState = vi.fn(next => {
+        const patch = typeof next === 'function' ? next(a.state) : next;
+        a.state = { ...a.state, ...patch };
+    });
+    a.olc = vi.fn();
+    a.componentDidMount();
+    return { a, doc, documentElement };
+}
+
+describe('full screen', () => {
+    it('enters and exits with the standard API, following change events without closing the menu', () => {
+        const exitFullscreen = vi.fn(() => Promise.resolve());
+        const { a, doc, documentElement } = mountPafta({
+            document: { fullscreenEnabled: true, fullscreenElement: null, exitFullscreen }
+        });
+        expect(a.state.tamEkran).toBe(false);
+        expect(doc.listenerCount('fullscreenchange')).toBe(1);
+        a.store.set({ surface: 'menu' });
+
+        a.tamEkranDegistir();
+        expect(documentElement.requestFullscreen).toHaveBeenCalledTimes(1);
+        expect(a.state.tamEkran).toBe(false);
+        expect(a.store.get().surface).toBe('menu');
+
+        doc.fullscreenElement = documentElement;
+        doc.fire('fullscreenchange');
+        expect(a.state.tamEkran).toBe(true);
+
+        a.tamEkranDegistir();
+        expect(exitFullscreen).toHaveBeenCalledTimes(1);
+        expect(a.state.tamEkran).toBe(true);
+        expect(a.store.get().surface).toBe('menu');
+
+        // The browser leaves full screen on Esc and reports it as a change event.
+        doc.fullscreenElement = null;
+        doc.fire('fullscreenchange');
+        expect(a.state.tamEkran).toBe(false);
+        expect(a.store.get().surface).toBe('menu');
+    });
+
+    it('reads an already full-screen document on mount', () => {
+        const { a } = mountPafta({
+            document: { fullscreenEnabled: true, fullscreenElement: {}, exitFullscreen: vi.fn() }
+        });
+        expect(a.state.tamEkran).toBe(true);
+    });
+
+    it('uses the WebKit API and events and tolerates void return values', () => {
+        const webkitExitFullscreen = vi.fn();
+        const { a, doc, documentElement } = mountPafta({
+            documentElement: { webkitRequestFullscreen: vi.fn() },
+            document: {
+                webkitFullscreenEnabled: true,
+                webkitFullscreenElement: null,
+                webkitExitFullscreen
+            }
+        });
+        expect(a.state.tamEkran).toBe(false);
+        expect(doc.listenerCount('webkitfullscreenchange')).toBe(1);
+        expect(doc.listenerCount('fullscreenchange')).toBe(0);
+        a.store.set({ surface: 'menu' });
+
+        a.tamEkranDegistir();
+        expect(documentElement.webkitRequestFullscreen).toHaveBeenCalledTimes(1);
+        expect(a.state.tamEkran).toBe(false);
+        doc.webkitFullscreenElement = documentElement;
+        doc.fire('webkitfullscreenchange');
+        expect(a.state.tamEkran).toBe(true);
+
+        a.tamEkranDegistir();
+        expect(webkitExitFullscreen).toHaveBeenCalledTimes(1);
+        expect(a.state.tamEkran).toBe(true);
+        doc.webkitFullscreenElement = null;
+        doc.fire('webkitfullscreenchange');
+        expect(a.state.tamEkran).toBe(false);
+        expect(a.store.get().surface).toBe('menu');
+    });
+
+    it('leaves full screen unavailable when unsupported or disabled', () => {
+        const unsupported = mountPafta();
+        expect(unsupported.a.state.tamEkran).toBeNull();
+        expect(unsupported.doc.listenerCount('fullscreenchange')).toBe(0);
+        expect(unsupported.doc.listenerCount('webkitfullscreenchange')).toBe(0);
+        expect(() => unsupported.a.tamEkranDegistir()).not.toThrow();
+        expect(unsupported.documentElement.requestFullscreen).not.toHaveBeenCalled();
+
+        const disabled = mountPafta({
+            document: { fullscreenEnabled: false, fullscreenElement: null, exitFullscreen: vi.fn() }
+        });
+        expect(disabled.a.state.tamEkran).toBeNull();
+        expect(disabled.doc.listenerCount('fullscreenchange')).toBe(0);
+        disabled.a.tamEkranDegistir();
+        expect(disabled.documentElement.requestFullscreen).not.toHaveBeenCalled();
+        expect(disabled.doc.exitFullscreen).not.toHaveBeenCalled();
+
+        const webkitDisabled = mountPafta({
+            documentElement: { webkitRequestFullscreen: vi.fn() },
+            document: {
+                webkitFullscreenEnabled: false,
+                webkitFullscreenElement: null,
+                webkitExitFullscreen: vi.fn()
+            }
+        });
+        expect(webkitDisabled.a.state.tamEkran).toBeNull();
+        expect(webkitDisabled.doc.listenerCount('webkitfullscreenchange')).toBe(0);
+
+        const unusable = mountPafta({
+            document: { fullscreenEnabled: true, fullscreenElement: null }
+        });
+        expect(unusable.a.state.tamEkran).toBeNull();
+    });
+
+    it('keeps its state when a full-screen request rejects or throws', async () => {
+        const { a, doc, documentElement } = mountPafta({
+            document: { fullscreenEnabled: true, fullscreenElement: null, exitFullscreen: vi.fn() }
+        });
+        a.store.set({ surface: 'menu' });
+        documentElement.requestFullscreen.mockReturnValueOnce(Promise.reject(new Error('reddedildi')));
+        a.tamEkranDegistir();
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(a.state.tamEkran).toBe(false);
+        expect(a.store.get().surface).toBe('menu');
+
+        documentElement.requestFullscreen.mockImplementationOnce(() => { throw new Error('yok'); });
+        expect(() => a.tamEkranDegistir()).not.toThrow();
+        expect(a.state.tamEkran).toBe(false);
+        expect(a.store.get().surface).toBe('menu');
+        expect(doc.listenerCount('fullscreenchange')).toBe(1);
+    });
+
+    it('removes its full-screen listener on unmount', () => {
+        const { a, doc } = mountPafta({
+            document: { fullscreenEnabled: true, fullscreenElement: null, exitFullscreen: vi.fn() }
+        });
+        expect(doc.listenerCount('fullscreenchange')).toBe(1);
+        const before = a.setState.mock.calls.length;
+        a.componentWillUnmount();
+        expect(doc.listenerCount('fullscreenchange')).toBe(0);
+        doc.fullscreenElement = {};
+        doc.fire('fullscreenchange');
+        expect(a.setState.mock.calls.length).toBe(before);
+    });
+});
+
+describe('keyboard after levelling or going home', () => {
+    it('puts the keyboard on the map canvas after the compass levels the map', () => {
+        const ctx = makePafta({ width: 1280 });
+        const canvas = fakeElement();
+        ctx.main.querySelector = selector => (selector === 'canvas' ? canvas : null);
+        ctx.a.map.level = vi.fn();
+        ctx.a.duzle();
+        expect(ctx.a.map.level).toHaveBeenCalledTimes(1);
+        expect(canvas.focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+
+    it('goes home and puts the keyboard on the map canvas, not the page', () => {
+        const ctx = makePafta({ width: 1280, surface: 'menu' });
+        const canvas = fakeElement();
+        ctx.main.querySelector = selector => (selector === 'canvas' ? canvas : null);
+        ctx.a.denetim.home = vi.fn(() => ctx.a.store.set({ surface: null }));
+        ctx.a.baslangic();
+        expect(ctx.a.denetim.home).toHaveBeenCalledTimes(1);
+        expect(canvas.focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+});
+
+describe('scale bar', () => {
+    it('follows the map and only re-renders when the bar changes', () => {
+        const ctx = makePafta({ width: 1280 });
+        let metresPerPx = 10;
+        ctx.a.map.metresPerPx = () => metresPerPx;
+        const setState = vi.spyOn(ctx.a, 'setState');
+        ctx.a.olcekOlc();
+        expect(ctx.a.state.olcek).toEqual({ width: 50, label: '500 m' });
+        expect(setState).toHaveBeenCalledTimes(1);
+        ctx.a.olcekOlc();
+        expect(setState).toHaveBeenCalledTimes(1);
+        metresPerPx = 40;
+        ctx.a.olcekOlc();
+        expect(ctx.a.state.olcek).toEqual({ width: 75, label: '3 km' });
+        metresPerPx = null;
+        ctx.a.olcekOlc();
+        expect(ctx.a.state.olcek).toBeNull();
     });
 });

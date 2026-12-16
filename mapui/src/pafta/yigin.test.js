@@ -552,6 +552,96 @@ describe('Yigin', () => {
         expect(map.paint['f:A|raster-opacity']).toBe(0.4);
     });
 
+    it('hides preview and full rasters and restores per-sheet opacities without reloading', async () => {
+        const map = fakeMap();
+        const requests = new Map();
+        const loadTileJson = vi.fn(layer => {
+            const request = deferred();
+            requests.set(layer.id, request);
+            return request.promise;
+        });
+        const { stack } = makeStack(map, { loadTileJson, thumbs: { A: thumb('A'), B: thumb('B') } });
+        stack.setOpacity({ A: 0.4, B: 0.8 });
+        stack.commit([A, B]);
+        expect(map.getLayer('p:A').paint['raster-opacity']).toBe(0.4);
+        expect(map.getLayer('p:B').paint['raster-opacity']).toBe(0.8);
+        stack.setOpacity(0);
+        ['p:A', 'p:B'].forEach(id => {
+            expect(map.paint[`${id}|raster-opacity`]).toBe(0);
+        });
+
+        requests.get('A').resolve(tileJsonFor(A));
+        requests.get('B').resolve(tileJsonFor(B));
+        await flush();
+        await vi.advanceTimersByTimeAsync(16);
+        ['f:A', 'f:B'].forEach(id => {
+            expect(map.getLayer(id)).toBeTruthy();
+            expect(map.paint[`${id}|raster-opacity`]).toBe(0);
+        });
+        ['p:A', 'p:B'].forEach(id => {
+            expect(map.paint[`${id}|raster-opacity`]).toBe(0);
+        });
+
+        const sourceA = map.getSource('f:A');
+        const sourceB = map.getSource('f:B');
+        const sourceCount = map.sources.size;
+        const layerCount = map.layers.length;
+        const addSource = vi.spyOn(map, 'addSource');
+        const removeSource = vi.spyOn(map, 'removeSource');
+        stack.setOpacity({ A: 0.45, B: 0.75 });
+        expect(map.paint['p:A|raster-opacity']).toBe(0.45);
+        expect(map.paint['f:A|raster-opacity']).toBe(0.45);
+        expect(map.paint['p:B|raster-opacity']).toBe(0.75);
+        expect(map.paint['f:B|raster-opacity']).toBe(0.75);
+        expect(map.getSource('f:A')).toBe(sourceA);
+        expect(map.getSource('f:B')).toBe(sourceB);
+        expect(map.sources.size).toBe(sourceCount);
+        expect(map.layers).toHaveLength(layerCount);
+        expect(loadTileJson).toHaveBeenCalledTimes(2);
+        expect(addSource).not.toHaveBeenCalled();
+        expect(removeSource).not.toHaveBeenCalled();
+    });
+
+    it('adds late previews and full sheets at zero opacity while hidden', async () => {
+        const map = fakeMap();
+        const thumbA = thumb('A');
+        const thumbs = {};
+        let resolveThumb;
+        const loadThumb = vi.fn(() => new Promise(resolve => {
+            resolveThumb = () => {
+                thumbs.A = thumbA;
+                resolve(thumbA);
+            };
+        }));
+        const request = deferred();
+        const loadTileJson = vi.fn(() => request.promise);
+        const { stack } = makeStack(map, {
+            loadTileJson,
+            thumbFor: id => thumbs[id] || null,
+            loadThumb
+        });
+        stack.setOpacity({ A: 0.6 });
+        stack.setOpacity(0);
+        stack.show([A]);
+        stack.commit([A]);
+        expect(loadThumb).toHaveBeenCalledTimes(1);
+        expect(loadTileJson).toHaveBeenCalledTimes(1);
+        resolveThumb();
+        await flush();
+        expect(map.getLayer('p:A').paint['raster-opacity']).toBe(0);
+
+        request.resolve(tileJsonFor(A));
+        await flush();
+        await vi.advanceTimersByTimeAsync(16);
+        expect(map.getLayer('f:A')).toBeTruthy();
+        expect(map.paint['f:A|raster-opacity']).toBe(0);
+        stack.setOpacity({ A: 0.6 });
+        expect(map.paint['p:A|raster-opacity']).toBe(0.6);
+        expect(map.paint['f:A|raster-opacity']).toBe(0.6);
+        expect(loadThumb).toHaveBeenCalledTimes(1);
+        expect(loadTileJson).toHaveBeenCalledTimes(1);
+    });
+
     it('setOpacity writes only the sheets whose opacity changed', async () => {
         const map = fakeMap();
         const { stack } = makeStack(map, { thumbs: { A: thumb('A'), B: thumb('B') } });
@@ -643,6 +733,64 @@ describe('Yigin', () => {
         expect(map.paint['f:B|raster-opacity']).toBe(1);
     });
 
+    it('keeps hidden sheets dimmed across a restack and restores them without new sources or loads', async () => {
+        const map = fakeMap();
+        const loadTileJson = vi.fn(layer => Promise.resolve(tileJsonFor(layer)));
+        const { stack } = makeStack(map, { loadTileJson, thumbs: { A: thumb('A'), B: thumb('B') } });
+        stack.setOpacity({ A: 0.4, B: 0.8 });
+        stack.commit([A, B]);
+        await flush();
+        await vi.advanceTimersByTimeAsync(16);
+        const sourceA = map.getSource('f:A');
+        const sourceB = map.getSource('f:B');
+        const addSource = vi.spyOn(map, 'addSource');
+        const removeSource = vi.spyOn(map, 'removeSource');
+        stack.setOpacity(0);
+        stack.commit([B, A]);
+        await flush();
+        expect(map.paint['f:A|raster-opacity']).toBe(0);
+        expect(map.paint['f:B|raster-opacity']).toBe(0);
+        expect(map.getLayer('f:A')).toBeTruthy();
+        expect(map.getLayer('f:B')).toBeTruthy();
+        stack.setOpacity({ A: 0.45, B: 0.75 });
+        expect(map.paint['f:A|raster-opacity']).toBe(0.45);
+        expect(map.paint['f:B|raster-opacity']).toBe(0.75);
+        expect(map.getSource('f:A')).toBe(sourceA);
+        expect(map.getSource('f:B')).toBe(sourceB);
+        expect(loadTileJson).toHaveBeenCalledTimes(2);
+        expect(addSource).not.toHaveBeenCalled();
+        expect(removeSource).not.toHaveBeenCalled();
+    });
+
+    it('restacks a three-way swap that brings the bottom year to the top', async () => {
+        const C = { id: 'C', bounds: [9, 10, 11, 12] };
+        const map = fakeMap();
+        const loadTileJson = vi.fn(layer => Promise.resolve(tileJsonFor(layer)));
+        const { stack } = makeStack(map, {
+            loadTileJson,
+            thumbs: { A: thumb('A'), B: thumb('B'), C: thumb('C') }
+        });
+        stack.commit([A, B, C]);
+        await flush();
+        await vi.advanceTimersByTimeAsync(16);
+        const addSource = vi.spyOn(map, 'addSource');
+        const removeSource = vi.spyOn(map, 'removeSource');
+        const addLayer = vi.spyOn(map, 'addLayer');
+        const removeLayer = vi.spyOn(map, 'removeLayer');
+        stack.commit([C, B, A]);
+        await flush();
+        expect(loadTileJson).toHaveBeenCalledTimes(3);
+        expect(addSource).not.toHaveBeenCalled();
+        expect(removeSource).not.toHaveBeenCalled();
+        expect(addLayer).not.toHaveBeenCalled();
+        expect(removeLayer).not.toHaveBeenCalled();
+        expect(map.layers.map(layer => layer.id).filter(id => /^[pf]:/.test(id)))
+            .toEqual(['p:C', 'f:C', 'p:B', 'f:B', 'p:A', 'f:A']);
+        expect(map.paint['f:A|raster-opacity']).toBe(1);
+        expect(map.paint['f:B|raster-opacity']).toBe(1);
+        expect(map.paint['f:C|raster-opacity']).toBe(1);
+    });
+
     it('reports failed sheet ids in drawing order and notices id changes without duplicates', async () => {
         const map = fakeMap();
         const loadTileJson = vi.fn(() => Promise.reject(new Error('tilejson 500')));
@@ -708,6 +856,35 @@ describe('Yigin', () => {
         expect(map.paint[`${FRAME_LINE}|line-opacity`]).toBe(1);
         await vi.advanceTimersByTimeAsync(1800);
         expect(map.paint[`${FRAME_LINE}|line-opacity`]).toBe(1);
+    });
+
+    it('suppresses frame outlines while hidden and restores them until the normal timer fades', async () => {
+        const map = fakeMap();
+        const { stack } = makeStack(map);
+        stack.frame([A]);
+        expect(map.paint[`${FRAME_LINE}|line-opacity`]).toBe(1);
+        expect(map.paint[`${FRAME_CASING}|line-opacity`]).toBe(0.9);
+        stack.setOpacity(0);
+        expect(map.paint[`${FRAME_LINE}|line-opacity`]).toBe(0);
+        expect(map.paint[`${FRAME_CASING}|line-opacity`]).toBe(0);
+        expect(map.getSource(FRAME_SOURCE).data.features).toHaveLength(1);
+        stack.setOpacity(0.5);
+        expect(map.paint[`${FRAME_LINE}|line-opacity`]).toBe(1);
+        expect(map.paint[`${FRAME_CASING}|line-opacity`]).toBe(0.9);
+        await vi.advanceTimersByTimeAsync(1799);
+        expect(map.paint[`${FRAME_LINE}|line-opacity`]).toBe(1);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(map.paint[`${FRAME_LINE}|line-opacity`]).toBe(0);
+        expect(map.paint[`${FRAME_CASING}|line-opacity`]).toBe(0);
+
+        stack.setOpacity(0);
+        stack.frame([B]);
+        expect(map.paint[`${FRAME_LINE}|line-opacity`]).toBe(0);
+        expect(map.getSource(FRAME_SOURCE).data.features).toHaveLength(1);
+        stack.setOpacity(1);
+        expect(map.paint[`${FRAME_LINE}|line-opacity`]).toBe(1);
+        await vi.advanceTimersByTimeAsync(1800);
+        expect(map.paint[`${FRAME_LINE}|line-opacity`]).toBe(0);
     });
 
     it('destroys listeners and timers and ignores answers after destroy', async () => {

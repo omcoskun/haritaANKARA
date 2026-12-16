@@ -117,6 +117,29 @@ export function fitPadding({ width, height }, insets = {}) {
 
 export const startZoom = (stageWidth, zoom) => (stageWidth < 640 ? zoom - 1 : zoom);
 
+// Turn and tilt. The map may lean back up to MAX_PITCH degrees; below LEVEL_EPSILON of either
+// it counts as flat and north-up, so the compass hides again.
+export const MAX_PITCH = 60;
+export const LEVEL_EPSILON = 0.5;
+export const LEVEL_MS = 500;
+
+const finite = value => typeof value === 'number' && isFinite(value);
+
+export function clampPitch(value) {
+    if (!finite(value)) return 0;
+    return Math.min(MAX_PITCH, Math.max(0, value));
+}
+
+// Degrees from north in (-180, 180].
+export function normalBearing(value) {
+    if (!finite(value)) return 0;
+    const wrapped = ((value + 180) % 360 + 360) % 360 - 180;
+    return wrapped === -180 ? 180 : wrapped;
+}
+
+export const isLevel = (bearing, pitch) =>
+    Math.abs(normalBearing(bearing)) < LEVEL_EPSILON && clampPitch(pitch) < LEVEL_EPSILON;
+
 // Which part of the stage an open card or drawer hides. A box wider than 60 % of the stage
 // sits across the bottom; a narrower one hides the side it is docked to.
 export function insetsFor(stage, box) {
@@ -146,4 +169,27 @@ export function bestSheet(layers, view, center) {
         }
     });
     return best;
+}
+
+// The scale bar: the longest round length (1, 2, 3 or 5 times a power of ten metres) that fits
+// in maxPx at the map's middle row, and its width in pixels. Null when the map has no size yet.
+export const SCALE_MAX_PX = 96;
+const ROUND_STEPS = [5, 3, 2, 1];
+const EARTH_RADIUS_M = 6371008.8;
+
+export function metresBetween(a, b) {
+    const rad = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * rad;
+    const dLng = (b.lng - a.lng) * rad;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+    return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+export function scaleBar(metresPerPx, maxPx = SCALE_MAX_PX) {
+    if (!finite(metresPerPx) || metresPerPx <= 0 || !finite(maxPx) || maxPx <= 0) return null;
+    const most = metresPerPx * maxPx;
+    const power = 10 ** Math.floor(Math.log10(most));
+    const metres = ROUND_STEPS.find(step => step * power <= most) * power;
+    const label = metres >= 1000 ? `${metres / 1000} km` : `${Math.round(metres)} m`;
+    return { width: Math.round(metres / metresPerPx), label };
 }

@@ -16,7 +16,7 @@ import { getMapboxToken } from '../services/mapSourceService';
 import { ensureLabels, removeLabels } from '../services/labelsService';
 import { TURKISH_MAP_LOCALE } from '../utils/maplibreLocale';
 import { prefetchThumbs } from './kucukResim';
-import { coverage as coverageOf, cameraWanted, fitPadding, startZoom, unionBounds, FIT_MAX_ZOOM, FIT_MS } from './kamera';
+import { coverage as coverageOf, cameraWanted, fitPadding, startZoom, unionBounds, clampPitch, normalBearing, FIT_MAX_ZOOM, FIT_MS, LEVEL_MS, MAX_PITCH, metresBetween } from './kamera';
 import { Yigin, sameSheets, FADE_MS } from './yigin';
 
 export { Yigin, sameSheets };
@@ -39,6 +39,7 @@ const retina = () => typeof window !== 'undefined' && window.devicePixelRatio >=
  *             only changed size (a phone's address bar, a turned screen)
  */
 export function createHarita({ container, overlayContainer, view, reducedMotion, onStatus, onMove, onCamera }) {
+    // The map opens flat and north-up; a shared link may carry its own turn and tilt.
     const start = view || {
         center: MAP_CONSTANTS.START_VIEW.center,
         zoom: startZoom(container.clientWidth, MAP_CONSTANTS.START_VIEW.zoom)
@@ -55,24 +56,20 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
     const common = {
         center: start.center,
         zoom: start.zoom,
-        pitch: 0,
-        bearing: 0,
+        pitch: clampPitch(start.pitch),
+        bearing: normalBearing(start.bearing),
+        maxPitch: MAX_PITCH,
         maxBounds: [
             [MAP_CONSTANTS.MAX_BOUNDS[0], MAP_CONSTANTS.MAX_BOUNDS[1]],
             [MAP_CONSTANTS.MAX_BOUNDS[2], MAP_CONSTANTS.MAX_BOUNDS[3]]
         ],
         attributionControl: false,
-        dragRotate: false,
-        pitchWithRotate: false,
-        touchPitch: false,
         locale: TURKISH_MAP_LOCALE,
         fadeDuration: reducedMotion ? 0 : 200,
         transformRequest
     };
 
     const map = new maplibregl.Map({ container, style: satelliteStyle(getMapboxToken()), ...common });
-    map.touchZoomRotate.disableRotation();
-    map.keyboard.disableRotation();
 
     const fadeMs = reducedMotion ? 0 : FADE_MS;
     let overlay = null;
@@ -86,6 +83,7 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
     let compareToken = 0;
     let labels = false;
     let places = [];
+    let labelToggles = null;
     let opacity = 1;
     let ringed = []; // sheets that get a ring while they are too small to see
     let ringsLater = null; // sheets whose rings wait for the end of our own camera move
@@ -130,12 +128,17 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
     });
     map.on('move', () => {
         if (destroyed) return;
-        if (compare && overlay) overlay.jumpTo({ center: map.getCenter(), zoom: map.getZoom(), bearing: 0, pitch: 0 });
+        if (compare && overlay) overlay.jumpTo(camera());
         placeRings();
         if (onCamera) onCamera();
     });
 
     const activeStack = () => (compare ? overlayStack : mainStack);
+
+    // The whole camera, so the divider's map turns and tilts with the main one.
+    function camera() {
+        return { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };
+    }
 
     function applyOpacity(stack) {
         if (!stack) return;
@@ -181,9 +184,14 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
         if (destroyed) return;
         const width = container.clientWidth;
         const height = container.clientHeight;
-        const a = map.unproject([insets.left, insets.top]);
-        const b = map.unproject([Math.max(insets.left + 1, width - insets.right), Math.max(insets.top + 1, height - insets.bottom)]);
-        return [Math.min(a.lng, b.lng), Math.min(a.lat, b.lat), Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)];
+        const right = Math.max(insets.left + 1, width - insets.right);
+        const bottom = Math.max(insets.top + 1, height - insets.bottom);
+        // All four corners: a turned or tilted map shows no north-up rectangle.
+        const corners = [[insets.left, insets.top], [right, insets.top], [right, bottom], [insets.left, bottom]]
+            .map(point => map.unproject(point));
+        const lngs = corners.map(corner => corner.lng);
+        const lats = corners.map(corner => corner.lat);
+        return [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)];
     }
 
     function coverage(layers) {
@@ -198,7 +206,13 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
         const width = container.clientWidth;
         if (!box || !width) return [0, 100];
         const lat = map.getCenter().lat;
-        return [box[0], box[2]].map(lng => Math.min(100, Math.max(0, (map.project([lng, lat]).x / width) * 100)));
+        if (!map.getBearing() && !map.getPitch()) {
+            return [box[0], box[2]].map(lng => Math.min(100, Math.max(0, (map.project([lng, lat]).x / width) * 100)));
+        }
+        // Turned or tilted, the sheets' corners land anywhere: take the outermost two.
+        const xs = [[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]]
+            .map(corner => Math.min(100, Math.max(0, (map.project(corner).x / width) * 100)));
+        return [Math.min(...xs), Math.max(...xs)];
     }
 
     // Starting a camera move also ends the move it replaces; that end belongs to this call.
@@ -218,6 +232,9 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
         runProgrammatic(() => map.fitBounds([[box[0], box[1]], [box[2], box[3]]], {
             padding: fitPadding({ width: container.clientWidth, height: container.clientHeight }, insets),
             maxZoom: FIT_MAX_ZOOM,
+            // Keep the visitor's turn and tilt: only the place and zoom change.
+            bearing: map.getBearing(),
+            pitch: map.getPitch(),
             duration: reducedMotion ? 0 : FIT_MS,
             essential: true
         }, { pafta: true }));
@@ -227,7 +244,8 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
     // share one ring, placed at the mean of their centres. Pressing a ring goes to its sheets.
     function placeRings() {
         const spots = [];
-        ringed.forEach(layer => {
+        // While hidden, keep the ring data for restoration but place no marker.
+        (opacity === 0 ? [] : ringed).forEach(layer => {
             const [w, s, e, n] = layer.bounds;
             const a = map.project([w, n]);
             const b = map.project([e, s]);
@@ -318,9 +336,10 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
             LABEL_RETRY_EVENTS.forEach(type => target.on(type, handler));
             return;
         }
-        // Read the current preference, places and comparison state on every attempt.
-        if (labels && (target === map || compare)) ensureLabels(target, { places });
-        else removeLabels(target);
+        // Read the current preference, places, groups and comparison state on every attempt.
+        if (labels && (target === map || compare)) {
+            ensureLabels(target, labelToggles ? { places, toggles: labelToggles } : { places });
+        } else removeLabels(target);
     }
 
     function applyLabels() {
@@ -412,9 +431,11 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
 
         setOpacity(value) {
             if (destroyed) return;
+            const wasHidden = opacity === 0;
             opacity = value;
             applyOpacity(mainStack);
             applyOpacity(overlayStack);
+            if ((opacity === 0) !== wasHidden) placeRings();
         },
 
         // The divider: the sheets move to the clipped map on top; the main map shows today.
@@ -431,7 +452,7 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
             if (on) {
                 // Made in a hidden container: take the real size now, before moving into place.
                 overlay.resize();
-                overlay.jumpTo({ center: map.getCenter(), zoom: map.getZoom() });
+                overlay.jumpTo(camera());
             }
             if (overlayStack) {
                 applyOpacity(overlayStack);
@@ -447,10 +468,11 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
             applyLabels();
         },
 
-        setLabels(on, loadedPlaces) {
+        setLabels(on, loadedPlaces, toggles) {
             if (destroyed) return;
             labels = on;
             if (loadedPlaces) places = loadedPlaces;
+            if (toggles) labelToggles = toggles;
             applyLabels();
         },
 
@@ -517,6 +539,20 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
             });
         },
 
+        home() {
+            if (destroyed) return;
+            const target = {
+                center: MAP_CONSTANTS.START_VIEW.center,
+                zoom: startZoom(container.clientWidth, MAP_CONSTANTS.START_VIEW.zoom),
+                bearing: 0,
+                pitch: 0
+            };
+            runProgrammatic(() => {
+                if (reducedMotion) map.jumpTo(target, { pafta: true });
+                else map.flyTo({ ...target, duration: 1100, essential: true }, { pafta: true });
+            });
+        },
+
         zoomBy(delta) {
             if (destroyed) return;
             if (reducedMotion) map.jumpTo({ zoom: map.getZoom() + delta });
@@ -526,7 +562,27 @@ export function createHarita({ container, overlayContainer, view, reducedMotion,
         view() {
             if (destroyed) return;
             const center = map.getCenter();
-            return { center: [center.lng, center.lat], zoom: map.getZoom() };
+            return { center: [center.lng, center.lat], zoom: map.getZoom(), bearing: normalBearing(map.getBearing()), pitch: clampPitch(map.getPitch()) };
+        },
+
+        // Metres per pixel across the middle row of the map, for the scale bar.
+        metresPerPx() {
+            if (destroyed) return null;
+            const width = container.clientWidth;
+            const y = container.clientHeight / 2;
+            if (!width || !y) return null;
+            const half = Math.min(50, width / 2);
+            const a = map.unproject([width / 2 - half, y]);
+            const b = map.unproject([width / 2 + half, y]);
+            return metresBetween(a, b) / (2 * half);
+        },
+
+        // North up and flat again, around the same centre.
+        level() {
+            if (destroyed) return;
+            const flat = { bearing: 0, pitch: 0 };
+            if (reducedMotion) map.jumpTo(flat);
+            else map.easeTo({ ...flat, duration: LEVEL_MS, essential: true });
         },
 
         onceIdle(callback) {

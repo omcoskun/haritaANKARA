@@ -209,9 +209,12 @@ export function okuBaglanti(hash) {
     const parsed = parseMapUrlState(hash, { layerIds: OKUNAN });
     if (!parsed) return null;
 
+    // A flat, north-up view carries no turn or tilt at all.
     const view = {
         center: [parsed.lng, parsed.lat],
-        zoom: parsed.zoom
+        zoom: parsed.zoom,
+        ...(parsed.bearing && { bearing: parsed.bearing }),
+        ...(parsed.pitch && { pitch: parsed.pitch })
     };
     const labels = Boolean(parsed.labelsVisible);
 
@@ -254,8 +257,8 @@ function writeMulti(view, selections, { compare, divider, labels }) {
         zoom: view.zoom,
         lat: view.center[1],
         lng: view.center[0],
-        bearing: 0,
-        pitch: 0,
+        bearing: view.bearing || 0,
+        pitch: view.pitch || 0,
         openLayers: tokens,
         opacity,
         activeYear: null,
@@ -293,8 +296,8 @@ export function yazBaglanti({
             zoom: view.zoom,
             lat: view.center[1],
             lng: view.center[0],
-            bearing: 0,
-            pitch: 0,
+            bearing: view.bearing || 0,
+            pitch: view.pitch || 0,
             openLayers: [],
             opacity: {},
             activeYear: stopData.year,
@@ -315,8 +318,8 @@ export function yazBaglanti({
         zoom: view.zoom,
         lat: view.center[1],
         lng: view.center[0],
-        bearing: 0,
-        pitch: 0,
+        bearing: view.bearing || 0,
+        pitch: view.pitch || 0,
         openLayers: sheets.map(adOf),
         opacity: opacityById,
         activeYear: !sheets.length && stopData && stopData.kind === 'year' ? stopData.year : null,

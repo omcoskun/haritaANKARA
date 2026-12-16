@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { createDenetim, PREFETCH_DELAY_MS, TOAST_MS } from './denetim';
 import { SHARE_RESULT } from '../services/shareService';
-import { okuBaglanti } from './baglanti';
-import { birlikte, cizilenler, createStore, EN_COK, saydamliklar, secimler } from './durum';
+import { DEFAULT_LABEL_TOGGLES, LABEL_GROUPS } from '../services/labelsService';
+import { okuBaglanti, yazBaglanti } from './baglanti';
+import { birlikte, cizilenler, createStore, EN_COK, ordinalsOf, saydamliklar, secimler } from './durum';
 import { KATALOG, STOPS, TODAY, drawOrder, layerById, stopIndexByKey } from './katalog';
 
 const Y1939 = stopIndexByKey('1939');
@@ -49,7 +50,7 @@ function setup({
         coverage: vi.fn(() => ({ cover: 0.5, shown: 0.5 })),
         isInsideCity: () => true,
         ...Object.fromEntries(['preview', 'commit', 'prefetch', 'retry', 'fit', 'setOpacity', 'setCompare',
-            'setLabels', 'setPin', 'setMe', 'go'].map(name => [name, vi.fn()]))
+            'setLabels', 'setPin', 'setMe', 'go', 'home'].map(name => [name, vi.fn()]))
     };
     const store = createStore();
     const onLinkChange = vi.fn();
@@ -599,6 +600,99 @@ describe('places', () => {
         expect(store.get().labels).toBe(false);
         expect(store.get().toast).toEqual({ metin: 'Yer adları yüklenemedi.', acik: true });
     });
+
+    it('starts with all four label groups on, as a copy of the defaults', () => {
+        const { store } = setup();
+        expect(store.get().labelToggles).toEqual({ ilce: true, semt: true, street: true, yapi: true });
+        expect(store.get().labelToggles).not.toBe(DEFAULT_LABEL_TOGGLES);
+    });
+
+    it('toggles any group immutably and ignores unknown ids', () => {
+        const { store, denetim } = setup();
+        for (const { id } of LABEL_GROUPS) {
+            const before = store.get().labelToggles;
+            denetim.toggleLabelGroup(id);
+            const after = store.get().labelToggles;
+            expect(after[id]).toBe(false);
+            expect(before[id]).toBe(true);
+            expect(after).not.toBe(before);
+            Object.keys(before)
+                .filter(key => key !== id)
+                .forEach(key => expect(after[key]).toBe(before[key]));
+            denetim.toggleLabelGroup(id);
+            expect(store.get().labelToggles[id]).toBe(true);
+        }
+        const before = store.get();
+        denetim.toggleLabelGroup('yok');
+        expect(store.get()).toBe(before);
+    });
+
+    it('refreshes labels from cached places on a group change without loading or updating the link', async () => {
+        const { store, harita, denetim, loadPlaces, onLinkChange } = setup();
+        denetim.setLabels(true);
+        await flush();
+        harita.setLabels.mockClear();
+        loadPlaces.mockClear();
+        onLinkChange.mockClear();
+
+        denetim.toggleLabelGroup('street');
+        expect(store.get().labels).toBe(true);
+        expect(store.get().labelToggles).toEqual({ ilce: true, semt: true, street: false, yapi: true });
+        expect(harita.setLabels).toHaveBeenCalledTimes(1);
+        expect(harita.setLabels).toHaveBeenCalledWith(true, [PLACE], {
+            ilce: true, semt: true, street: false, yapi: true
+        });
+        expect(loadPlaces).not.toHaveBeenCalled();
+        expect(onLinkChange).not.toHaveBeenCalled();
+    });
+
+    it('keeps group preferences while labels are off and applies them when they return', async () => {
+        const { store, harita, denetim, onLinkChange } = setup();
+        denetim.setLabels(true);
+        await flush();
+        denetim.setLabels(false);
+        expect(harita.setLabels).toHaveBeenLastCalledWith(false);
+        harita.setLabels.mockClear();
+        onLinkChange.mockClear();
+
+        const before = store.get().labelToggles;
+        denetim.toggleLabelGroup('ilce');
+        expect(store.get().labels).toBe(false);
+        expect(store.get().labelToggles).toEqual({ ilce: false, semt: true, street: true, yapi: true });
+        expect(store.get().labelToggles).not.toBe(before);
+        expect(harita.setLabels).not.toHaveBeenCalled();
+        expect(onLinkChange).not.toHaveBeenCalled();
+
+        denetim.setLabels(true);
+        expect(onLinkChange).toHaveBeenCalledTimes(1);
+        await flush();
+        expect(store.get().labels).toBe(true);
+        expect(store.get().labelToggles).toEqual({ ilce: false, semt: true, street: true, yapi: true });
+        expect(harita.setLabels).toHaveBeenCalledWith(true, [PLACE], {
+            ilce: false, semt: true, street: true, yapi: true
+        });
+    });
+
+    it('applies group changes made while places are loading when the list arrives', async () => {
+        let arrive;
+        const { store, harita, denetim, onLinkChange } = setup({
+            places: () => new Promise(resolve => { arrive = resolve; })
+        });
+        denetim.setLabels(true);
+        onLinkChange.mockClear();
+        denetim.toggleLabelGroup('yapi');
+        expect(store.get().labelToggles.yapi).toBe(false);
+        expect(harita.setLabels).not.toHaveBeenCalled();
+        expect(onLinkChange).not.toHaveBeenCalled();
+
+        arrive({ places: [PLACE] });
+        await flush();
+        expect(harita.setLabels).toHaveBeenCalledTimes(1);
+        expect(harita.setLabels).toHaveBeenCalledWith(true, [PLACE], {
+            ilce: true, semt: true, street: true, yapi: false
+        });
+        expect(onLinkChange).not.toHaveBeenCalled();
+    });
 });
 
 describe('coverage after navigation', () => {
@@ -659,6 +753,66 @@ describe('coverage after navigation', () => {
         denetim.selectSheets([ids1939[0]]);
         denetim.mapMoved({ programmatic: true });
         expect(store.get().offscreen).toBe(false);
+    });
+});
+
+describe('home view', () => {
+    it('closes the menu, clears an off-screen notice and keeps the selection', () => {
+        const { store, harita, denetim, onLinkChange } = setup();
+        denetim.selectSheets([singleId]);
+        harita.coverage.mockReturnValue({ cover: 0, shown: 0 });
+        denetim.mapMoved({ programmatic: false });
+        expect(store.get().offscreen).toBe(true);
+        denetim.openSurface('menu');
+        const before = secimler(store.get());
+        onLinkChange.mockClear();
+
+        denetim.home();
+        expect(store.get().surface).toBe(null);
+        expect(store.get().offscreen).toBe(false);
+        expect(secimler(store.get())).toEqual(before);
+        expect(store.get().sheets).toEqual([singleId]);
+        expect(harita.home).toHaveBeenCalledTimes(1);
+        expect(harita.go).not.toHaveBeenCalled();
+        expect(onLinkChange).not.toHaveBeenCalled();
+    });
+
+    it('never raises the notice when home completes synchronously after navigation', () => {
+        const { store, harita, denetim } = setup();
+        denetim.selectSheets([singleId]);
+        denetim.choosePlace(PLACE);
+        harita.coverage.mockReturnValue({ cover: 0, shown: 0 });
+        harita.home.mockImplementation(() => denetim.mapMoved({ programmatic: true }));
+
+        denetim.home();
+        expect(store.get().offscreen).toBe(false);
+        expect(harita.home).toHaveBeenCalledTimes(1);
+        expect(harita.go).toHaveBeenCalledTimes(1);
+    });
+
+    it('never raises the notice when home completes later after navigation', () => {
+        const { store, harita, denetim } = setup();
+        denetim.selectSheets([singleId]);
+        denetim.choosePlace(PLACE);
+        harita.coverage.mockReturnValue({ cover: 0, shown: 0 });
+
+        denetim.home();
+        expect(store.get().offscreen).toBe(false);
+        denetim.mapMoved({ programmatic: true });
+        expect(store.get().offscreen).toBe(false);
+    });
+
+    it('cancels a pending location request', () => {
+        let answer;
+        const { harita, denetim } = setup({
+            geolocation: { getCurrentPosition: done => { answer = done; } }
+        });
+        denetim.locate();
+        denetim.home();
+        answer({ coords: { longitude: 32.8, latitude: 39.9 } });
+        expect(harita.setMe).not.toHaveBeenCalled();
+        expect(harita.go).not.toHaveBeenCalled();
+        expect(harita.home).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -972,6 +1126,16 @@ describe('several years at once', () => {
         const ctx = setup();
         ctx.denetim.selectSheets([A1940]);
         ctx.denetim.addSelection([A1950]);
+        return ctx;
+    };
+    // 1940, 1950, 1928 bottom first, each at a strength of its own.
+    const withThree = () => {
+        const ctx = setup();
+        ctx.denetim.selectSheets([A1940]);
+        ctx.denetim.setOpacity(80);
+        ctx.denetim.addSelection([A1950]);
+        ctx.denetim.addSelection([firstOf(Y1928)]);
+        ctx.denetim.setOpacity(30);
         return ctx;
     };
 
@@ -1521,5 +1685,743 @@ describe('several years at once', () => {
         expect(store.get().surface).toBe('opak');
         denetim.openSurface('ekle');
         expect(store.get().surface).toBe('opak');
+    });
+
+    it('swaps a lower year with the current top, keeping its sheets, opacity and pick', () => {
+        const { store, harita, denetim } = withTwo();
+        denetim.setOpacity(80, Y1940);
+        store.set({ picks: { 1950: [A1950] } });
+        const before = store.get();
+        const beforeAltta = before.altta;
+        const beforePicks = before.picks;
+        harita.setOpacity.mockClear();
+        harita.commit.mockClear();
+
+        denetim.raiseSelection(Y1940);
+        const state = store.get();
+        expect(state.index).toBe(Y1940);
+        expect(state.sheets).toEqual([A1940]);
+        expect(state.opacity).toBe(80);
+        expect(state.altta).toEqual([{ index: Y1950, sheets: [A1950], opacity: 50 }]);
+        expect(state.surface).toBe('opak');
+        expect(state.picks).toEqual({ 1940: [A1940], 1950: [A1950] });
+        expect(before.altta).toEqual([{ index: Y1940, sheets: [A1940], opacity: 80 }]);
+        expect(before.picks).toEqual({ 1950: [A1950] });
+        expect(before.altta).toBe(beforeAltta);
+        expect(before.picks).toBe(beforePicks);
+        expect(state.altta).not.toBe(before.altta);
+        expect(state.altta[0]).not.toBe(before.altta[0]);
+        expect(state.sheets).not.toBe(before.altta[0].sheets);
+        expect(state.altta[0].sheets).not.toBe(before.sheets);
+        expect(drawnIds(state)).toEqual([A1950, A1940]);
+        expect(shown(lastCall(harita.commit))).toEqual([A1950, A1940]);
+        expect(lastCall(harita.commit)[1]).toEqual({ camera: 'rescue', odak: [layerById(A1940)] });
+        expect(lastCall(harita.setOpacity)[0]).toEqual(saydamliklar(state));
+        expect(calledBefore(harita.setOpacity, harita.commit)).toBe(true);
+    });
+
+    it('swaps a lower year with the top in a three-year stack without changing any opacity', () => {
+        const raiseA = withThree();
+        const opacityA = saydamliklar(raiseA.store.get());
+        raiseA.harita.setOpacity.mockClear();
+        raiseA.harita.commit.mockClear();
+        raiseA.denetim.raiseSelection(Y1940);
+        const stateA = raiseA.store.get();
+        expect(stateA.index).toBe(Y1940);
+        expect(stateA.sheets).toEqual([A1940]);
+        expect(stateA.opacity).toBe(80);
+        expect(stateA.altta).toEqual([
+            { index: Y1928, sheets: [firstOf(Y1928)], opacity: 30 },
+            { index: Y1950, sheets: [A1950], opacity: 50 }
+        ]);
+        expect(saydamliklar(stateA)).toEqual(opacityA);
+        expect(saydamliklar(stateA)).toEqual({
+            [A1940]: 0.8,
+            [A1950]: 0.5,
+            [firstOf(Y1928)]: 0.3
+        });
+        expect(shown(lastCall(raiseA.harita.commit))).toEqual(drawnIds(stateA));
+        expect(shown(lastCall(raiseA.harita.commit))).toEqual([firstOf(Y1928), A1950, A1940]);
+        expect(lastCall(raiseA.harita.commit)[1]).toEqual({ camera: 'rescue', odak: [layerById(A1940)] });
+        expect(lastCall(raiseA.harita.setOpacity)[0]).toEqual(opacityA);
+        expect(calledBefore(raiseA.harita.setOpacity, raiseA.harita.commit)).toBe(true);
+
+        const raiseB = withThree();
+        const opacityB = saydamliklar(raiseB.store.get());
+        raiseB.harita.setOpacity.mockClear();
+        raiseB.harita.commit.mockClear();
+        raiseB.denetim.raiseSelection(Y1950);
+        const stateB = raiseB.store.get();
+        expect(stateB.index).toBe(Y1950);
+        expect(stateB.sheets).toEqual([A1950]);
+        expect(stateB.opacity).toBe(50);
+        expect(stateB.altta).toEqual([
+            { index: Y1940, sheets: [A1940], opacity: 80 },
+            { index: Y1928, sheets: [firstOf(Y1928)], opacity: 30 }
+        ]);
+        expect(saydamliklar(stateB)).toEqual(opacityB);
+        expect(shown(lastCall(raiseB.harita.commit))).toEqual(drawnIds(stateB));
+        expect(shown(lastCall(raiseB.harita.commit))).toEqual([A1940, firstOf(Y1928), A1950]);
+        expect(lastCall(raiseB.harita.commit)[1]).toEqual({ camera: 'rescue', odak: [layerById(A1950)] });
+        expect(lastCall(raiseB.harita.setOpacity)[0]).toEqual(opacityB);
+        expect(calledBefore(raiseB.harita.setOpacity, raiseB.harita.commit)).toBe(true);
+    });
+
+    it('raises a whole 1939 pile and drops its pick', () => {
+        const { store, harita, denetim } = setup();
+        denetim.selectTogether(Y1939);
+        denetim.setOpacity(65);
+        denetim.addSelection([A1940]);
+        store.set({ picks: { ...store.get().picks, 1939: [ids1939[0]] } });
+        harita.setOpacity.mockClear();
+        harita.commit.mockClear();
+
+        denetim.raiseSelection(Y1939);
+        const state = store.get();
+        expect(state.index).toBe(Y1939);
+        expect(state.sheets).toEqual(pile1939);
+        expect(state.opacity).toBe(65);
+        expect(state.altta).toEqual([{ index: Y1940, sheets: [A1940], opacity: 50 }]);
+        expect(state.picks['1939']).toBeUndefined();
+        expect(state.picks['1940']).toEqual([A1940]);
+        expect(drawnIds(state)).toEqual([A1940, ...drawOrder(pile1939.map(layerById)).map(layer => layer.id)]);
+        expect(shown(lastCall(harita.commit))).toEqual(drawnIds(state));
+        expect(lastCall(harita.commit)[1]).toEqual({
+            camera: 'rescue',
+            odak: drawOrder(pile1939.map(layerById))
+        });
+        expect(lastCall(harita.setOpacity)[0]).toEqual(saydamliklar(state));
+        expect(calledBefore(harita.setOpacity, harita.commit)).toBe(true);
+    });
+
+    it('raises an individually picked sheet and keeps related picks', () => {
+        const { store, harita, denetim } = setup();
+        denetim.selectSheets([ids1939[1]]);
+        denetim.setOpacity(70);
+        denetim.addSelection([A1940]);
+        store.set({ picks: { 1940: [A1940], 1928: [ids1928[0]] } });
+        harita.setOpacity.mockClear();
+        harita.commit.mockClear();
+
+        denetim.raiseSelection(Y1939);
+        const state = store.get();
+        expect(state.index).toBe(Y1939);
+        expect(state.sheets).toEqual([ids1939[1]]);
+        expect(state.opacity).toBe(70);
+        expect(state.altta).toEqual([{ index: Y1940, sheets: [A1940], opacity: 50 }]);
+        expect(state.picks).toEqual({
+            1939: [ids1939[1]],
+            1940: [A1940],
+            1928: [ids1928[0]]
+        });
+        expect(drawnIds(state)).toEqual([A1940, ids1939[1]]);
+        expect(shown(lastCall(harita.commit))).toEqual([A1940, ids1939[1]]);
+        expect(lastCall(harita.commit)[1]).toEqual({ camera: 'rescue', odak: [layerById(ids1939[1])] });
+        expect(lastCall(harita.setOpacity)[0]).toEqual(saydamliklar(state));
+        expect(calledBefore(harita.setOpacity, harita.commit)).toBe(true);
+    });
+
+    it('raises a lower year restored from a link and records its pick', async () => {
+        const { store, harita, denetim, open } = setup();
+        const pending = denetim.start({
+            ...linkBase,
+            stop: Y1940,
+            sheets: [A1940],
+            opacity: 70,
+            altta: [
+                { index: Y1928, sheets: [ids1928[0]], opacity: 25 },
+                { index: Y1950, sheets: [A1950], opacity: 35 }
+            ]
+        });
+        open();
+        await pending;
+        expect(store.get().altta).toEqual([
+            { index: Y1928, sheets: [ids1928[0]], opacity: 25 },
+            { index: Y1950, sheets: [A1950], opacity: 35 }
+        ]);
+        harita.setOpacity.mockClear();
+        harita.commit.mockClear();
+
+        denetim.raiseSelection(Y1950);
+        const state = store.get();
+        expect(state.index).toBe(Y1950);
+        expect(state.sheets).toEqual([A1950]);
+        expect(state.opacity).toBe(35);
+        expect(state.altta).toEqual([
+            { index: Y1928, sheets: [ids1928[0]], opacity: 25 },
+            { index: Y1940, sheets: [A1940], opacity: 70 }
+        ]);
+        expect(state.picks['1950']).toEqual([A1950]);
+        expect(state.picks['1940']).toEqual([A1940]);
+        expect(state.picks['1928']).toBeUndefined();
+        expect(drawnIds(state)).toEqual([ids1928[0], A1940, A1950]);
+        expect(shown(lastCall(harita.commit))).toEqual([ids1928[0], A1940, A1950]);
+        expect(lastCall(harita.commit)[1]).toEqual({ camera: 'rescue', odak: [layerById(A1950)] });
+        expect(lastCall(harita.setOpacity)[0]).toEqual(saydamliklar(state));
+        expect(calledBefore(harita.setOpacity, harita.commit)).toBe(true);
+    });
+
+    it('raises a lower year over a ruler preview without keeping its hidden duplicate', () => {
+        const { store, harita, denetim } = setup();
+        denetim.selectSheets([A1940]);
+        denetim.setOpacity(80);
+        denetim.addSelection([A1950]);
+        denetim.addSelection([firstOf(Y1928)]);
+        denetim.setOpacity(30);
+        denetim.preview(Y1950);
+        expect(store.get().altta).toEqual([
+            { index: Y1940, sheets: [A1940], opacity: 80 },
+            { index: Y1950, sheets: [A1950], opacity: 50 }
+        ]);
+        harita.setOpacity.mockClear();
+        harita.commit.mockClear();
+
+        denetim.raiseSelection(Y1940);
+        const state = store.get();
+        expect(state.index).toBe(Y1940);
+        expect(state.sheets).toEqual([A1940]);
+        expect(state.opacity).toBe(80);
+        expect(state.altta).toEqual([{ index: Y1950, sheets: [A1950], opacity: 30 }]);
+        expect(secimler(state).map(secim => [secim.index, secim.opacity])).toEqual([
+            [Y1950, 30],
+            [Y1940, 80]
+        ]);
+        expect(drawnIds(state)).toEqual([A1950, A1940]);
+        expect(shown(lastCall(harita.commit))).toEqual([A1950, A1940]);
+        expect(lastCall(harita.commit)[1]).toEqual({ camera: 'rescue', odak: [layerById(A1940)] });
+        expect(lastCall(harita.setOpacity)[0]).toEqual(saydamliklar(state));
+        expect(calledBefore(harita.setOpacity, harita.commit)).toBe(true);
+    });
+
+    it('ignores raising today, a single visible year, the current top or an unknown stop', () => {
+        const today = setup();
+        const beforeToday = today.store.get();
+        today.denetim.raiseSelection(TODAY);
+        today.denetim.raiseSelection(Y1940);
+        expect(today.store.get()).toBe(beforeToday);
+        expect(today.harita.setOpacity).not.toHaveBeenCalled();
+        expect(today.harita.commit).not.toHaveBeenCalled();
+
+        const alone = setup();
+        alone.denetim.selectSheets([A1940]);
+        alone.harita.setOpacity.mockClear();
+        alone.harita.commit.mockClear();
+        const beforeAlone = alone.store.get();
+        alone.denetim.raiseSelection(Y1940);
+        alone.denetim.raiseSelection(Y1950);
+        alone.denetim.raiseSelection(-1);
+        expect(alone.store.get()).toBe(beforeAlone);
+        expect(alone.harita.setOpacity).not.toHaveBeenCalled();
+        expect(alone.harita.commit).not.toHaveBeenCalled();
+
+        const two = withTwo();
+        two.harita.setOpacity.mockClear();
+        two.harita.commit.mockClear();
+        const beforeTwo = two.store.get();
+        two.denetim.raiseSelection(Y1950);
+        two.denetim.raiseSelection(TODAY);
+        two.denetim.raiseSelection(999);
+        expect(two.store.get()).toBe(beforeTwo);
+        expect(two.harita.setOpacity).not.toHaveBeenCalled();
+        expect(two.harita.commit).not.toHaveBeenCalled();
+    });
+
+    it('schedules the link after raising and round-trips the reordered stack', () => {
+        const { store, harita, denetim, onLinkChange } = setup();
+        denetim.selectSheets([A1940]);
+        denetim.setOpacity(80);
+        denetim.addSelection([A1950]);
+        denetim.addSelection([firstOf(Y1928)]);
+        denetim.setOpacity(30);
+        denetim.toggleCompare();
+        denetim.setDivider(35);
+        denetim.openSurface('opak');
+        onLinkChange.mockClear();
+        harita.setOpacity.mockClear();
+        harita.commit.mockClear();
+
+        denetim.raiseSelection(Y1940);
+        expect(onLinkChange).toHaveBeenCalledTimes(1);
+        const state = store.get();
+        expect(state.compare).toBe(true);
+        expect(state.surface).toBe('opak');
+        const view = linkBase.view;
+        const opened = okuBaglanti(yazBaglanti({
+            view,
+            stop: state.index,
+            sheets: state.sheets,
+            opacity: state.opacity,
+            altta: state.altta,
+            compare: state.compare,
+            divider: state.divider,
+            labels: state.labels
+        }));
+        expect(opened.stop).toBe(Y1940);
+        expect(opened.sheets).toEqual([A1940]);
+        expect(opened.opacity).toBe(80);
+        expect(opened.altta).toEqual([
+            { index: Y1928, sheets: [firstOf(Y1928)], opacity: 30 },
+            { index: Y1950, sheets: [A1950], opacity: 50 }
+        ]);
+        expect(opened.divider).toBe(35);
+        expect(opened.labels).toBe(false);
+        expect(opened.view).toEqual(view);
+
+        const full = setup();
+        full.denetim.selectSheets([A1940]);
+        full.denetim.addSelection([A1950]);
+        full.onLinkChange.mockClear();
+        full.denetim.raiseSelection(Y1940);
+        expect(full.onLinkChange).toHaveBeenCalledTimes(1);
+        const fullState = full.store.get();
+        expect(fullState.opacity).toBe(100);
+        const reopened = okuBaglanti(yazBaglanti({
+            view,
+            stop: fullState.index,
+            sheets: fullState.sheets,
+            opacity: fullState.opacity,
+            altta: fullState.altta,
+            compare: fullState.compare,
+            divider: fullState.divider,
+            labels: fullState.labels
+        }));
+        expect(reopened.stop).toBe(Y1940);
+        expect(reopened.sheets).toEqual([A1940]);
+        expect(reopened.opacity).toBeNull();
+        expect(reopened.altta).toEqual([{ index: Y1950, sheets: [A1950], opacity: 50 }]);
+        expect(reopened.divider).toBeNull();
+    });
+
+    describe('temporarily hiding the old sheets', () => {
+        const snap = ({ store }) => {
+            const { index, sheets, picks, altta, opacity, compare, divider, surface } = store.get();
+            return { index, sheets, picks, altta, opacity, compare, divider, surface };
+        };
+        const withSingle = () => {
+            const ctx = setup();
+            ctx.denetim.selectSheets([A1940]);
+            ctx.denetim.setOpacity(70);
+            ctx.denetim.openSurface('opak');
+            return ctx;
+        };
+        const withTogether = () => {
+            const ctx = setup();
+            ctx.denetim.selectTogether(Y1939);
+            ctx.denetim.setOpacity(65);
+            ctx.denetim.openSurface('opak');
+            return ctx;
+        };
+
+        it('hides and restores single, multi-sheet and three-year selections without touching their data', () => {
+            const single = withSingle();
+            const together = withTogether();
+            const three = withThree();
+            three.denetim.toggleCompare();
+            three.denetim.openSurface('opak');
+            const cases = [
+                { ctx: single, expected: { [A1940]: 0.7 } },
+                { ctx: together, expected: Object.fromEntries(pile1939.map(id => [id, 0.65])) },
+                {
+                    ctx: three,
+                    expected: { [A1940]: 0.8, [A1950]: 0.5, [firstOf(Y1928)]: 0.3 }
+                }
+            ];
+            cases.forEach(({ ctx, expected }) => {
+                const { store, harita, denetim, onLinkChange } = ctx;
+                const before = snap(ctx);
+                const ruler = ordinalsOf(store.get());
+                expect(saydamliklar(store.get())).toEqual(expected);
+                expect(store.get().surface).toBe('opak');
+                harita.setOpacity.mockClear();
+                harita.commit.mockClear();
+                harita.preview.mockClear();
+                harita.prefetch.mockClear();
+                harita.retry.mockClear();
+                harita.fit.mockClear();
+                harita.setCompare.mockClear();
+                onLinkChange.mockClear();
+                for (let round = 0; round < 2; round += 1) {
+                    denetim.toggleHidden();
+                    expect(store.get().hiddenAt).toBe(before.index);
+                    expect(snap(ctx)).toEqual(before);
+                    expect(ordinalsOf(store.get())).toEqual(ruler);
+                    expect(saydamliklar(store.get())).toEqual(expected);
+                    expect(store.get().sheets).toBe(before.sheets);
+                    expect(store.get().picks).toBe(before.picks);
+                    expect(lastCall(harita.setOpacity)[0]).toBe(0);
+                    expect(harita.commit).not.toHaveBeenCalled();
+                    expect(harita.preview).not.toHaveBeenCalled();
+                    expect(harita.prefetch).not.toHaveBeenCalled();
+                    expect(harita.retry).not.toHaveBeenCalled();
+                    expect(harita.fit).not.toHaveBeenCalled();
+                    expect(harita.setCompare).not.toHaveBeenCalled();
+                    expect(onLinkChange).not.toHaveBeenCalled();
+
+                    denetim.toggleHidden();
+                    expect(store.get().hiddenAt).toBe(null);
+                    expect(snap(ctx)).toEqual(before);
+                    expect(ordinalsOf(store.get())).toEqual(ruler);
+                    expect(saydamliklar(store.get())).toEqual(expected);
+                    expect(lastCall(harita.setOpacity)[0]).toEqual(expected);
+                    expect(harita.commit).not.toHaveBeenCalled();
+                    expect(harita.preview).not.toHaveBeenCalled();
+                    expect(harita.prefetch).not.toHaveBeenCalled();
+                    expect(harita.retry).not.toHaveBeenCalled();
+                    expect(harita.fit).not.toHaveBeenCalled();
+                    expect(harita.setCompare).not.toHaveBeenCalled();
+                    expect(onLinkChange).not.toHaveBeenCalled();
+                }
+                expect(harita.setOpacity).toHaveBeenCalledTimes(4);
+            });
+        });
+
+        it('treats stop zero as a hidden stop too', () => {
+            const zero = STOPS.findIndex(stop => stop.kind === 'undated');
+            expect(zero).toBe(0);
+            const id = STOPS[zero].layers[0].id;
+            const ctx = setup();
+            ctx.denetim.selectSheets([id]);
+            ctx.denetim.setOpacity(60);
+            ctx.denetim.openSurface('opak');
+            const values = saydamliklar(ctx.store.get());
+            ctx.denetim.toggleHidden();
+            expect(ctx.store.get().hiddenAt).toBe(0);
+            expect(lastCall(ctx.harita.setOpacity)[0]).toBe(0);
+            ctx.denetim.toggleHidden();
+            expect(ctx.store.get().hiddenAt).toBe(null);
+            expect(lastCall(ctx.harita.setOpacity)[0]).toEqual(values);
+        });
+
+        it('ignores the eye unless the visibility card is open with historical sheets', () => {
+            const closed = withSingle();
+            closed.denetim.closeSurface();
+            closed.harita.setOpacity.mockClear();
+            closed.denetim.toggleHidden();
+            expect(closed.store.get().hiddenAt).toBe(null);
+            expect(closed.harita.setOpacity).not.toHaveBeenCalled();
+
+            const other = withSingle();
+            other.denetim.openSurface('bilgi');
+            other.harita.setOpacity.mockClear();
+            other.denetim.toggleHidden();
+            expect(other.store.get().hiddenAt).toBe(null);
+            expect(other.harita.setOpacity).not.toHaveBeenCalled();
+
+            const today = setup();
+            today.store.set({ surface: 'opak' });
+            today.harita.setOpacity.mockClear();
+            today.denetim.toggleHidden();
+            expect(today.store.get().hiddenAt).toBe(null);
+            expect(today.harita.setOpacity).not.toHaveBeenCalled();
+        });
+
+        it('ends hiding on explicit close, switching surfaces and reopening the card', () => {
+            const closed = withSingle();
+            const closedValues = saydamliklar(closed.store.get());
+            closed.denetim.toggleHidden();
+            closed.harita.setOpacity.mockClear();
+            closed.harita.commit.mockClear();
+            closed.denetim.closeSurface();
+            expect(closed.store.get()).toMatchObject({ surface: null, hiddenAt: null });
+            expect(lastCall(closed.harita.setOpacity)[0]).toEqual(closedValues);
+            expect(closed.harita.commit).not.toHaveBeenCalled();
+
+            const switched = withSingle();
+            const switchedValues = saydamliklar(switched.store.get());
+            switched.denetim.toggleHidden();
+            switched.harita.setOpacity.mockClear();
+            switched.harita.commit.mockClear();
+            switched.denetim.openSurface('bilgi');
+            expect(switched.store.get()).toMatchObject({ surface: 'bilgi', hiddenAt: null });
+            expect(lastCall(switched.harita.setOpacity)[0]).toEqual(switchedValues);
+            expect(switched.harita.commit).not.toHaveBeenCalled();
+
+            const reopened = withSingle();
+            reopened.denetim.toggleHidden();
+            reopened.denetim.closeSurface();
+            reopened.harita.setOpacity.mockClear();
+            reopened.denetim.openSurface('opak');
+            expect(reopened.store.get()).toMatchObject({ surface: 'opak', hiddenAt: null });
+            expect(reopened.harita.setOpacity).not.toHaveBeenCalled();
+            reopened.denetim.toggleHidden();
+            expect(reopened.store.get().hiddenAt).toBe(Y1940);
+        });
+
+        it('ends hiding on a different committed stop, including dwell commits and today', () => {
+            const afterPreview = withTwo();
+            afterPreview.denetim.toggleHidden();
+            afterPreview.denetim.preview(Y1940);
+            expect(afterPreview.store.get().hiddenAt).toBe(Y1950);
+            expect(afterPreview.store.get().sheets).toEqual([A1940]);
+            expect(lastCall(afterPreview.harita.setOpacity)[0]).toBe(0);
+            afterPreview.harita.setOpacity.mockClear();
+            afterPreview.harita.commit.mockClear();
+            afterPreview.denetim.commit(Y1940, { final: true });
+            expect(afterPreview.store.get().hiddenAt).toBe(null);
+            expect(lastCall(afterPreview.harita.setOpacity)[0]).toEqual(saydamliklar(afterPreview.store.get()));
+            expect(calledBefore(afterPreview.harita.setOpacity, afterPreview.harita.commit)).toBe(true);
+
+            const direct = withTwo();
+            direct.denetim.toggleHidden();
+            direct.harita.setOpacity.mockClear();
+            direct.harita.commit.mockClear();
+            direct.denetim.commit(Y1940, { final: true });
+            expect(direct.store.get().hiddenAt).toBe(null);
+            expect(lastCall(direct.harita.setOpacity)[0]).toEqual(saydamliklar(direct.store.get()));
+            expect(calledBefore(direct.harita.setOpacity, direct.harita.commit)).toBe(true);
+
+            const dwell = withTwo();
+            dwell.denetim.toggleHidden();
+            dwell.denetim.preview(Y1940);
+            expect(dwell.store.get().hiddenAt).toBe(Y1950);
+            dwell.harita.setOpacity.mockClear();
+            dwell.harita.commit.mockClear();
+            dwell.denetim.commit(Y1940, { final: false });
+            expect(dwell.store.get().hiddenAt).toBe(null);
+            expect(lastCall(dwell.harita.setOpacity)[0]).toEqual(saydamliklar(dwell.store.get()));
+            expect(calledBefore(dwell.harita.setOpacity, dwell.harita.commit)).toBe(true);
+            expect(lastCall(dwell.harita.commit)[1]).toEqual({ camera: 'rescue', odak: [layerById(A1940)], rest: false });
+
+            const today = withTwo();
+            today.denetim.toggleHidden();
+            today.harita.setOpacity.mockClear();
+            today.harita.commit.mockClear();
+            today.denetim.commit(TODAY, { final: true });
+            expect(today.store.get()).toMatchObject({
+                index: TODAY,
+                sheets: [],
+                altta: [],
+                opacity: 100,
+                surface: null,
+                hiddenAt: null
+            });
+            expect(today.harita.setOpacity).not.toHaveBeenCalled();
+            expect(today.harita.commit).toHaveBeenCalledTimes(1);
+        });
+
+        it('ends hiding on selection changes through the card, including raise and onlyTop', () => {
+            const added = withSingle();
+            added.denetim.toggleHidden();
+            added.harita.setOpacity.mockClear();
+            added.harita.commit.mockClear();
+            added.denetim.addSelection([A1950]);
+            expect(added.store.get()).toMatchObject({ surface: 'opak', hiddenAt: null });
+            expect(lastCall(added.harita.setOpacity)[0]).toEqual(saydamliklar(added.store.get()));
+            expect(calledBefore(added.harita.setOpacity, added.harita.commit)).toBe(true);
+
+            const removed = withThree();
+            removed.denetim.toggleHidden();
+            removed.harita.setOpacity.mockClear();
+            removed.harita.commit.mockClear();
+            removed.denetim.removeSelection(Y1940);
+            expect(removed.store.get().hiddenAt).toBe(null);
+            expect(removed.store.get().altta.map(secim => secim.index)).not.toContain(Y1940);
+            expect(lastCall(removed.harita.setOpacity)[0]).toEqual(saydamliklar(removed.store.get()));
+            expect(calledBefore(removed.harita.setOpacity, removed.harita.commit)).toBe(true);
+
+            const raised = withThree();
+            raised.denetim.toggleHidden();
+            raised.harita.setOpacity.mockClear();
+            raised.harita.commit.mockClear();
+            raised.denetim.raiseSelection(Y1940);
+            const raisedState = raised.store.get();
+            expect(raisedState.hiddenAt).toBe(null);
+            expect(raisedState.index).toBe(Y1940);
+            expect(raisedState.sheets).toEqual([A1940]);
+            expect(raisedState.opacity).toBe(80);
+            expect(raisedState.altta).toEqual([
+                { index: Y1928, sheets: [firstOf(Y1928)], opacity: 30 },
+                { index: Y1950, sheets: [A1950], opacity: 50 }
+            ]);
+            expect(lastCall(raised.harita.setOpacity)[0]).toEqual(saydamliklar(raisedState));
+            expect(calledBefore(raised.harita.setOpacity, raised.harita.commit)).toBe(true);
+
+            const top = withThree();
+            top.denetim.toggleHidden();
+            top.harita.setOpacity.mockClear();
+            top.harita.commit.mockClear();
+            top.denetim.onlyTop();
+            expect(top.store.get()).toMatchObject({ hiddenAt: null, opacity: 100, altta: [] });
+            expect(lastCall(top.harita.setOpacity)[0]).toEqual(saydamliklar(top.store.get()));
+            expect(calledBefore(top.harita.setOpacity, top.harita.commit)).toBe(true);
+
+            const chosen = withTwo();
+            chosen.denetim.toggleHidden();
+            chosen.denetim.selectSheets([firstOf(Y1928)]);
+            expect(chosen.store.get().hiddenAt).toBe(null);
+            const together = withTwo();
+            together.denetim.toggleHidden();
+            together.denetim.selectTogether(Y1939);
+            expect(together.store.get().hiddenAt).toBe(null);
+        });
+
+        it('ends hiding on either comparison transition and restores before comparing', () => {
+            const turnedOn = withTwo();
+            turnedOn.denetim.toggleHidden();
+            expect(turnedOn.store.get().hiddenAt).toBe(Y1950);
+            turnedOn.harita.setOpacity.mockClear();
+            turnedOn.harita.setCompare.mockClear();
+            turnedOn.onLinkChange.mockClear();
+            turnedOn.denetim.toggleCompare();
+            const onState = turnedOn.store.get();
+            expect(onState).toMatchObject({ compare: true, surface: null, hiddenAt: null });
+            expect(lastCall(turnedOn.harita.setOpacity)[0]).toEqual(saydamliklar(onState));
+            expect(turnedOn.harita.setCompare).toHaveBeenCalledWith(true);
+            expect(calledBefore(turnedOn.harita.setOpacity, turnedOn.harita.setCompare)).toBe(true);
+            expect(turnedOn.onLinkChange).toHaveBeenCalledTimes(1);
+
+            const turnedOff = withTwo();
+            turnedOff.denetim.toggleCompare();
+            turnedOff.denetim.openSurface('opak');
+            turnedOff.denetim.toggleHidden();
+            expect(turnedOff.store.get()).toMatchObject({ compare: true, surface: 'opak', hiddenAt: Y1950 });
+            turnedOff.harita.setOpacity.mockClear();
+            turnedOff.harita.setCompare.mockClear();
+            turnedOff.onLinkChange.mockClear();
+            turnedOff.denetim.toggleCompare();
+            const offState = turnedOff.store.get();
+            expect(offState).toMatchObject({ compare: false, surface: 'opak', hiddenAt: null });
+            expect(lastCall(turnedOff.harita.setOpacity)[0]).toEqual(saydamliklar(offState));
+            expect(turnedOff.harita.setCompare).toHaveBeenCalledWith(false);
+            expect(calledBefore(turnedOff.harita.setOpacity, turnedOff.harita.setCompare)).toBe(true);
+            expect(turnedOff.onLinkChange).toHaveBeenCalledTimes(1);
+        });
+
+        it('moving either slider ends hiding with the adjusted value and one normal link update', () => {
+            const top = withThree();
+            top.denetim.toggleHidden();
+            const topBefore = top.store.get();
+            const heardTop = vi.fn();
+            top.store.subscribe(heardTop);
+            top.harita.setOpacity.mockClear();
+            top.harita.commit.mockClear();
+            top.onLinkChange.mockClear();
+            top.denetim.setOpacity(45);
+            const topState = top.store.get();
+            expect(topState.hiddenAt).toBe(null);
+            expect(topState.opacity).toBe(45);
+            expect(topState.altta).toBe(topBefore.altta);
+            expect(topBefore.hiddenAt).toBe(Y1928);
+            expect(saydamliklar(topState)).toEqual({
+                [A1940]: 0.8,
+                [A1950]: 0.5,
+                [firstOf(Y1928)]: 0.45
+            });
+            expect(heardTop).toHaveBeenCalledTimes(1);
+            expect(top.harita.setOpacity).toHaveBeenCalledTimes(1);
+            expect(top.harita.setOpacity).toHaveBeenCalledWith(saydamliklar(topState));
+            expect(top.harita.commit).not.toHaveBeenCalled();
+            expect(top.onLinkChange).toHaveBeenCalledTimes(1);
+
+            const lower = withThree();
+            lower.denetim.toggleHidden();
+            const heardLower = vi.fn();
+            lower.store.subscribe(heardLower);
+            lower.harita.setOpacity.mockClear();
+            lower.harita.commit.mockClear();
+            lower.onLinkChange.mockClear();
+            lower.denetim.setOpacity(35, Y1940);
+            const lowerState = lower.store.get();
+            expect(lowerState.hiddenAt).toBe(null);
+            expect(lowerState.opacity).toBe(30);
+            expect(lowerState.altta).toEqual([
+                { index: Y1940, sheets: [A1940], opacity: 35 },
+                { index: Y1950, sheets: [A1950], opacity: 50 }
+            ]);
+            expect(saydamliklar(lowerState)).toEqual({
+                [A1940]: 0.35,
+                [A1950]: 0.5,
+                [firstOf(Y1928)]: 0.3
+            });
+            expect(heardLower).toHaveBeenCalledTimes(1);
+            expect(lower.harita.setOpacity).toHaveBeenCalledTimes(1);
+            expect(lower.harita.setOpacity).toHaveBeenCalledWith(saydamliklar(lowerState));
+            expect(lower.harita.commit).not.toHaveBeenCalled();
+            expect(lower.onLinkChange).toHaveBeenCalledTimes(1);
+        });
+
+        it('keeps the link output identical while hidden', () => {
+            const ctx = withThree();
+            ctx.denetim.toggleCompare();
+            ctx.denetim.openSurface('opak');
+            const write = () => {
+                const { index, ...durum } = ctx.store.get();
+                return yazBaglanti({ ...durum, stop: index, view: linkBase.view });
+            };
+            const before = write();
+            ctx.denetim.toggleHidden();
+            expect(ctx.store.get().hiddenAt).toBe(ctx.store.get().index);
+            expect(write()).toBe(before);
+            ctx.denetim.toggleHidden();
+            expect(write()).toBe(before);
+        });
+
+        it('keeps hiding through previews and same-stop commits', () => {
+            const ctx = withTwo();
+            ctx.denetim.toggleHidden();
+            ctx.harita.setOpacity.mockClear();
+            ctx.denetim.preview(Y1940);
+            expect(ctx.store.get()).toMatchObject({ index: Y1940, hiddenAt: Y1950, surface: 'opak' });
+            expect(lastCall(ctx.harita.setOpacity)[0]).toBe(0);
+
+            ctx.denetim.preview(Y1950);
+            expect(ctx.store.get()).toMatchObject({ index: Y1950, hiddenAt: Y1950, surface: 'opak' });
+            expect(lastCall(ctx.harita.setOpacity)[0]).toBe(0);
+
+            ctx.denetim.preview(TODAY);
+            expect(ctx.store.get()).toMatchObject({ index: TODAY, sheets: [], hiddenAt: Y1950, surface: 'opak' });
+            ctx.denetim.preview(Y1950);
+            expect(ctx.store.get()).toMatchObject({ index: Y1950, hiddenAt: Y1950 });
+            expect(lastCall(ctx.harita.setOpacity)[0]).toBe(0);
+
+            ctx.harita.setOpacity.mockClear();
+            ctx.harita.commit.mockClear();
+            ctx.denetim.commit(Y1950, { final: false });
+            expect(ctx.store.get().hiddenAt).toBe(Y1950);
+            expect(lastCall(ctx.harita.setOpacity)[0]).toBe(0);
+            ctx.denetim.commit(Y1950, { final: true });
+            expect(ctx.store.get()).toMatchObject({ hiddenAt: Y1950, surface: 'opak' });
+            expect(lastCall(ctx.harita.setOpacity)[0]).toBe(0);
+            ctx.denetim.preview(Y1940);
+            ctx.denetim.commit(Y1950, { final: true });
+            expect(ctx.store.get()).toMatchObject({ index: Y1950, hiddenAt: Y1950, surface: 'opak' });
+            expect(lastCall(ctx.harita.setOpacity)[0]).toBe(0);
+        });
+
+        it('keeps hiding through invalid selection actions and unrelated updates', () => {
+            const ctx = withThree();
+            ctx.denetim.toggleHidden();
+            const hiddenAt = ctx.store.get().index;
+            const before = snap(ctx);
+            ctx.harita.setOpacity.mockClear();
+            ctx.harita.commit.mockClear();
+            ctx.harita.setCompare.mockClear();
+            ctx.onLinkChange.mockClear();
+            ctx.denetim.selectSheets(['yok']);
+            ctx.denetim.selectSheets([]);
+            ctx.denetim.selectTogether(Y1928);
+            ctx.denetim.addSelection(['yok']);
+            ctx.denetim.addSelection([A1940]);
+            ctx.denetim.addSelection([firstOf(Y1939)]);
+            ctx.denetim.removeSelection(999);
+            ctx.denetim.raiseSelection(Y1928);
+            ctx.denetim.raiseSelection(999);
+            ctx.denetim.raiseSelection(TODAY);
+            expect(ctx.store.get().hiddenAt).toBe(hiddenAt);
+            expect(snap(ctx)).toEqual(before);
+            expect(ctx.harita.setOpacity).not.toHaveBeenCalled();
+            expect(ctx.harita.commit).not.toHaveBeenCalled();
+            expect(ctx.harita.setCompare).not.toHaveBeenCalled();
+            expect(ctx.onLinkChange).not.toHaveBeenCalled();
+
+            ctx.denetim.mapStatus({ loading: true, error: false, failed: 0, failedIds: [] });
+            ctx.denetim.setFilter('map');
+            ctx.denetim.setDivider(40);
+            ctx.denetim.mapMoved({ programmatic: false });
+            ctx.denetim.openSurface('opak');
+            expect(ctx.store.get()).toMatchObject({ hiddenAt, surface: 'opak' });
+            expect(ctx.harita.setOpacity).not.toHaveBeenCalled();
+            expect(ctx.harita.commit).not.toHaveBeenCalled();
+        });
     });
 });

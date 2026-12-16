@@ -157,7 +157,7 @@ a {
 
 .ikon .dolu,
 symbol .dolu {
-    fill: currentColor;
+    fill: var(--ikon-dolu, currentColor);
     stroke: none;
 }
 
@@ -190,6 +190,8 @@ symbol .kalin {
 .sahne .harita {
     position: absolute;
     inset: 0;
+    /* Its own layer: a focused canvas must never paint above the old sheets on top. */
+    z-index: 0;
     background: #0b0f17;
 }
 
@@ -339,6 +341,52 @@ symbol .kalin {
     background: var(--murekkep);
 }
 
+/* The kinds of today's names, under their switch while it is on. */
+.menu__gruplar {
+    padding-bottom: var(--b1);
+    border-bottom: 1px solid var(--kagit-3);
+}
+
+.menu__secenek {
+    display: flex;
+    align-items: center;
+    gap: var(--b3);
+    width: 100%;
+    min-height: 44px;
+    padding: 0 var(--b4) 0 calc(var(--b3) + 20px + var(--b3));
+    font-size: 15px;
+}
+
+.menu__secenek:hover {
+    background: var(--kagit-2);
+}
+
+.kutu {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    flex: none;
+    border: 1.5px solid var(--murekkep);
+    border-radius: 3px;
+}
+
+.kutu .ikon {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2;
+    visibility: hidden;
+}
+
+.menu__secenek[aria-checked='true'] .kutu {
+    background: var(--murekkep);
+    color: var(--kagit);
+}
+
+.menu__secenek[aria-checked='true'] .kutu .ikon {
+    visibility: visible;
+}
+
 [aria-checked='true'] .anahtar::after {
     background: var(--kagit);
     transform: translateX(16px);
@@ -441,7 +489,8 @@ symbol .kalin {
 }
 
 .yakinlik,
-.paylas {
+.paylas,
+.pusula {
     background: var(--kagit);
     border: 1px solid var(--murekkep);
     border-radius: var(--yaricap);
@@ -462,6 +511,42 @@ symbol .kalin {
 
 .paylas:focus-visible {
     box-shadow: var(--odak);
+}
+
+/* The compass: only while the map is turned or tilted. The needle turns with the map and leans
+   back with its tilt; the tag itself stays put. */
+.pusula {
+    display: grid;
+    place-items: center;
+    width: calc(var(--dokunma) + 2px);
+    height: calc(var(--dokunma) + 2px);
+    perspective: 60px;
+}
+
+.pusula[hidden] {
+    display: none;
+}
+
+.pusula:hover {
+    background: var(--kagit-2);
+}
+
+.pusula:focus-visible {
+    box-shadow: var(--odak);
+}
+
+/* North half in brick red, south half drawn in ink. The fill reaches the symbol's copy through
+   a custom property, the one thing that crosses into it. */
+.pusula__igne {
+    display: grid;
+    place-items: center;
+    color: var(--murekkep);
+    --ikon-dolu: var(--kiremit);
+}
+
+.pusula__igne .ikon {
+    width: 26px;
+    height: 26px;
 }
 
 .yakinlik button {
@@ -547,6 +632,47 @@ symbol .kalin {
     height: var(--dokunma);
     margin-bottom: 2px;
     background: url('./mapbox-logo.svg') no-repeat left bottom / 88px 23px;
+}
+
+/* The scale bar stands just left of the © button, level with its circle, and only looks. It
+   wears the map's chip style (the divider's year labels, the © circle). */
+.alt__sag > .olcek {
+    pointer-events: none;
+}
+
+.olcek {
+    grid-area: kaynak;
+    justify-self: end;
+    align-self: end;
+    display: flex;
+    align-items: center;
+    gap: var(--b2);
+    box-sizing: border-box;
+    height: 28px;
+    margin: 0 var(--dokunma) 8px 0;
+    padding: 0 var(--b2);
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    box-shadow: 0 1px 4px rgba(8, 12, 20, 0.3);
+    color: var(--murekkep);
+    font-size: var(--y-alt);
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.olcek__cizgi {
+    height: 6px;
+    margin-top: 2px;
+    border: 2px solid currentColor;
+    border-top: 0;
+}
+
+/* The open credits panel takes the corner; the scale gives way. */
+.pafta[data-yuzey='kaynak'] .olcek {
+    display: none;
 }
 
 .kaynak {
@@ -829,6 +955,13 @@ symbol .kalin {
         left: var(--kenar);
         bottom: calc(var(--b2) * 2);
     }
+
+    /* A card covers the map; the scale gives way rather than ride on top of it with the ©. */
+    .pafta[data-yuzey='secici'] .olcek,
+    .pafta[data-yuzey='opak'] .olcek,
+    .pafta[data-yuzey='bilgi'] .olcek {
+        display: none;
+    }
 }
 
 /* While comparing, a card that stands under the divider's knob stays below it (sade.js sets
@@ -925,7 +1058,7 @@ symbol .kalin {
 .katman {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto var(--dokunma);
+    grid-template-columns: minmax(0, 1fr) auto var(--dokunma) var(--dokunma);
     grid-template-rows: 26px var(--dokunma);
     align-items: center;
     padding-left: var(--b4);
@@ -969,10 +1102,27 @@ symbol .kalin {
     width: 100%;
 }
 
-.katman__kaldir {
+.katman__uste {
     grid-row: 1 / 3;
     grid-column: 3;
     height: 100%;
+}
+
+.katman__kaldir {
+    grid-row: 1 / 3;
+    grid-column: 4;
+    height: 100%;
+}
+
+/* Hidden for a moment: the eye is pressed, the values wait greyed out. */
+.opak__goz[aria-pressed='true'] {
+    background: var(--murekkep);
+    color: var(--kagit);
+}
+
+.kart--gizli .katmanlar,
+.kart--gizli .opak {
+    opacity: 0.45;
 }
 
 .opak__alt {
@@ -2020,6 +2170,12 @@ button.kunye__sec[aria-expanded='true'] .kunye__sayi {
         flex: 0 1 auto;
     }
 
+    /* Here the scale is a flex neighbour of the © button, whose box already leaves room. */
+    .olcek {
+        flex: none;
+        margin-right: 0;
+    }
+
     .yuva--sag {
         flex: none;
     }
@@ -2187,6 +2343,25 @@ button.kunye__sec[aria-expanded='true'] .kunye__sayi {
         bottom: calc(100% + var(--b2));
         flex-direction: column;
         flex-wrap: nowrap;
+    }
+
+    /* Beside the small © strip the scale is a strip of the same paper and height. */
+    .olcek {
+        height: 24px;
+        margin: 0 var(--b2) 0 0;
+        background: rgba(244, 238, 225, 0.92);
+        border: 0;
+        box-shadow: none;
+        font-size: var(--y-kucuk);
+    }
+
+    .olcek__cizgi {
+        height: 5px;
+    }
+
+    /* The credits panel floats above the strip here, so the scale may stay. */
+    .pafta[data-yuzey='kaynak'] .olcek {
+        display: flex;
     }
 }
 
