@@ -1,7 +1,7 @@
 {
   "base": "/haritaANKARA",
-  "default": "codex-feature-historical-explorer",
-  "generatedAt": "2026-12-15T14:18:00.186Z",
+  "default": "sade-tasarim",
+  "generatedAt": "2026-12-16T04:38:34.473Z",
   "previews": [
     {
       "slug": "upstream-master",
@@ -11,6 +11,16 @@
       "ref": "master",
       "sha": "adbdfdf4ad216b3fcfe194c6b6ebdddea46e2b1a",
       "builtAt": "2026-12-14T22:18:21.342Z",
+      "status": "ok"
+    },
+    {
+      "slug": "sade-tasarim",
+      "label": "Sade Tasarım",
+      "note": "Yıl cetvelli sade arayüz",
+      "repo": "omcoskun/haritaANKARA",
+      "ref": "feat/sade-tasarim",
+      "sha": "b54070fb38fa9e76ac6019421b5558300b104e70",
+      "builtAt": "2026-12-16T04:38:33.955Z",
       "status": "ok"
     },
     {
