@@ -735,10 +735,12 @@ symbol .kalin {
     --uyari-pay: 52px;
 }
 
-/* opacity card */
+/* ---- the strength slider: a thin rounded track, filled in kiremit, and a round knob ------- */
 
 .kaydir {
     --oran: 100%;
+    --iz: 6px;
+    --topuz: 24px;
     flex: 1;
     min-width: 0;
     height: var(--dokunma);
@@ -746,37 +748,57 @@ symbol .kalin {
     background: none;
     appearance: none;
     -webkit-appearance: none;
-    cursor: ew-resize;
+    cursor: pointer;
+    touch-action: pan-y;
 }
 
 .kaydir::-webkit-slider-runnable-track {
-    height: 4px;
-    background: linear-gradient(to right, var(--murekkep) var(--oran), var(--kagit-3) var(--oran));
-    border-radius: 0;
+    height: var(--iz);
+    background: linear-gradient(to right, var(--kiremit) var(--oran), rgba(26, 33, 48, 0.14) var(--oran));
+    border-radius: 999px;
 }
 
 .kaydir::-moz-range-track {
-    height: 4px;
-    background: linear-gradient(to right, var(--murekkep) var(--oran), var(--kagit-3) var(--oran));
+    height: var(--iz);
+    background: rgba(26, 33, 48, 0.14);
+    border-radius: 999px;
+}
+
+.kaydir::-moz-range-progress {
+    height: var(--iz);
+    background: var(--kiremit);
+    border-radius: 999px;
 }
 
 .kaydir::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 14px;
-    height: 26px;
-    margin-top: -11px;
+    width: var(--topuz);
+    height: var(--topuz);
+    margin-top: calc((var(--iz) - var(--topuz)) / 2);
     background: var(--beyaz);
-    border: 1.5px solid var(--murekkep);
-    border-radius: 3px;
-    box-shadow: 0 1px 3px rgba(26, 33, 48, 0.3);
+    border: 0;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(26, 33, 48, 0.16), 0 2px 6px rgba(26, 33, 48, 0.28), inset 0 0 0 7px var(--beyaz), inset 0 0 0 12px var(--kiremit);
+    transition: transform var(--hiz-1) var(--egri), box-shadow var(--hiz-1) var(--egri);
 }
 
 .kaydir::-moz-range-thumb {
-    width: 12px;
-    height: 24px;
-    background: var(--beyaz);
-    border: 1.5px solid var(--murekkep);
-    border-radius: 3px;
+    width: var(--topuz);
+    height: var(--topuz);
+    background: radial-gradient(circle, var(--kiremit) 0 5px, var(--beyaz) 5.5px);
+    border: 0;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(26, 33, 48, 0.16), 0 2px 6px rgba(26, 33, 48, 0.28);
+    transition: transform var(--hiz-1) var(--egri);
+}
+
+.kaydir:active::-webkit-slider-thumb {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 1px rgba(26, 33, 48, 0.16), 0 3px 10px rgba(26, 33, 48, 0.3), 0 0 0 9px rgba(180, 57, 31, 0.14), inset 0 0 0 7px var(--beyaz), inset 0 0 0 12px var(--kiremit);
+}
+
+.kaydir:active::-moz-range-thumb {
+    transform: scale(1.12);
 }
 
 .kaydir:focus-visible {
@@ -790,14 +812,6 @@ symbol .kalin {
 .kaydir:focus-visible::-moz-range-thumb {
     box-shadow: var(--odak);
 }
-
-/* Several years on top of each other: one row each, the top one first. The rows scroll, the
-   foot of the card stays. */
-
-/* Hidden for a moment: the eye is pressed, the values wait greyed out. */
-
-/* info card: a short label, not a form. One sheet: what it is and from when, in one line.
-   A year together: its sheets. */
 
 /* ---- compare ---------------------------------------------------------------------------- */
 
@@ -884,66 +898,112 @@ symbol .kalin {
     background: var(--kagit);
 }
 
+.tumu:not([hidden]) {
+    animation: kpanel-yandan var(--hiz-3) var(--egri);
+}
+
+@keyframes kpanel-yandan {
+    from {
+        opacity: 0;
+        transform: translateX(-16px);
+    }
+}
+
+@keyframes kpanel-alttan {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+.kpanel__tepe {
+    flex: none;
+    border-bottom: 1px solid var(--murekkep);
+}
+
+/* The grip: only on a phone, where the list is a sheet. */
+.kpanel__tutamac {
+    display: none;
+}
+
 .tumu__ust {
     display: flex;
-    align-items: center;
-    flex: none;
-    min-height: 52px;
-    padding: 0 var(--b1) 0 var(--b4);
+    align-items: flex-start;
+    gap: var(--b2);
+    padding: var(--b3) var(--b1) var(--b3) var(--b4);
+}
+
+.tumu__baslik-blok {
+    flex: 1;
+    min-width: 0;
 }
 
 .tumu__baslik {
-    flex: 1;
-    font-size: var(--y-baslik);
-    font-weight: 600;
+    margin: 0;
+    font-size: 22px;
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
 }
-
-.tumu__sayi {
-    padding-right: var(--b2);
-    font-size: var(--y-alt);
-    color: var(--murekkep-2);
-    font-variant-numeric: tabular-nums;
-}
-
-/* The years on the map and the room for more, over the tabs. */
-
-/* ---- the list of layers: three groups, one box per sheet ------------------------------- */
 
 .kpanel__giris {
-    flex: none;
-    margin: -4px 0 0;
-    padding: 0 var(--b4) var(--b3);
+    margin: 4px 0 0;
     font-size: var(--y-alt);
     line-height: 1.35;
     color: var(--murekkep-2);
-    border-bottom: 1px solid var(--murekkep);
 }
+
+.tumu__sayi {
+    flex: none;
+    margin-top: 10px;
+    font-size: var(--y-alt);
+    font-weight: 600;
+    color: var(--kiremit-koyu);
+    font-variant-numeric: tabular-nums;
+}
+
+.tumu__sayi:empty {
+    display: none;
+}
+
+.kpanel__kapat-x {
+    margin-top: -4px;
+}
+
+/* ---- the list: three groups, one row per sheet ---------------------------------------- */
 
 .kpanel__liste {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
 }
 
 .kgrup + .kgrup {
     border-top: 1px solid var(--murekkep);
 }
 
+/* The group's name stays at the top while its rows scroll under it. */
 .kgrup__baslik {
+    position: sticky;
+    z-index: 2;
+    top: 0;
     margin: 0;
     font: inherit;
+    background: var(--kagit);
+}
+
+.kgrup--acik .kgrup__baslik {
+    box-shadow: 0 1px 0 var(--kagit-3);
 }
 
 .kgrup__dugme {
     display: flex;
     align-items: center;
-    gap: var(--b2);
+    gap: var(--b3);
     width: 100%;
-    min-height: 50px;
-    padding: 0 var(--b3) 0 var(--b4);
-    font-size: var(--y-govde);
-    font-weight: 600;
+    min-height: 64px;
+    padding: var(--b2) var(--b3) var(--b2) var(--b4);
     text-align: left;
 }
 
@@ -951,24 +1011,68 @@ symbol .kalin {
     background: var(--kagit-2);
 }
 
-.kgrup__secili {
-    padding: 1px 6px;
-    font-size: var(--y-kucuk);
-    font-weight: 600;
-    color: var(--beyaz);
-    background: var(--kiremit);
-    border-radius: var(--yaricap);
+.kgrup__dugme:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--murekkep);
+}
+
+.kgrup__simge {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    color: var(--kagit);
+    background: var(--murekkep);
+    border-radius: 8px;
+}
+
+.kgrup__simge .ikon {
+    width: 22px;
+    height: 22px;
+    stroke-linejoin: round;
+}
+
+.kgrup__simge .ikon .dolu,
+.kgrup__simge .ikon {
+    --ikon-dolu: var(--kagit);
+}
+
+.kgrup__yazi {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.kgrup__ad {
+    font-size: 19px;
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.005em;
 }
 
 .kgrup__sayi {
-    margin-left: auto;
+    margin-top: 2px;
     font-size: var(--y-alt);
-    font-weight: 500;
+    font-weight: 450;
     color: var(--murekkep-2);
     font-variant-numeric: tabular-nums;
 }
 
+.kgrup__secili {
+    flex: none;
+    padding: 3px 9px;
+    font-size: var(--y-kucuk);
+    font-weight: 650;
+    color: var(--beyaz);
+    background: var(--kiremit);
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+}
+
 .kgrup__ok {
+    color: var(--murekkep-2);
     transition: transform var(--hiz-2) var(--egri);
 }
 
@@ -978,25 +1082,24 @@ symbol .kalin {
 
 .kgrup__not {
     margin: 0;
-    padding: 0 var(--b4) var(--b2);
+    padding: var(--b1) var(--b4) var(--b2) calc(var(--b4) + 40px + var(--b3));
     font-size: var(--y-kucuk);
-    line-height: 1.35;
+    line-height: 1.4;
     color: var(--murekkep-2);
 }
 
 .kgrup__liste {
     margin: 0;
-    padding: 0;
+    padding: 0 0 var(--b2);
     list-style: none;
-    border-top: 1px solid var(--kagit-3);
-}
-
-.kgrup__liste li + li {
-    border-top: 1px solid var(--kagit-3);
 }
 
 .ksatir {
     position: relative;
+}
+
+.ksatir + .ksatir {
+    border-top: 1px solid rgba(26, 33, 48, 0.08);
 }
 
 /* The box itself stays in the keyboard order; the label draws it. */
@@ -1013,15 +1116,21 @@ symbol .kalin {
     display: flex;
     align-items: center;
     gap: var(--b3);
-    min-height: 50px;
-    padding: 6px var(--b3) 6px var(--b4);
+    min-height: 68px;
+    padding: var(--b2) var(--b4);
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background var(--hiz-1) var(--egri);
 }
 
 .ksatir__ana:hover {
     background: var(--kagit-2);
+}
+
+.ksatir__ana:active {
+    background: var(--kagit-3);
 }
 
 .ksatir__girdi:focus-visible + .ksatir__ana {
@@ -1032,18 +1141,23 @@ symbol .kalin {
     display: grid;
     place-items: center;
     flex: none;
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     background: var(--beyaz);
     border: 1.5px solid var(--murekkep);
-    border-radius: var(--yaricap);
+    border-radius: 5px;
+    transition: background var(--hiz-1) var(--egri), border-color var(--hiz-1) var(--egri);
 }
 
 .ksatir__kutu .ikon {
-    width: 16px;
-    height: 16px;
+    width: 17px;
+    height: 17px;
     stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     opacity: 0;
+    transform: scale(0.6);
+    transition: opacity var(--hiz-1) var(--egri), transform var(--hiz-2) var(--egri);
 }
 
 .ksatir__girdi:checked + .ksatir__ana .ksatir__kutu {
@@ -1054,22 +1168,57 @@ symbol .kalin {
 
 .ksatir__girdi:checked + .ksatir__ana .ksatir__kutu .ikon {
     opacity: 1;
+    transform: none;
+}
+
+/* A small picture of the sheet, so the list reads at a glance. */
+.ksatir__resim {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    overflow: hidden;
+    background: var(--kagit-2);
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px rgba(26, 33, 48, 0.12);
+}
+
+.ksatir__resim img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--hiz-3) var(--egri);
+}
+
+.ksatir__ana:hover .ksatir__resim img {
+    transform: scale(1.06);
+}
+
+.ksatir__resim--yok {
+    background: repeating-linear-gradient(135deg, var(--kagit-2) 0 6px, var(--kagit-3) 6px 7px);
+}
+
+.ksatir__metin {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
 }
 
 .ksatir__yil {
-    flex: none;
-    width: 46px;
-    font-size: 16px;
-    font-weight: 500;
+    font-size: var(--y-alt);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    color: var(--murekkep-2);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
 }
 
 .ksatir__ad {
-    flex: 1;
-    min-width: 0;
-    font-weight: 500;
+    font-size: 16px;
+    font-weight: 550;
     line-height: 1.25;
+    overflow-wrap: anywhere;
 }
 
 .ksatir--acik {
@@ -1079,6 +1228,7 @@ symbol .kalin {
 .ksatir--acik::before {
     content: '';
     position: absolute;
+    z-index: 1;
     left: 0;
     top: 0;
     bottom: 0;
@@ -1090,26 +1240,53 @@ symbol .kalin {
     background: none;
 }
 
-.ksatir--acik .ksatir__ad {
-    font-weight: 600;
+.ksatir--acik .ksatir__resim {
+    box-shadow: 0 0 0 2px var(--kiremit), 0 3px 10px rgba(180, 57, 31, 0.22);
 }
 
-/* Strength and "go to the sheet", under a ticked row, the slider in line with the year. */
+.ksatir--acik .ksatir__yil {
+    color: var(--kiremit-koyu);
+}
+
+.ksatir--acik .ksatir__ad {
+    font-weight: 650;
+}
+
+/* Strength and "go to the sheet", under a ticked row, in line with the picture. */
 .ksatir__ayar {
     display: flex;
     align-items: center;
     gap: var(--b2);
-    padding: 0 var(--b2) var(--b1) 50px;
-    margin-top: -8px;
+    margin-top: -4px;
+    padding: 0 var(--b2) var(--b2) calc(var(--b4) + 24px + var(--b3));
+    animation: ksatir-ayar var(--hiz-2) var(--egri);
+}
+
+@keyframes ksatir-ayar {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+.ksatir__simge {
+    width: 18px;
+    height: 18px;
+    color: var(--murekkep-2);
 }
 
 .ksatir__deger {
     flex: none;
-    width: 40px;
+    min-width: 48px;
+    padding: 4px 0;
     font-size: var(--y-alt);
-    color: var(--murekkep-2);
+    font-weight: 600;
+    text-align: center;
+    color: var(--murekkep);
+    background: var(--kagit);
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px rgba(26, 33, 48, 0.1);
     font-variant-numeric: tabular-nums;
-    text-align: right;
 }
 
 .ksatir__git {
@@ -1118,7 +1295,7 @@ symbol .kalin {
     flex: none;
     width: var(--dokunma);
     height: var(--dokunma);
-    border-radius: var(--yaricap);
+    border-radius: 8px;
 }
 
 .ksatir__git:hover {
@@ -1132,11 +1309,19 @@ symbol .kalin {
 }
 
 .kpanel__kapat {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     min-height: var(--dokunma);
-    padding: 0 var(--b3);
-    font-weight: 500;
+    padding: 0 var(--b4) 0 var(--b3);
+    font-weight: 550;
     border: 1px solid var(--murekkep);
-    border-radius: var(--yaricap);
+    border-radius: 999px;
+}
+
+.kpanel__kapat .ikon {
+    width: 16px;
+    height: 16px;
 }
 
 .kpanel__kapat:hover {
@@ -1153,17 +1338,86 @@ symbol .kalin {
     display: inline;
 }
 
-/* On a phone the list rises from the bottom and leaves the top of the map in sight. */
+/* On a phone the list is a sheet that rises from the bottom and leaves the top of the map in
+   sight; its top drags down to put it away, up to give it the whole height. */
 @media (max-width: 767px) {
     .tumu.kpanel {
         inset: auto 0 0 0;
-        max-height: 68%;
-        border-top: 2px solid var(--murekkep);
-        box-shadow: 0 -8px 22px rgba(8, 12, 20, 0.28);
+        max-height: 70%;
+        border-radius: 16px 16px 0 0;
+        box-shadow: 0 -1px 0 rgba(26, 33, 48, 0.35), 0 -12px 32px rgba(8, 12, 20, 0.32);
+        transition: transform var(--hiz-3) var(--egri), max-height var(--hiz-3) var(--egri);
+        will-change: transform;
+    }
+
+    .tumu.kpanel:not([hidden]) {
+        animation: kpanel-alttan var(--hiz-3) var(--egri);
+    }
+
+    .tumu.kpanel.kpanel--tam {
+        max-height: calc(100% - 12px);
+    }
+
+    .tumu.kpanel.kpanel--suruk {
+        transition: none;
+    }
+
+    .tumu.kpanel.kpanel--cikis {
+        transform: translateY(105%) !important;
+        transition-duration: 220ms;
+    }
+
+    .kpanel__tepe {
+        touch-action: none;
+        cursor: grab;
+    }
+
+    .kpanel--suruk .kpanel__tepe {
+        cursor: grabbing;
+    }
+
+    .kpanel__tutamac {
+        display: block;
+        position: relative;
+        width: 100%;
+        height: 22px;
+        margin-bottom: -10px;
+    }
+
+    .kpanel__tutamac::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 9px;
+        width: 40px;
+        height: 5px;
+        margin-left: -20px;
+        background: var(--kagit-3);
+        border-radius: 999px;
+        transition: background var(--hiz-1) var(--egri), width var(--hiz-2) var(--egri), margin var(--hiz-2) var(--egri);
+    }
+
+    .kpanel--suruk .kpanel__tutamac::before,
+    .kpanel__tutamac:hover::before {
+        width: 52px;
+        margin-left: -26px;
+        background: var(--murekkep-3);
+    }
+
+    .kpanel__tutamac:focus-visible {
+        outline: none;
+    }
+
+    .kpanel__tutamac:focus-visible::before {
+        box-shadow: var(--odak);
+    }
+
+    .tumu__ust {
+        padding-top: var(--b2);
     }
 }
 
-/* ---- the years as large buttons, in place of the ruler on a phone ------------------------- */
+/* ---- the years on a phone: a timeline that scrolls, in place of the ruler --------------- */
 
 .serit {
     display: none;
@@ -1172,17 +1426,19 @@ symbol .kalin {
     margin: 0 calc(-1 * var(--kenar));
 }
 
+/* The base line runs the whole length of the row (it scrolls with it); every year stands on it
+   with a tick, the year on the map with a dark tag and the kiremit needle of the ruler. */
 .serit__liste {
     display: flex;
-    gap: 6px;
     margin: 0;
-    padding: 8px var(--kenar) 4px;
+    padding: 2px var(--kenar) 0;
     list-style: none;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
     scroll-padding: 0 var(--kenar);
     scrollbar-width: none;
+    background: linear-gradient(var(--murekkep), var(--murekkep)) left bottom 7px / 100% 1px no-repeat local;
     -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--kenar), #000 calc(100% - 28px), transparent);
     mask-image: linear-gradient(90deg, transparent 0, #000 var(--kenar), #000 calc(100% - 28px), transparent);
 }
@@ -1198,44 +1454,103 @@ symbol .kalin {
 
 .serit__yil {
     position: relative;
-    min-width: 62px;
-    height: 46px;
-    padding: 0 12px;
+    isolation: isolate;
+    min-width: 58px;
+    height: 56px;
+    padding: 0 12px 20px;
     font-size: var(--y-baslik);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-    color: var(--murekkep);
+    letter-spacing: -0.01em;
+    color: var(--murekkep-2);
     background: transparent;
-    border: 1.5px solid var(--kagit-3);
-    border-radius: var(--yaricap);
-    transition: background var(--hiz-1) var(--egri), color var(--hiz-1) var(--egri);
+    border: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--hiz-2) var(--egri);
 }
 
-.serit__yil:active {
-    background: var(--kagit-2);
-}
-
-.serit__yil.secili {
+/* The tag behind the year (only drawn for the year on the map, or under a finger). */
+.serit__yil::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 4px;
+    right: 4px;
+    top: 3px;
+    height: 32px;
     background: var(--murekkep);
-    border-color: var(--murekkep);
-    color: var(--kagit);
+    border-radius: 8px;
+    opacity: 0;
+    transform: scale(0.85);
+    transition: opacity var(--hiz-2) var(--egri), transform var(--hiz-2) var(--egri);
 }
 
-/* A year laid under the one on top: a red mark at its foot. */
-.serit__yil.altta::after {
+/* The tick on the base line. */
+.serit__yil::after {
     content: '';
     position: absolute;
     left: 50%;
-    bottom: 5px;
-    width: 14px;
-    height: 3px;
-    margin-left: -7px;
+    bottom: 8px;
+    width: 1.5px;
+    height: 7px;
+    margin-left: -0.75px;
+    background: var(--murekkep-3);
+    transition: height var(--hiz-2) var(--egri), background var(--hiz-2) var(--egri);
+}
+
+.serit__yil:active::before {
+    opacity: 0.1;
+    transform: none;
+}
+
+.serit__yil.secili {
+    font-weight: 600;
+    color: var(--kagit);
+}
+
+.serit__yil.secili::before {
+    opacity: 1;
+    transform: none;
+}
+
+/* The needle: from the tag down through the line, as on the ruler. */
+.serit__yil.secili::after {
+    bottom: 2px;
+    width: 3px;
+    height: 19px;
+    margin-left: -1.5px;
     background: var(--kiremit);
+    border-radius: 2px;
+}
+
+/* A year laid under the one on top: a kiremit dot on the line. */
+.serit__yil.altta {
+    color: var(--kiremit-koyu);
+    font-weight: 600;
+}
+
+.serit__yil.altta::after {
+    bottom: 5px;
+    width: 7px;
+    height: 7px;
+    margin-left: -3.5px;
+    background: var(--kiremit);
+    border-radius: 50%;
 }
 
 .serit__yil:focus-visible {
     outline: none;
+}
+
+.serit__yil:focus-visible::before {
+    opacity: 1;
+    transform: none;
+    background: var(--beyaz);
     box-shadow: var(--odak);
+}
+
+.serit__yil.secili:focus-visible::before {
+    background: var(--murekkep);
 }
 
 @media (max-width: 767px) {

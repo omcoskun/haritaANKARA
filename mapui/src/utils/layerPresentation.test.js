@@ -36,7 +36,8 @@ describe('layer presentation titles', () => {
     });
 
     test('keeps unknown years on the original short name with explicit metadata', () => {
-        const presentation = getLayerPresentation(byId['ankara-resimli-eglenceli']);
+        // Resimli Ankara as it was before its year (1965) was known.
+        const presentation = getLayerPresentation({ ...byId['ankara-resimli-eglenceli'], displayName: 'Resimli Ankara haritası (eğlenceli)', year: null, yearApproximate: false });
         expect(presentation.title).toBe('Resimli Ankara');
         expect(presentation.rowTitle).toBe('Resimli Ankara');
         expect(presentation.yearBadge).toBe('—');
@@ -87,7 +88,7 @@ describe('chronological catalog ordering', () => {
         expect(maps.every(layer => layer.category === 'map')).toBe(true);
         const years = maps.map(layer => layer.year).filter(year => year !== null);
         expect(years).toEqual(years.slice().sort((a, b) => a - b));
-        expect(maps[maps.length - 1].year).toBeNull();
+        expect(maps.every(layer => layer.year !== null)).toBe(true);
         const first1924Index = layers.filter(layer => layer.category === 'map').findIndex(layer => layer.year === 1924);
         const sortedFirst1924 = maps.findIndex(layer => layer.year === 1924);
         expect(sortedFirst1924).toBe(0);

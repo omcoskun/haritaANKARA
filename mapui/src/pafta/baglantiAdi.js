@@ -38,12 +38,18 @@ const ADLAR = {
     'ibrahimsaricicek-2000': '2000',
     'clbmjmh92000e14rx6s6rq7gz': '2011',
     'clbmhv89d000d14pg66gc1vz9': '2018',
-    'ankara-resimli-eglenceli': 'resimli'
+    'ankara-resimli-eglenceli': '1965'
 };
 
-const KIMLIKLER = new Map(Object.entries(ADLAR).map(([id, ad]) => [ad, id]));
+// Names a sheet went by before it got its year; links shared with them keep opening.
+const ESKI_ADLAR = { resimli: 'ankara-resimli-eglenceli' };
+
+const KIMLIKLER = new Map([...Object.entries(ESKI_ADLAR), ...Object.entries(ADLAR).map(([id, ad]) => [ad, id])]);
 
 // A sheet added to the catalog without a short name is still shared, by its id.
 export const adOf = id => (Object.hasOwn(ADLAR, id) ? ADLAR[id] : id);
 
 export const kimlikOf = ad => KIMLIKLER.get(ad) || ad;
+
+// Every name a link may still carry, the old ones included.
+export const ESKI_AD_LISTESI = Object.keys(ESKI_ADLAR);

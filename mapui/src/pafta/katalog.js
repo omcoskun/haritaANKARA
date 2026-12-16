@@ -59,8 +59,10 @@ export function stopIndexByKey(key, stops = STOPS) {
 
 export const typeName = layer => categoryShortLabel(layer.category);
 
-// The sheet's own name without its year, or '' when it has none ("1940" is just "Harita").
+// The sheet's own name without its year, or '' when it has none ("1967" is just "Harita"). A
+// name read off the sheet itself (`ad` in data/layers.js) comes first.
 export function ownName(layer) {
+    if (layer.ad) return layer.ad;
     const display = String(layer.displayName || '');
     if (/\d{4}'lar/.test(display)) return display.replace("'", '’');
     const name = candidateDisplayName(layer);

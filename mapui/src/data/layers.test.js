@@ -43,7 +43,7 @@ const UPSTREAM_TILESETS = {
     'ankara-1932-hava': 'mapbox://ibrahimsaricicek.ankara-1932-hava'
 };
 
-const NO_YEAR_IDS = ['ankara-resimli-eglenceli'];
+const NO_YEAR_IDS = [];
 
 const APPROXIMATE_YEARS = {
     'ankara-1960s': 1960,
@@ -121,6 +121,7 @@ describe('layer catalog', () => {
         expect(layers.find(layer => layer.id === 'ibrahimsaricicek-jansen2k').year).toBe(1937);
         expect(layers.find(layer => layer.id === 'ibrahimsaricicek-uybadin').year).toBe(1957);
         expect(layers.find(layer => layer.id === 'ibrahimsaricicek-1924').year).toBe(1924);
+        expect(layers.find(layer => layer.id === 'ankara-resimli-eglenceli').year).toBe(1965);
     });
 
     test('fixes only the obvious Turkish display-name typos', () => {
@@ -143,7 +144,8 @@ describe('layer catalog', () => {
         expect(formatLayerYear(byId['ankara-1960s'])).toBe('~1960');
         expect(formatLayerYear(byId['ibrahimsaricicek-1940'])).toBe('1940');
         expect(formatLayerYear(byId['ankara-hacettepe'])).toBe('~1975');
-        expect(formatLayerYear(byId['ankara-resimli-eglenceli'])).toBe('');
+        expect(formatLayerYear(byId['ankara-resimli-eglenceli'])).toBe('1965');
+        expect(formatLayerYear({ year: null })).toBe('');
     });
 
     test('does not invent optional metadata and ships local bounds for every layer', () => {

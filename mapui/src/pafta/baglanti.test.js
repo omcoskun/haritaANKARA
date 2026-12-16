@@ -74,11 +74,12 @@ describe('okuBaglanti', () => {
         expect(result.opacity).toBeNull();
     });
 
-    it('puts an undated sheet on the undated stop', () => {
-        const result = okuBaglanti('#v=1&m=12/39.9/32.8&l=ankara-resimli-eglenceli');
-        expect(result.stop).toBe(0);
-        expect(STOPS[0].key).toBe('tarihsiz');
-        expect(result.sheets).toEqual(['ankara-resimli-eglenceli']);
+    it('opens Resimli Ankara on its year, by its id, its name and the name it had while undated', () => {
+        ['ankara-resimli-eglenceli', '1965', 'resimli'].forEach(token => {
+            const result = okuBaglanti(`#v=1&m=12/39.9/32.8&l=${token}`);
+            expect(STOPS[result.stop].key, token).toBe('1965');
+            expect(result.sheets, token).toEqual(['ankara-resimli-eglenceli']);
+        });
     });
 
     it('reads c=t as today, keeps c=o out of the divider and clamps swipe positions', () => {
@@ -189,16 +190,16 @@ describe('yazBaglanti', () => {
         expect(hash).toBe('#v=1&m=14/39.93/32.85');
     });
 
-    it('writes no year for the undated stop', () => {
+    it('shares Resimli Ankara by its year', () => {
         const hash = yazBaglanti({
             view,
-            stop: stopIndexByKey('tarihsiz'),
+            stop: stopIndexByKey('1965'),
             sheets: ['ankara-resimli-eglenceli'],
             opacity: 100,
             compare: false,
             divider: 50
         });
-        expect(hash).toBe('#v=1&m=14/39.93/32.85&l=resimli');
+        expect(hash).toBe('#v=1&m=14/39.93/32.85&l=1965');
         expect(hash).not.toContain('y=');
     });
 });

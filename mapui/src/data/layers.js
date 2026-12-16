@@ -37,6 +37,7 @@ const originalImage = file => `https://github.com/saricicekibrahim/haritaANKARA/
 const layerDefinitions = [
     {
         id: "ibrahimsaricicek-1924",
+        ad: "Ankara Şehir Haritası",
         source: "mapbox://omcoskun.ankara-1924-v2",
         minzoom: 0,
         maxzoom: 22,
@@ -46,6 +47,7 @@ const layerDefinitions = [
     },
     {
         id: "ibrahimsaricicek-1934",
+        ad: "Ankara Civarının Planı",
         source: "mapbox://omcoskun.ankara-1934",
         minzoom: 0,
         maxzoom: 22,
@@ -56,6 +58,7 @@ const layerDefinitions = [
     },
     {
         id: "ibrahimsaricicek-1940",
+        ad: "İnönü Ansiklopedisi planı",
         source: "mapbox://omcoskun.ankara-1940",
         minzoom: 0,
         maxzoom: 22,
@@ -66,6 +69,7 @@ const layerDefinitions = [
     },
     {
         id: "ibrahimsaricicek-1960",
+        ad: "Harita Umum Müdürlüğü",
         source: "mapbox://omcoskun.ankara-1960",
         minzoom: 0,
         maxzoom: 22,
@@ -94,6 +98,7 @@ const layerDefinitions = [
     },
     {
         id: "ibrahimsaricicek-1982",
+        ad: "CIA haritası",
         source: "mapbox://omcoskun.ankara-1982",
         minzoom: 0,
         maxzoom: 22,
@@ -113,6 +118,7 @@ const layerDefinitions = [
     },
     {
         id: "ibrahimsaricicek-2000",
+        ad: "Harita Genel Komutanlığı",
         source: "mapbox://omcoskun.ankara-2000",
         minzoom: 0,
         maxzoom: 22,
@@ -222,7 +228,7 @@ const layerDefinitions = [
         source: "mapbox://omcoskun.ankara-resimli-eglenceli",
         minzoom: 0,
         maxzoom: 22,
-        displayName: "Resimli Ankara haritası (eğlenceli)",
+        displayName: "1965 Resimli Ankara haritası (eğlenceli)",
         shortName: "Resimli Ankara",
         originalImage: originalImage("eglenceli.jpg"),
         category: MAP_CONSTANTS.MAP_TXT
@@ -239,6 +245,7 @@ const layerDefinitions = [
     },
     {
         id: "ankara-1924-orijinal",
+        ad: "Osmanlıca aslı",
         source: "mapbox://ibrahimsaricicek.ankara-1924-orijinal",
         minzoom: 0,
         maxzoom: 22,

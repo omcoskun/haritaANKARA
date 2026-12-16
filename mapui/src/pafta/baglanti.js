@@ -6,7 +6,7 @@
 import { parseMapUrlState, serializeMapUrlState } from '../utils/mapUrlState';
 import { EN_COK } from './durum';
 import { KATALOG, STOPS, layerById, stopIndexOf, stopIndexByKey } from './katalog';
-import { adOf, kimlikOf } from './baglantiAdi';
+import { ESKI_AD_LISTESI, adOf, kimlikOf } from './baglantiAdi';
 
 // One sheet is written by its short name (`l=1939-kizilay`), which also says its year. Links
 // from before the short names list catalog ids; both are read. A whole together year is
@@ -14,7 +14,7 @@ import { adOf, kimlikOf } from './baglantiAdi';
 const YIL_PREFIX = 'yil-';
 const YAZILAN = KATALOG.map(layer => adOf(layer.id));
 const YIL_TOKENS = STOPS.filter(stop => stop.together).map(stop => `${YIL_PREFIX}${stop.key}`);
-const OKUNAN = [...YAZILAN, ...YIL_TOKENS, ...KATALOG.map(layer => layer.id)];
+const OKUNAN = [...YAZILAN, ...ESKI_AD_LISTESI, ...YIL_TOKENS, ...KATALOG.map(layer => layer.id)];
 const OKUNAN_SET = new Set(OKUNAN);
 
 // Old year-only links wrote a year alone as `y=1939`, with its opacity and divider in keys of

@@ -5,7 +5,7 @@ import Ikon, { IkonTanimlari } from './Ikon.jsx';
 
 const IKON_ADLARI = [
     'menu', 'ara', 'arti', 'eksi', 'kapat', 'kiyas', 'bilgi', 'asagi', 'katman', 'konum', 'paylas', 'tik', 'cerceve',
-    'pusula', 'ev', 'tamekran', 'tamekran-cik'
+    'pusula', 'ev', 'tamekran', 'tamekran-cik', 'harita', 'plan', 'hava', 'saydam'
 ];
 
 describe('Ikon', () => {

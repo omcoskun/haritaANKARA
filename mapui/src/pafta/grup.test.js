@@ -18,7 +18,6 @@ describe('the year groups (tasarim.md 6.5, R2.3)', () => {
     });
 
     it('never shows the undated sheets or a one-sheet year together', () => {
-        expect(stop('tarihsiz').together).toBe(false);
         STOPS.filter(item => item.count === 1).forEach(item => expect(item.together, item.key).toBe(false));
         expect(stop('bugun').together).toBe(false);
     });

@@ -21,6 +21,10 @@ export function IkonTanimlari() {
                 <symbol id="i-ev" viewBox="0 0 20 20"><path d="M3 9.5 10 3.5l7 6M5 8v8.5h10V8"/><path d="M8.5 16.5v-4.5h3v4.5" className="ince"/></symbol>
                 <symbol id="i-tamekran" viewBox="0 0 20 20"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></symbol>
                 <symbol id="i-tamekran-cik" viewBox="0 0 20 20"><path d="M7.5 3v4.5H3M12.5 3v4.5H17M17 12.5h-4.5V17M3 12.5h4.5V17"/></symbol>
+                <symbol id="i-harita" viewBox="0 0 20 20"><path d="M2.5 5 7 3l6 2 4.5-2v12L13 17l-6-2-4.5 2z"/><path d="M7 3v12M13 5v12" className="ince"/></symbol>
+                <symbol id="i-plan" viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14"/><path d="M3 8.5h6.5V17M9.5 8.5 17 3" className="ince"/></symbol>
+                <symbol id="i-hava" viewBox="0 0 20 20"><path d="M10 2.5c.7 0 1.1.8 1.1 1.9v3.4l5.4 3.2v1.5l-5.4-1.7v3.1l1.7 1.3v1.3L10 15.7l-2.8.8v-1.3l1.7-1.3v-3.1l-5.4 1.7v-1.5l5.4-3.2V4.4c0-1.1.4-1.9 1.1-1.9z"/></symbol>
+                <symbol id="i-saydam" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 1 0 14z" className="dolu"/></symbol>
             </defs>
         </svg>
     );

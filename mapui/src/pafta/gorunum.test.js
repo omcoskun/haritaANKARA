@@ -66,7 +66,7 @@ describe('caption', () => {
         expect(yilMetni(showing(of1939[0]))).toBe('1939');
         const about = KATALOG.find(layer => layer.yearApproximate);
         expect(yilMetni(showing(about))).toBe(`~${about.year}`);
-        expect(yilMetni(showing(STOPS[0].layers[0]))).toBe('Tarihsiz');
+        expect(yilMetni(showing(stopByKey('1965').layers[0]))).toBe('1965');
     });
 
     it('titles a single sheet and counts two 1939 sheets', () => {
@@ -74,10 +74,10 @@ describe('caption', () => {
         expect(baslikMetni(showing(...of1939))).toBe('1939 · 5 hava fotoğrafı — Harita Ankara');
     });
 
-    it('captions a single sheet at the undated stop', () => {
-        const stop = STOPS[0];
+    it('captions Resimli Ankara on its year, 1965', () => {
+        const stop = stopByKey('1965');
         expect(stop.count).toBe(1);
-        expect(kunyeBilgisi(showing(stop.layers[0]))).toMatchObject({ yil: 'Tarihsiz', ad: 'Resimli Ankara', secilebilir: false });
+        expect(kunyeBilgisi(showing(stop.layers[0]))).toMatchObject({ yil: '1965', ad: 'Resimli Ankara', secilebilir: false });
     });
 
     it('speaks an approximate year without the tilde', () => {
@@ -97,7 +97,7 @@ describe('several years: lower years', () => {
         expect(alttaMetni({ ...ILK_DURUM, ...secim('1940', 50), altta: [secim('1939', 60, of1939)] })).toBe('Altta 1939');
         expect(alttaMetni(ucYil())).toBe('Altta 1939 ve 1924');
         expect(alttaMetni({ ...ILK_DURUM, ...secim('1940', 50), altta: [secim('1930', 40)] })).toBe('Altta ~1930');
-        expect(alttaMetni({ ...ILK_DURUM, ...secim('1940', 50), altta: [secim('tarihsiz', 40)] })).toBe('Altta Tarihsiz');
+        expect(alttaMetni({ ...ILK_DURUM, ...secim('1940', 50), altta: [secim('1924', 40)] })).toBe('Altta 1924');
     });
 });
 
@@ -106,11 +106,11 @@ describe('several years: caption and ruler', () => {
         const view = kunyeBilgisi(ucYil());
         expect(view).toEqual({
             yil: '1940',
-            ad: 'Harita',
+            ad: 'İnönü Ansiklopedisi planı',
             alt: 'Altta 1939 ve 1924',
             secilebilir: false,
             sayi: '1/1',
-            etiket: '1940, Harita. 1 görüntüden 1. Başka görüntü seç. Altta 1939 ve 1924.'
+            etiket: '1940, İnönü Ansiklopedisi planı. 1 görüntüden 1. Başka görüntü seç. Altta 1939 ve 1924.'
         });
         const whole = kunyeBilgisi({
             ...ILK_DURUM,
@@ -128,24 +128,24 @@ describe('several years: caption and ruler', () => {
     });
 
     it('gives the ruler the spoken value with exactly one full stop before the lower years', () => {
-        expect(cetvelMetni(showing(stopByKey('1940').layers[0]))).toBe('1940, Harita');
+        expect(cetvelMetni(showing(stopByKey('1940').layers[0]))).toBe('1940, Harita: İnönü Ansiklopedisi planı');
         expect(cetvelMetni(showing(...of1939))).toBe('1939, 5 hava fotoğrafı birlikte.');
         expect(cetvelMetni(ILK_DURUM)).toBe('Bugün, uydu görüntüsü');
-        expect(cetvelMetni(ucYil())).toBe('1940, Harita. Altta 1939 ve 1924.');
+        expect(cetvelMetni(ucYil())).toBe('1940, Harita: İnönü Ansiklopedisi planı. Altta 1939 ve 1924.');
         expect(cetvelMetni({ ...ILK_DURUM, ...secim('1924', 100), altta: [secim('1939', 60, of1939)] }))
-            .toBe('1924, Harita, 2 görüntüden 1. Altta 1939.');
+            .toBe('1924, Harita: Ankara Şehir Haritası, 2 görüntüden 1. Altta 1939.');
         expect(cetvelMetni({ ...ILK_DURUM, ...secim('1939', 60, of1939), altta: [secim('1940', 50)] }))
             .toBe('1939, 5 hava fotoğrafı birlikte. Altta 1940.');
         expect(cetvelMetni({ ...ILK_DURUM, ...secim('1940', 50), altta: [secim('1930', 40)] }))
-            .toBe('1940, Harita. Altta yaklaşık 1930.');
-        expect(cetvelMetni({ ...ILK_DURUM, ...secim('1940', 50), altta: [secim('tarihsiz', 40)] }))
-            .toBe('1940, Harita. Altta Tarihsiz.');
+            .toBe('1940, Harita: İnönü Ansiklopedisi planı. Altta yaklaşık 1930.');
+        expect(cetvelMetni({ ...ILK_DURUM, ...secim('1940', 50), altta: [secim('1924', 40)] }))
+            .toBe('1940, Harita: İnönü Ansiklopedisi planı. Altta 1924.');
     });
 
     it('joins the years of all visible selections bottom first in the document title', () => {
         expect(baslikMetni(ucYil())).toBe('1924 + 1939 + 1940 — Harita Ankara');
-        expect(baslikMetni({ ...ILK_DURUM, ...secim('1940', 50), altta: [secim('tarihsiz', 100), secim('1930', 100)] }))
-            .toBe('Tarihsiz + ~1930 + 1940 — Harita Ankara');
+        expect(baslikMetni({ ...ILK_DURUM, ...secim('1940', 50), altta: [secim('1924', 100), secim('1930', 100)] }))
+            .toBe('1924 + ~1930 + 1940 — Harita Ankara');
     });
 
     it('tags the divider as the past when several years lie on the map', () => {
@@ -185,8 +185,8 @@ describe('notice', () => {
         });
         expect(uyariBilgisi(fail(ucYil(), of1939.slice(0, 2).map(layer => layer.id), 2)).metin)
             .toBe('1939 görüntüsü yüklenemedi.');
-        const undated = { ...ILK_DURUM, ...secim('1940', 50), altta: [secim('tarihsiz', 100)] };
-        expect(uyariBilgisi(fail(undated, [STOPS[0].layers[0].id])).metin).toBe('Tarihsiz görüntü yüklenemedi.');
+        const resimli = { ...ILK_DURUM, ...secim('1940', 50), altta: [secim('1965', 100)] };
+        expect(uyariBilgisi(fail(resimli, [stopByKey('1965').layers[0].id])).metin).toBe('1965 görüntüsü yüklenemedi.');
         const about = { ...ILK_DURUM, ...secim('1940', 50), altta: [secim('1930', 100)] };
         expect(uyariBilgisi(fail(about, [stopByKey('1930').layers[0].id])).metin).toBe('~1930 görüntüsü yüklenemedi.');
     });
@@ -210,7 +210,7 @@ describe('single selection stays exactly as before', () => {
             s1939all: showing(...of1939),
             s1939one: showing(of1939[2]),
             s1930: showing(stopByKey('1930').layers[0]),
-            undated: showing(STOPS[0].layers[0]),
+            s1965: showing(stopByKey('1965').layers[0]),
             s1924: showing(stopByKey('1924').layers[0])
         };
         const stable = value => {
@@ -229,7 +229,7 @@ describe('single selection stays exactly as before', () => {
             };
         });
         const frozen = createHash('sha256').update(stable(snapshot)).digest('hex');
-        expect(frozen).toBe('997d48ee9ffe87736350caaffc31c5cdaf6cd33333a0b6f31c72d7740dbb6173');
+        expect(frozen).toBe('1b9f1d488305be606e301f4e56bd4f8e55be63c2929e559835f440a3c01f5bc6');
     });
 });
 

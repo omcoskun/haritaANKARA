@@ -49,15 +49,18 @@ describe('buildTimeline', () => {
     test('groups the catalog years in order without duplicates', () => {
         expect(timelineYearKeys(timeline)).toEqual([
             1924, 1928, 1929, 1930, 1932, 1934, 1936, 1937, 1938, 1939, 1940,
-            1950, 1957, 1960, 1967, 1972, 1975, 1982, 1998, 2000, 2011, 2018
+            1950, 1957, 1960, 1965, 1967, 1972, 1975, 1982, 1998, 2000, 2011, 2018
         ]);
         expect(TODAY_KEY).toBe('today');
         expect(TODAY_LABEL).toBe('Bugün');
     });
 
     test('keeps null-year catalog layers out of the timeline but marks approximate groups', () => {
-        const nullYears = layers.filter(layer => layer.year === null).map(layer => layer.id).sort();
+        const catalog = layers.map(layer => (layer.id === 'ankara-resimli-eglenceli' ? { ...layer, year: null, yearApproximate: false } : layer));
+        const nullYears = catalog.filter(layer => layer.year === null).map(layer => layer.id).sort();
         expect(nullYears).toEqual(['ankara-resimli-eglenceli']);
+        const timeline = buildTimeline(catalog);
+        const groupFor = year => timeline.find(group => group.year === year);
         const timelineLayerIds = new Set(timeline.flatMap(group => group.layers.map(layer => layer.id)));
         nullYears.forEach(id => expect(timelineLayerIds.has(id)).toBe(false));
         expect(groupFor(1928).yearApproximate).toBe(true);

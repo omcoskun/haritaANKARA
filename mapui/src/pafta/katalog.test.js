@@ -21,13 +21,18 @@ import {
 
 const stop = key => STOPS[stopIndexByKey(key)];
 const sheet = id => layerById(id);
+// Resimli Ankara as it was before its year was known: the undated path stays tested.
+const UNDATED = { ...layerById('ankara-resimli-eglenceli'), year: null, yearApproximate: false };
+const UNDATED_STOP = buildStops([UNDATED])[0];
 
 describe('stops', () => {
-    it('puts the undated pile first, one stop per year, and Bugün last', () => {
+    it('has one stop per year and Bugün last; every sheet has its year', () => {
         expect(STOPS).toHaveLength(24);
-        expect(STOPS[0]).toMatchObject({ key: 'tarihsiz', kind: 'undated', label: 'Tarihsiz', tick: '?', count: 1 });
+        expect(STOPS.some(s => s.kind === 'undated')).toBe(false);
+        expect(stop('1965')).toMatchObject({ kind: 'year', label: '1965', count: 1 });
+        expect(stop('1965').layers.map(l => l.id)).toEqual(['ankara-resimli-eglenceli']);
         expect(STOPS[TODAY]).toMatchObject({ key: 'bugun', kind: 'today', label: 'Bugün', count: 0 });
-        expect(STOPS.map(s => s.label).slice(1, 6)).toEqual(['1924', '1928', '1929', '~1930', '1932']);
+        expect(STOPS.map(s => s.label).slice(0, 5)).toEqual(['1924', '1928', '1929', '~1930', '1932']);
         expect(stop('1939').layers.map(l => l.id)).toEqual([
             'ibrahimsaricicek-havaUlus',
             'ibrahimsaricicek-havaYenisehir',
@@ -44,6 +49,12 @@ describe('stops', () => {
         expect(stop('1975').label).toBe('~1975');
     });
 
+    it('puts an undated pile first when the catalog has one', () => {
+        const stops = buildStops([UNDATED, { id: 'a', year: 1940, category: 'map', displayName: '1940' }]);
+        expect(stops.map(s => s.key)).toEqual(['tarihsiz', '1940', 'bugun']);
+        expect(stops[0]).toMatchObject({ kind: 'undated', label: 'Tarihsiz', tick: '?', count: 1, together: false });
+    });
+
     it('works without an undated pile', () => {
         const stops = buildStops([{ id: 'a', year: 1940, category: 'map', displayName: '1940' }]);
         expect(stops.map(s => s.key)).toEqual(['1940', 'bugun']);
@@ -57,9 +68,12 @@ describe('stops', () => {
 
 describe('words', () => {
     it('names a sheet by its own name, otherwise by its type', () => {
-        expect(ownName(sheet('ibrahimsaricicek-1940'))).toBe('');
-        expect(sheetName(sheet('ibrahimsaricicek-1940'))).toBe('Harita');
-        expect(sheetSub(sheet('ibrahimsaricicek-1940'))).toBe('');
+        expect(ownName(sheet('ibrahimsaricicek-1967'))).toBe('');
+        expect(sheetName(sheet('ibrahimsaricicek-1967'))).toBe('Harita');
+        expect(sheetSub(sheet('ibrahimsaricicek-1967'))).toBe('');
+        expect(sheetName(sheet('ibrahimsaricicek-1940'))).toBe('İnönü Ansiklopedisi planı');
+        expect(sheetSub(sheet('ibrahimsaricicek-1940'))).toBe('Harita');
+        expect(sheetName(sheet('ankara-1924-orijinal'))).toBe('Osmanlıca aslı');
         expect(sheetName(sheet('ankara-jansen-angora'))).toBe('Jansen Angora bölgeleme');
         expect(sheetSub(sheet('ankara-jansen-angora'))).toBe('Plan');
         expect(ownName(sheet('ankara-1960s'))).toBe('1960’lar');
@@ -68,15 +82,17 @@ describe('words', () => {
     it('prints and speaks the year', () => {
         expect(yearText(stop('1928'), sheet('ankara-jansen-4000'))).toBe('~1928');
         expect(spokenYear(stop('1928'), sheet('ankara-jansen-4000'))).toBe('yaklaşık 1928');
-        expect(yearText(STOPS[0], sheet('ankara-resimli-eglenceli'))).toBe('Tarihsiz');
+        expect(yearText(UNDATED_STOP, UNDATED)).toBe('Tarihsiz');
+        expect(yearText(stop('1965'), sheet('ankara-resimli-eglenceli'))).toBe('1965');
         expect(yearText(STOPS[TODAY], null)).toBe('Bugün');
     });
 
     it('builds the ruler value text of the spec', () => {
         expect(valueText(STOPS[TODAY], [])).toBe('Bugün, uydu görüntüsü');
-        expect(valueText(stop('1940'), [sheet('ibrahimsaricicek-1940')])).toBe('1940, Harita');
+        expect(valueText(stop('1940'), [sheet('ibrahimsaricicek-1940')])).toBe('1940, Harita: İnönü Ansiklopedisi planı');
         expect(valueText(stop('1928'), [sheet('ankara-jansen-angora')])).toBe('1928, Plan: Jansen Angora bölgeleme, 5 görüntüden 3.');
-        expect(valueText(STOPS[0], [sheet('ankara-resimli-eglenceli')])).toBe('Tarihsiz, Harita: Resimli Ankara');
+        expect(valueText(UNDATED_STOP, [UNDATED])).toBe('Tarihsiz, Harita: Resimli Ankara');
+        expect(valueText(stop('1965'), [sheet('ankara-resimli-eglenceli')])).toBe('1965, Harita: Resimli Ankara');
         expect(valueText(stop('1930'), [sheet('ankara-1930-umumi-insaat')])).toBe('yaklaşık 1930, Plan: Umumi İnşaat Planı');
     });
 
@@ -94,12 +110,12 @@ describe('words', () => {
 
     it('titles the document', () => {
         expect(documentTitle(STOPS[TODAY], [])).toBe('Harita Ankara');
-        expect(documentTitle(stop('1940'), [sheet('ibrahimsaricicek-1940')])).toBe('1940 · Harita — Harita Ankara');
+        expect(documentTitle(stop('1940'), [sheet('ibrahimsaricicek-1940')])).toBe('1940 · İnönü Ansiklopedisi planı — Harita Ankara');
         expect(documentTitle(stop('1939'), stop('1939').pile)).toBe('1939 · 5 hava fotoğrafı — Harita Ankara');
     });
 
     it('titles the undated stop', () => {
-        expect(documentTitle(STOPS[0], [sheet('ankara-resimli-eglenceli')]))
+        expect(documentTitle(UNDATED_STOP, [UNDATED]))
             .toBe('Tarihsiz · Resimli Ankara — Harita Ankara');
     });
 
