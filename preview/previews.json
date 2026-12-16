@@ -1,6 +1,6 @@
 {
   "siteBase": "/haritaANKARA",
-  "default": "codex-feature-historical-explorer",
+  "default": "sade-tasarim",
   "previews": [
     {
       "slug": "upstream-master",
@@ -8,6 +8,13 @@
       "note": "saricicekibrahim/haritaankara master (karşılaştırma tabanı)",
       "repo": "saricicekibrahim/haritaankara",
       "ref": "master"
+    },
+    {
+      "slug": "sade-tasarim",
+      "label": "Sade Tasarım",
+      "note": "Yıl cetvelli sade arayüz",
+      "repo": "omcoskun/haritaANKARA",
+      "ref": "feat/sade-tasarim"
     },
     {
       "slug": "codex-feature-historical-explorer",
