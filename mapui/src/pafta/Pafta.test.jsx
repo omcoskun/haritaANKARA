@@ -196,7 +196,7 @@ describe('Pafta', () => {
     });
 
     it('renders the Turkish texts of the static frame', () => {
-        const texts = ['Bugün', 'Katmanlar', 'Yıllar', 'Hakkında ve kaynaklar', 'Ömer Mert Coşkun', 'Harita Ankara nedir?'];
+        const texts = ['Bugün', 'Katmanlar', 'Yıllar', 'Hakkında ve kaynaklar', 'Ömer Mert COŞKUN', 'Harita Ankara nedir?'];
         for (const text of texts) expect(RENDERED).toContain(text);
         // r6: no name on the plate, no ruler, no hint, no caption in the band.
         for (const text of ['HARİTA ANKARA', 'Zaman cetveli', 'Bir yıl seçin, eski Ankara’yı görün.']) {

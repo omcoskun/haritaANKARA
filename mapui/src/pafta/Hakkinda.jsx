@@ -38,14 +38,16 @@ export default function Hakkinda({ kutu, onKapat, onKapandi }) {
                 </div>
                 <footer className="hakkinda__alt">
                     <div className="hakkinda__kisi">
-                        <span className="hakkinda__ad">İbrahim Sarıçiçek</span>
+                        <span className="hakkinda__ad">İbrahim SARIÇİÇEK</span>
                         <a href="mailto:ibrahimsaricicek@gmail.com">E-posta</a>
                         <a href="https://www.linkedin.com/in/ibrahimsaricicek/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
                         <a href="https://github.com/saricicekibrahim/haritaANKARA" target="_blank" rel="noopener noreferrer">GitHub</a>
                     </div>
                     <div className="hakkinda__kisi">
-                        <span className="hakkinda__ad">Ömer Mert Coşkun</span>
-                        <a href="https://www.linkedin.com/in/mertc6" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                        <span className="hakkinda__ad">Ömer Mert COŞKUN</span>
+                        <a href="mailto:mertc0604@gmail.com">E-posta</a>
+                        <a href="https://www.linkedin.com/in/omcoskun/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                        <a href="https://github.com/omcoskun" target="_blank" rel="noopener noreferrer">GitHub</a>
                     </div>
                 </footer>
             </div>

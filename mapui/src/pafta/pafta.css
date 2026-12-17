@@ -842,36 +842,40 @@ symbol .kalin {
     white-space: nowrap;
 }
 
+/* r8: the two names side by side, each a link to their LinkedIn. */
 .bilgi__kisiler {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
     margin: 0;
-    padding: 0;
+    padding: 0 16px;
     list-style: none;
     border-top: 1px solid var(--kagit-3);
 }
 
 .kaynak__metin .bilgi__kisi {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
     min-height: var(--dokunma);
-    padding: 0 16px;
+    font-size: 14.5px;
+    font-weight: 500;
+    white-space: nowrap;
 }
 
 .bilgi__kisi:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--murekkep);
+    outline: 2px solid var(--murekkep);
+    outline-offset: 2px;
 }
 
-.bilgi__ad {
-    font-size: 15px;
-    font-weight: 500;
-}
+/* The smallest phones: a little smaller, so the two names still share one line. */
+@media (max-width: 359px) {
+    .bilgi__kisiler {
+        gap: 0 14px;
+    }
 
-.bilgi__bag {
-    font-size: 13.5px;
-    color: var(--murekkep-2);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    .kaynak__metin .bilgi__kisi {
+        font-size: 13px;
+    }
 }
 
 @media (hover: hover) {
@@ -881,8 +885,9 @@ symbol .kalin {
         text-underline-offset: 3px;
     }
 
-    .bilgi__kisi:hover {
-        background: var(--kagit-2);
+    .kaynak__metin .bilgi__kisi:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
     }
 }
 
@@ -1963,7 +1968,7 @@ symbol .kalin {
     }
 }
 
-/* The smallest phones: narrower buttons keep İbrahim Sarıçiçek's three on one line. */
+/* The smallest phones: narrower buttons keep each person's three on one line. */
 @media (max-width: 359px) {
     .hakkinda__alt .hakkinda__kisi a {
         padding: 0 10px;

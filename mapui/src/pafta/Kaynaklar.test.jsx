@@ -38,8 +38,8 @@ describe('Kaynaklar', () => {
         ];
         expect(KAYNAKLAR.map(kaynak => kaynak.metin)).toEqual(metinler);
         expect(KISILER).toEqual([
-            { href: 'https://www.linkedin.com/in/ibrahimsaricicek/', ad: 'İbrahim Sarıçiçek' },
-            { href: 'https://www.linkedin.com/in/mertc6', ad: 'Ömer Mert Coşkun' },
+            { href: 'https://www.linkedin.com/in/ibrahimsaricicek/', ad: 'İbrahim SARIÇİÇEK' },
+            { href: 'https://www.linkedin.com/in/omcoskun/', ad: 'Ömer Mert COŞKUN' },
         ]);
         const html = renderToStaticMarkup(<Kaynaklar acik={false} onToggle={() => {}} />);
         const panel = html.slice(html.indexOf('id="kaynak-metin"'));
@@ -50,14 +50,15 @@ describe('Kaynaklar', () => {
             onceki = konum;
             expect(panel).toContain(`href="${hrefler[sira]}"`);
         });
-        // The last two rows of the box: İbrahim Sarıçiçek, then Ömer Mert Coşkun.
-        const satirlar = Array.from(panel.matchAll(/<li><a class="bilgi__kisi" href="([^"]*)"[^>]*><span class="bilgi__ad">([^<]*)<\/span><span class="bilgi__bag">LinkedIn<\/span><\/a><\/li>/g),
+        // The last row of the box: İbrahim SARIÇİÇEK, then Ömer Mert COŞKUN; the name is the link.
+        expect(panel).not.toContain('>LinkedIn<');
+        const satirlar = Array.from(panel.matchAll(/<li><a class="bilgi__kisi" href="([^"]*)"[^>]*>([^<]*)<\/a><\/li>/g),
             match => [match[2], match[1]]);
         expect(satirlar).toEqual([
-            ['İbrahim Sarıçiçek', 'https://www.linkedin.com/in/ibrahimsaricicek/'],
-            ['Ömer Mert Coşkun', 'https://www.linkedin.com/in/mertc6'],
+            ['İbrahim SARIÇİÇEK', 'https://www.linkedin.com/in/ibrahimsaricicek/'],
+            ['Ömer Mert COŞKUN', 'https://www.linkedin.com/in/omcoskun/'],
         ]);
-        expect(panel.indexOf('İbrahim Sarıçiçek')).toBeGreaterThan(panel.indexOf('Haritayı düzelt'));
+        expect(panel.indexOf('İbrahim SARIÇİÇEK')).toBeGreaterThan(panel.indexOf('Haritayı düzelt'));
         expect(panel.match(/target="_blank"/g)).toHaveLength(7);
         expect(panel.match(/rel="noopener noreferrer"/g)).toHaveLength(7);
     });

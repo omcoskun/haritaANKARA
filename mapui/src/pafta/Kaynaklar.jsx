@@ -8,14 +8,14 @@ export const KAYNAKLAR = [
     { href: 'https://www.mapbox.com/contribute/', metin: 'Haritayı düzelt' },
 ];
 
-// The two people behind the site, last in the box: nearest to the button.
+// The two people behind the site, last in the box (nearest to the button), side by side; each
+// name is the link to their LinkedIn.
 export const KISILER = [
-    { href: 'https://www.linkedin.com/in/ibrahimsaricicek/', ad: 'İbrahim Sarıçiçek' },
-    { href: 'https://www.linkedin.com/in/mertc6', ad: 'Ömer Mert Coşkun' },
+    { href: 'https://www.linkedin.com/in/ibrahimsaricicek/', ad: 'İbrahim SARIÇİÇEK' },
+    { href: 'https://www.linkedin.com/in/omcoskun/', ad: 'Ömer Mert COŞKUN' },
 ];
 
-export const TANITIM = 'Ankara’nın eski haritaları, planları ve hava fotoğrafları, bugünün uydu görüntüsünün üzerinde. '
-    + 'Görüntüler internetten derlendi ve tek tek koordinatlandırıldı.';
+export const TANITIM = 'Ankara’nın eski haritaları, planları ve hava fotoğrafları, bugünün uydu görüntüsünün üzerinde.';
 
 // The map licences ask for the credits to be seen at first; after that they may fold behind the "i".
 export const ILK_SURE = 5000;
@@ -97,10 +97,7 @@ export default class Kaynaklar extends React.Component {
                     <ul className="bilgi__kisiler">
                         {KISILER.map(kisi => (
                             <li key={kisi.href}>
-                                <a className="bilgi__kisi" href={kisi.href} {...YENI_SEKME}>
-                                    <span className="bilgi__ad">{kisi.ad}</span>
-                                    <span className="bilgi__bag">LinkedIn</span>
-                                </a>
+                                <a className="bilgi__kisi" href={kisi.href} title={`${kisi.ad}, LinkedIn`} {...YENI_SEKME}>{kisi.ad}</a>
                             </li>
                         ))}
                     </ul>
