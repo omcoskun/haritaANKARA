@@ -334,7 +334,11 @@ export default class Pafta extends React.Component {
             if (target) target.focus({ preventScroll: true });
         } else if (this.odakDonecek) {
             const acan = once === 'secici' ? this.seciciAcan : null;
-            if (!(acan && document.contains(acan) && odaklan(acan))) odaklan(byId(YUZEYLER[once].trigger));
+            if (!(acan && document.contains(acan) && odaklan(acan))) {
+                // Katmanlar opens from the plate, the band or the menu (AYARLAR): with no button
+                // of its own in sight, the menu's button takes the focus back.
+                if (!odaklan(byId(YUZEYLER[once].trigger)) && once === 'tumu') odaklan(byId(YUZEYLER.menu.trigger));
+            }
         }
         if (once === 'secici' && simdi !== 'secici') this.seciciAcan = null;
         this.odakDonecek = false;

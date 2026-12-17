@@ -5,6 +5,8 @@ const KAYMA_PX = 8; // the row scrolled this far under the finger: that was a sw
 const UC_PX = 4; // this close to an end of the row, that end does not fade
 const SATIR_PX = 16; // a wheel that counts in lines: about one line of text per line
 const DURDU_MS = 140; // no scroll for this long (and no finger on the row): the row has come to rest
+const TEKER_ADIM_PX = 40; // this much vertical wheel or trackpad turns the wheel by one year
+const TEKER_ARA_MS = 250; // a pause this long starts a new turn of the wheel
 
 // A tap on a year. With a selector to open (acilir: the band shows the r5 caption and picker),
 // the year on the map with several images opens (or closes) it. Without one (r6), the year on
@@ -90,8 +92,13 @@ export default function YilSeridi({
     const liste = useRef(null);
     const ilk = useRef(true);
     const basis = useRef(null); // where the row stood when the finger came down
-    const otomatik = useRef(true); // the row is rolling by itself (to the year on the map), not by hand
+    // Only a scroll the visitor made may choose a year: a finger or a wheel on the row (dokunma)
+    // that then moved it (elle). The row's own rolls, a clamp after the years were filtered or a
+    // resize choose nothing.
+    const dokunma = useRef(false);
+    const elle = useRef(false);
     const parmak = useRef(false); // a finger is on the row
+    const birikim = useRef({ px: 0, zaman: 0, hedef: -1 }); // a wheel turning one year at a time
     const durdu = useRef(null); // the timer that waits for the row to come to rest
     const ortaRef = useRef(-1); // the year in the middle while the row turns
     const sonDeger = useRef({ index, onSec });
@@ -138,10 +145,12 @@ export default function YilSeridi({
         durdu.current = null;
         const node = liste.current;
         if (!node || parmak.current) return;
-        const elle = !otomatik.current;
-        otomatik.current = false;
+        const elden = elle.current;
+        elle.current = false;
+        dokunma.current = false;
+        birikim.current.hedef = -1;
         ortayiIsaretle(-1);
-        if (!elle || node.dataset.teker !== '1') return;
+        if (!elden || node.dataset.teker !== '1') return;
         const i = ortaBul();
         const { index: simdi, onSec: sec } = sonDeger.current;
         if (i >= 0 && i !== simdi) sec(i);
@@ -151,7 +160,8 @@ export default function YilSeridi({
         kenar();
         const node = liste.current;
         if (!node || node.dataset.teker !== '1') return;
-        if (!otomatik.current) {
+        if (dokunma.current) elle.current = true;
+        if (elle.current) {
             const i = ortaBul();
             if (i >= 0 && ortaRef.current !== -1 && i !== ortaRef.current) titret();
             ortayiIsaretle(i);
@@ -165,8 +175,8 @@ export default function YilSeridi({
         if (!node) return undefined;
         const bas = () => {
             parmak.current = true;
-            otomatik.current = false;
-            ortaRef.current = ortaBul();
+            dokunma.current = true;
+            ortayiIsaretle(ortaBul());
         };
         const birak = () => {
             parmak.current = false;
@@ -184,15 +194,19 @@ export default function YilSeridi({
         };
     }, []);
 
-    // Rolls the year on the map to the middle of the row (by itself: no tick, no new year).
+    // Rolls the year on the map to the middle of the row (by itself: no tick, no new year). With
+    // no year of the row on the map (a point filter that leaves it out) the row only settles.
     const ortala = yumusak => {
         const node = liste.current;
         if (!node) return;
         kenar();
+        if (!parmak.current) {
+            dokunma.current = false;
+            elle.current = false;
+        }
         const secili = node.querySelector('[aria-current="true"]');
         if (!secili || !node.clientWidth) return;
         const left = Math.max(0, secili.offsetLeft - (node.clientWidth - secili.offsetWidth) / 2);
-        otomatik.current = true;
         if (typeof node.scrollTo === 'function') node.scrollTo({ left, behavior: yumusak ? 'smooth' : 'auto' });
         else node.scrollLeft = left;
         kenar();
@@ -205,7 +219,7 @@ export default function YilSeridi({
         const yumusak = !ilk.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         ilk.current = false;
         ortala(yumusak);
-    }, [index]);
+    }, [index, stops.map(stop => stop.key).join(' ')]); // a filtered row is another row
 
     // A window made wider may fit the whole row (or no longer fit it).
     useEffect(() => {
@@ -242,13 +256,37 @@ export default function YilSeridi({
         if (dugme) dugme.focus({ preventScroll: true });
     };
 
-    // A mouse wheel turns vertically; while the row scrolls, it moves the row sideways.
+    // A mouse wheel or a trackpad turns vertically; while the row scrolls, it moves the row
+    // sideways. As a wheel the row snaps to every year, so small steps would snap straight back:
+    // they add up, and every TEKER_ADIM_PX turns it by one year. A sideways swipe scrolls natively.
     const teker = event => {
         const node = liste.current;
         if (!node || node.scrollWidth <= node.clientWidth) return;
+        dokunma.current = true;
         if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-        otomatik.current = false;
-        node.scrollLeft += event.deltaMode === 1 ? event.deltaY * SATIR_PX : event.deltaY;
+        const fark = event.deltaMode === 1 ? event.deltaY * SATIR_PX : event.deltaY;
+        if (node.dataset.teker !== '1') {
+            node.scrollLeft += fark;
+            return;
+        }
+        const b = birikim.current;
+        const simdi = Date.now();
+        if (simdi - b.zaman > TEKER_ARA_MS) b.px = 0;
+        b.zaman = simdi;
+        b.px += fark;
+        if (Math.abs(b.px) < TEKER_ADIM_PX) return;
+        const yon = Math.sign(b.px);
+        b.px = 0;
+        const son = node.children.length - 1;
+        const nereden = b.hedef >= 0 ? b.hedef : ortaBul();
+        const hedef = Math.min(son, Math.max(0, nereden + yon));
+        if (hedef === nereden || !node.children[hedef]) return;
+        b.hedef = hedef;
+        const kutu = node.getBoundingClientRect();
+        const li = node.children[hedef].getBoundingClientRect();
+        const kay = li.left + li.width / 2 - (kutu.left + node.clientWidth / 2);
+        if (typeof node.scrollBy === 'function') node.scrollBy({ left: kay, behavior: 'smooth' });
+        else node.scrollLeft += kay;
     };
 
     const altta = new Set(alttakiler);
