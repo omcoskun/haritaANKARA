@@ -42,7 +42,7 @@ const layerDefinitions = [
     {
         id: "ibrahimsaricicek-1924",
         kiyasAd: "Türkçe",
-        ad: "Ankara Şehir Haritası",
+        ad: "Şehir Haritası (Türkçe)",
         source: "mapbox://omcoskun.ankara-1924-v2",
         minzoom: 0,
         maxzoom: 22,
@@ -52,7 +52,7 @@ const layerDefinitions = [
     },
     {
         id: "ibrahimsaricicek-1934",
-        ad: "Ankara Civarının Planı",
+        ad: "Jansen Ankara Civarı Haritası",
         source: "mapbox://omcoskun.ankara-1934",
         minzoom: 0,
         maxzoom: 22,
@@ -63,7 +63,7 @@ const layerDefinitions = [
     },
     {
         id: "ibrahimsaricicek-1940",
-        ad: "İnönü Ansiklopedisi planı",
+        ad: "İnönü Ansiklopedisi",
         source: "mapbox://omcoskun.ankara-1940",
         minzoom: 0,
         maxzoom: 22,
@@ -251,7 +251,7 @@ const layerDefinitions = [
     {
         id: "ankara-1924-orijinal",
         kiyasAd: "Osmanlıca",
-        ad: "Osmanlıca aslı",
+        ad: "Şehir Haritası (Osmanlıca)",
         source: "mapbox://ibrahimsaricicek.ankara-1924-orijinal",
         minzoom: 0,
         maxzoom: 22,

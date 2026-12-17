@@ -296,7 +296,7 @@ describe('[R2] the divider and an open card keep out of each other\'s way (8.6)'
 
 describe('the labels choose the side the ruler changes', () => {
     const bilgi = (taraf, bugun = false) => ({
-        sol: { kisa: '1924 · Türkçe', etiket: `Sol taraf, 1924, Ankara Şehir Haritası. ${taraf === 'sol' ? 'Cetvel bu tarafı değiştiriyor.' : 'Bu tarafı değiştir.'}` },
+        sol: { kisa: '1924 · Türkçe', etiket: `Sol taraf, 1924, Şehir Haritası (Türkçe). ${taraf === 'sol' ? 'Cetvel bu tarafı değiştiriyor.' : 'Bu tarafı değiştir.'}` },
         sag: { kisa: bugun ? 'Bugün' : '1924 · Osmanlıca', etiket: 'Sağ taraf, …', bugun },
         taraf,
         degerMetni: d => `Sol 1924 Türkçe yüzde ${d}, sağ 1924 Osmanlıca yüzde ${100 - d}`
@@ -305,7 +305,7 @@ describe('the labels choose the side the ruler changes', () => {
     it('renders two pressed-state buttons in a named group, the active one underlined, no tick', () => {
         const html = renderToStaticMarkup(<Ayrac acik konum={50} genislik={1000} bilgi={bilgi('sol')} onKonum={vi.fn()} onBitti={vi.fn()} />);
         expect(html).toContain('role="group" aria-label="Cetvelle değiştirilecek taraf"');
-        expect(html).toMatch(/<button type="button" class="ayrac__etiket ayrac__etiket--sol ayrac__etiket--etkin" id="ayrac-sol" aria-pressed="true" aria-label="Sol taraf, 1924, Ankara Şehir Haritası. Cetvel bu tarafı değiştiriyor."/);
+        expect(html).toMatch(/<button type="button" class="ayrac__etiket ayrac__etiket--sol ayrac__etiket--etkin" id="ayrac-sol" aria-pressed="true" aria-label="Sol taraf, 1924, Şehir Haritası \(Türkçe\). Cetvel bu tarafı değiştiriyor."/);
         expect(html).toContain('id="ayrac-sag" aria-pressed="false"');
         expect(html).not.toContain('#i-tik');
         expect(html).toContain('<span class="ayrac__yazi">1924 <span class="ayrac__nokta">·</span> Türkçe</span>');

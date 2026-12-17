@@ -112,11 +112,12 @@ function ayirici(secim, karsi) {
 
 const tekYil = side => (side.length === 1 ? side[0] : null);
 
-// The short label by the divider: "1924", "1924 · Türkçe", "1939", "1939 + 2 yıl".
+// The short label by the divider: "1924", "1924 · Türkçe", "1939", "1924 + 1925" (every year
+// open on that side, oldest first; never a count such as "+ 1 yıl").
 function kisaEtiket(side, other) {
     if (!side.length) return 'Bugün';
     const top = side[side.length - 1];
-    if (side.length > 1) return `${secimYili(top)} + ${side.length - 1} yıl`;
+    if (side.length > 1) return side.map(secimYili).join(' + ');
     const word = ayirici(top, tekYil(other));
     return word ? `${secimYili(top)} · ${word}` : secimYili(top);
 }
@@ -131,7 +132,7 @@ function baslikParcasi(side, other) {
     return word ? `${secimYili(secim)} ${word}` : secimYili(secim);
 }
 
-// A side read out: "1924, Ankara Şehir Haritası", "Bugün".
+// A side read out: "1924, Şehir Haritası (Türkçe)", "Bugün".
 function uzunAd(side) {
     if (!side.length) return 'Bugün';
     const top = side[side.length - 1];
@@ -256,14 +257,14 @@ function seritBasligi(layers) {
 }
 
 // The cards' heading after the year: the name the year's first sheet shares with its comparison
-// names ("Ankara Şehir Haritası"), otherwise the kind ("Planlar").
+// names ("Şehir Haritası (Türkçe)"), otherwise the kind ("Planlar").
 function kartBasligi(stop) {
     const [first] = stop.layers;
     if (first && first.ad && first.kiyasAd) return first.ad;
     return seritBasligi(stop.layers);
 }
 
-// A card's name: the name read off the sheet where it is not the heading ("Osmanlıca aslı"),
+// A card's name: the name read off the sheet where it is not the heading ("Şehir Haritası (Osmanlıca)"),
 // otherwise its comparison name ("Türkçe", "Yenişehir"), otherwise its own name or kind.
 function kartAdi(layer, baslik) {
     if (layer.ad && layer.ad !== baslik) return layer.ad;
@@ -281,7 +282,7 @@ const ikisi = layers => (new Set(layers.map(layer => layer.category)).size === 1
  *   { index, tur: 'serit' | 'kart', baslik, baslikYil, baslikAd, sayac, acik,
  *     tumu: { acik, ids } | null, tumuAc, bugun, kiyas: { metin, id } | null, satirlar: [row] }
  *   row  { id, ad, kart, tur, secili, kapali, ekranda, disarida, kiyas: { metin, pasif } | null }
- * baslik is the whole heading ("Hava fotoğrafları", "1924 · Ankara Şehir Haritası"); baslikYil
+ * baslik is the whole heading ("Hava fotoğrafları", "1924 · Şehir Haritası (Türkçe)"); baslikYil
  * and baslikAd its two parts ('' and the name on a strip). tumuAc: "Tümünü aç" is offered (a
  * strip with a closed picture). ekranda: the sheet is open and shows on the map (state.ekranda,
  * kept by denetim.js). kiyas: the cards' "İki haritayı karşılaştır", the other sheet of a year of

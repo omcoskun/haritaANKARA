@@ -76,7 +76,7 @@ describe('listeAdi', () => {
     it('keeps a name of the sheet\'s own', () => {
         expect(listeAdi(named('Jansen Yenişehir', 'plan'))).toBe('Jansen Yenişehir');
         expect(listeAdi(named('Resimli Ankara'))).toBe('Resimli Ankara');
-        expect(listeAdi(named('İnönü Ansiklopedisi planı'))).toBe('İnönü Ansiklopedisi planı');
+        expect(listeAdi(named('İnönü Ansiklopedisi'))).toBe('İnönü Ansiklopedisi');
         expect(listeAdi(sheet('ibrahimsaricicek-1960'))).toBe('');
     });
 
@@ -93,9 +93,9 @@ describe('words', () => {
         expect(sheetName(sheet('ibrahimsaricicek-1960'))).toBe('Harita');
         expect(sheetSub(sheet('ibrahimsaricicek-1960'))).toBe('');
         expect(sheetName(sheet('ibrahimsaricicek-1967'))).toBe('Ankara haritası');
-        expect(sheetName(sheet('ibrahimsaricicek-1940'))).toBe('İnönü Ansiklopedisi planı');
+        expect(sheetName(sheet('ibrahimsaricicek-1940'))).toBe('İnönü Ansiklopedisi');
         expect(sheetSub(sheet('ibrahimsaricicek-1940'))).toBe('Harita');
-        expect(sheetName(sheet('ankara-1924-orijinal'))).toBe('Osmanlıca aslı');
+        expect(sheetName(sheet('ankara-1924-orijinal'))).toBe('Şehir Haritası (Osmanlıca)');
         expect(sheetName(sheet('ankara-jansen-angora'))).toBe('Jansen Angora bölgeleme');
         expect(sheetSub(sheet('ankara-jansen-angora'))).toBe('Plan');
         expect(ownName(sheet('ankara-1960s'))).toBe('1960’lar');
@@ -111,7 +111,7 @@ describe('words', () => {
 
     it('builds the ruler value text of the spec', () => {
         expect(valueText(STOPS[TODAY], [])).toBe('Bugün, uydu görüntüsü');
-        expect(valueText(stop('1940'), [sheet('ibrahimsaricicek-1940')])).toBe('1940, Harita: İnönü Ansiklopedisi planı');
+        expect(valueText(stop('1940'), [sheet('ibrahimsaricicek-1940')])).toBe('1940, Harita: İnönü Ansiklopedisi');
         expect(valueText(stop('1928'), [sheet('ankara-jansen-angora')])).toBe('1928, Plan: Jansen Angora bölgeleme, 5 görüntüden 3.');
         expect(valueText(UNDATED_STOP, [UNDATED])).toBe('Tarihsiz, Harita: Resimli Ankara');
         expect(valueText(stop('1965'), [sheet('ankara-resimli-eglenceli')])).toBe('1965, Harita: Resimli Ankara');
@@ -132,7 +132,7 @@ describe('words', () => {
 
     it('titles the document', () => {
         expect(documentTitle(STOPS[TODAY], [])).toBe('Harita Ankara');
-        expect(documentTitle(stop('1940'), [sheet('ibrahimsaricicek-1940')])).toBe('1940 · İnönü Ansiklopedisi planı — Harita Ankara');
+        expect(documentTitle(stop('1940'), [sheet('ibrahimsaricicek-1940')])).toBe('1940 · İnönü Ansiklopedisi — Harita Ankara');
         expect(documentTitle(stop('1939'), stop('1939').pile)).toBe('1939 · 5 hava fotoğrafı — Harita Ankara');
     });
 
