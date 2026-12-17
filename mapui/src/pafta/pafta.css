@@ -1491,6 +1491,35 @@ symbol .kalin {
     }
 }
 
+/* r8: the row is a slider for the mouse too (YilSeridi sets data-surukle while it is dragged):
+   no text is picked up on the way, a finger on a row that fits drags along it instead of
+   panning, and the row follows the pointer freely until it is let go. */
+.serit__liste {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.serit__liste:not([data-teker]) {
+    touch-action: pan-y;
+}
+
+.serit__liste[data-surukle] {
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+}
+
+.serit__liste[data-surukle],
+.serit__liste[data-surukle] * {
+    cursor: grabbing;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .serit__liste,
+    .serit__liste .serit__yil {
+        cursor: grab;
+    }
+}
+
 /* ---- r6: the band is the row of years, with Karşılaştır at its right end ------------------
    .bant--serit: the row of years at every width (no proportional ruler, AYARLAR.oransalCetvel).
    .bant--sade: and no caption either (AYARLAR.bantKunye), so the r5 grid gives way to one flex

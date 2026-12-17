@@ -7,6 +7,7 @@ const SATIR_PX = 16; // a wheel that counts in lines: about one line of text per
 const DURDU_MS = 140; // no scroll for this long (and no finger on the row): the row has come to rest
 const TEKER_ADIM_PX = 40; // this much vertical wheel or trackpad turns the wheel by one year
 const TEKER_ARA_MS = 250; // a pause this long starts a new turn of the wheel
+const SURUKLE_PX = 6; // a mouse (or a finger on a row that fits) moved this far: a drag, not a click
 
 // A tap on a year. With a selector to open (acilir: the band shows the r5 caption and picker),
 // the year on the map with several images opens (or closes) it. Without one (r6), the year on
@@ -43,6 +44,15 @@ export function ortadaki(orta, merkezler) {
     return en;
 }
 
+// One step of a wheel over a row that fits (r8): the year before or after `index`, or null at an
+// end. With no year of the row on the map, the first step goes to the first or the last year.
+export function adimHedefi(index, yon, count) {
+    if (!count || !yon) return null;
+    if (index < 0 || index >= count) return yon > 0 ? 0 : count - 1;
+    const hedef = Math.min(count - 1, Math.max(0, index + yon));
+    return hedef === index ? null : hedef;
+}
+
 // Whether the years overflow the row even at their narrowest (then the row turns like a wheel).
 // genislikler: the boxes as they are now; bosluk: the row's own padding at its narrowest.
 export function sigmiyor(genislikler, satir, bosluk = 20) {
@@ -74,6 +84,9 @@ export function tusHedefi(key, index, count) {
  * tick (titresim.js). A tapped year rolls to the middle with a tick.
  * One tab stop: the year on the map; the arrow keys choose the year before or after it, Home and
  * End the first and the last. A vertical wheel scrolls the row sideways.
+ * It is a slider with a mouse too (r8): where the row fits, pressing and dragging along it brings
+ * the year under the pointer onto the map as it passes, and a wheel or a trackpad steps one year
+ * at a time; where it turns like a wheel, the mouse drags it as a finger would.
  *
  * Props:
  *   stops       the stops of the catalog (katalog.js)
@@ -101,6 +114,8 @@ export default function YilSeridi({
     const birikim = useRef({ px: 0, zaman: 0, hedef: -1 }); // a wheel turning one year at a time
     const durdu = useRef(null); // the timer that waits for the row to come to rest
     const ortaRef = useRef(-1); // the year in the middle while the row turns
+    const surukle = useRef(null); // a press of the mouse (or a finger on a row that fits) on the row
+    const tikEngel = useRef(false); // a drag just ended: the click it sends chooses nothing
     const sonDeger = useRef({ index, onSec });
     sonDeger.current = { index, onSec };
 
@@ -183,13 +198,97 @@ export default function YilSeridi({
             clearTimeout(durdu.current);
             durdu.current = setTimeout(yerlesti, DURDU_MS);
         };
+        // r8: the mouse drags. On a row that fits it chooses the year under the pointer as it
+        // passes ('sec'; a finger does the same there); on a wheel it moves the row as a finger
+        // would ('tasi'), and the year that comes to rest in the middle comes onto the map. A
+        // finger on a wheel scrolls it natively.
+        const surukBas = event => {
+            tikEngel.current = false;
+            if (event.button !== 0 || event.isPrimary === false) return;
+            const tasi = node.dataset.teker === '1';
+            if (tasi && event.pointerType === 'touch') return;
+            surukle.current = {
+                id: event.pointerId, x: event.clientX, sol: node.scrollLeft,
+                tur: tasi ? 'tasi' : 'sec', tip: event.pointerType, basladi: false, son: -1
+            };
+        };
+        const surukGit = event => {
+            const s = surukle.current;
+            if (!s || event.pointerId !== s.id) return;
+            const dx = event.clientX - s.x;
+            if (!s.basladi) {
+                if (Math.abs(dx) < SURUKLE_PX) return;
+                s.basladi = true;
+                try { node.setPointerCapture(event.pointerId); } catch (hata) { /* gone already */ }
+                node.dataset.surukle = s.tur;
+                if (s.tur === 'tasi') {
+                    parmak.current = true;
+                    dokunma.current = true;
+                    ortayiIsaretle(ortaBul());
+                }
+            }
+            if (s.tur === 'tasi') {
+                node.scrollLeft = s.sol - dx;
+                return;
+            }
+            const i = ortadaki(event.clientX, Array.from(node.children).map(li => {
+                const r = li.getBoundingClientRect();
+                return r.left + r.width / 2;
+            }));
+            const { index: simdi, onSec: sec } = sonDeger.current;
+            if (i < 0 || i === s.son || (s.son === -1 && i === simdi)) return;
+            s.son = i;
+            if (i === simdi) return;
+            if (s.tip !== 'mouse') titret();
+            sec(i);
+        };
+        const surukBit = event => {
+            const s = surukle.current;
+            if (!s || event.pointerId !== s.id) return;
+            surukle.current = null;
+            if (!s.basladi) return;
+            delete node.dataset.surukle;
+            tikEngel.current = event.type === 'pointerup';
+            if (s.tur !== 'tasi') return;
+            parmak.current = false;
+            const i = ortaBul();
+            const li = node.children[i];
+            if (li) {
+                const kutu = node.getBoundingClientRect();
+                const r = li.getBoundingClientRect();
+                const kay = r.left + r.width / 2 - (kutu.left + node.clientWidth / 2);
+                if (Math.abs(kay) > 1 && typeof node.scrollBy === 'function') node.scrollBy({ left: kay, behavior: 'smooth' });
+            }
+            clearTimeout(durdu.current);
+            durdu.current = setTimeout(yerlesti, DURDU_MS);
+        };
+        // The click a drag ends with is no choice of its own.
+        const tikla = event => {
+            if (!tikEngel.current) return;
+            tikEngel.current = false;
+            event.stopPropagation();
+            event.preventDefault();
+        };
         node.addEventListener('touchstart', bas, { passive: true });
         node.addEventListener('touchend', birak, { passive: true });
         node.addEventListener('touchcancel', birak, { passive: true });
+        node.addEventListener('pointerdown', surukBas);
+        node.addEventListener('pointermove', surukGit);
+        node.addEventListener('pointerup', surukBit);
+        node.addEventListener('pointercancel', surukBit);
+        node.addEventListener('click', tikla, true);
+        // Not passive: a wheel over the row turns the row, not the page (nor the browser's history).
+        node.addEventListener('wheel', teker, { passive: false });
         return () => {
             node.removeEventListener('touchstart', bas);
             node.removeEventListener('touchend', birak);
             node.removeEventListener('touchcancel', birak);
+            node.removeEventListener('pointerdown', surukBas);
+            node.removeEventListener('pointermove', surukGit);
+            node.removeEventListener('pointerup', surukBit);
+            node.removeEventListener('pointercancel', surukBit);
+            node.removeEventListener('click', tikla, true);
+            node.removeEventListener('wheel', teker);
             clearTimeout(durdu.current);
         };
     }, []);
@@ -259,11 +358,36 @@ export default function YilSeridi({
     // A mouse wheel or a trackpad turns vertically; while the row scrolls, it moves the row
     // sideways. As a wheel the row snaps to every year, so small steps would snap straight back:
     // they add up, and every TEKER_ADIM_PX turns it by one year. A sideways swipe scrolls natively.
+    // Where the row fits (r8) the wheel, or a sideways swipe, steps one year at a time onto the map.
+    // Only refs here: the listener is the first render's (see the effect above).
     const teker = event => {
         const node = liste.current;
-        if (!node || node.scrollWidth <= node.clientWidth) return;
+        if (!node) return;
+        if (node.scrollWidth <= node.clientWidth + 1) {
+            const fark = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+            if (!fark) return;
+            event.preventDefault();
+            const b = birikim.current;
+            const simdi = Date.now();
+            const { index: secili, onSec: sec } = sonDeger.current;
+            if (simdi - b.zaman > TEKER_ARA_MS) {
+                b.px = 0;
+                b.hedef = -1;
+            }
+            b.zaman = simdi;
+            b.px += event.deltaMode === 1 ? fark * SATIR_PX : fark;
+            if (Math.abs(b.px) < TEKER_ADIM_PX) return;
+            const yon = Math.sign(b.px);
+            b.px = 0;
+            const hedef = adimHedefi(b.hedef >= 0 ? b.hedef : secili, yon, node.children.length);
+            if (hedef === null) return;
+            b.hedef = hedef;
+            sec(hedef);
+            return;
+        }
         dokunma.current = true;
-        if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+        if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return; // a sideways swipe scrolls natively
+        event.preventDefault();
         const fark = event.deltaMode === 1 ? event.deltaY * SATIR_PX : event.deltaY;
         if (node.dataset.teker !== '1') {
             node.scrollLeft += fark;
@@ -293,7 +417,7 @@ export default function YilSeridi({
     const odakta = index >= 0 && index < stops.length ? index : 0; // the row's one tab stop
     return (
         <nav className="serit" aria-label={ad} onPointerDown={bastir} onFocus={onEngage}>
-            <ol className="serit__liste" ref={liste} onScroll={kaydirildi} onKeyDown={tus} onWheel={teker}>
+            <ol className="serit__liste" ref={liste} onScroll={kaydirildi} onKeyDown={tus}>
                 {stops.map((stop, i) => {
                     const secili = i === index;
                     const coklu = stop.count > 1;

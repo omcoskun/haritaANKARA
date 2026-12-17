@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect, vi } from 'vitest';
-import YilSeridi, { kenarDurumu, ortadaki, seritTiklamasi, sigmiyor, tusHedefi } from './YilSeridi';
+import YilSeridi, { adimHedefi, kenarDurumu, ortadaki, seritTiklamasi, sigmiyor, tusHedefi } from './YilSeridi';
 import { STOPS, TODAY, stopIndexByKey } from './katalog';
 
 const render = props => renderToStaticMarkup(<YilSeridi stops={STOPS} index={TODAY} onSec={vi.fn()} {...props} />);
@@ -102,5 +102,17 @@ describe('YilSeridi', () => {
         expect(sigmiyor(Array(24).fill(64).concat(96), 290)).toBe(true);
         // A row whose boxes have grown to fill it exactly still fits.
         expect(sigmiyor([100, 100, 170], 390)).toBe(false);
+    });
+
+    it('r8: a wheel over a row that fits steps one year, and stops at the ends', () => {
+        expect(adimHedefi(3, 1, 10)).toBe(4);
+        expect(adimHedefi(3, -1, 10)).toBe(2);
+        expect(adimHedefi(9, 1, 10)).toBeNull();
+        expect(adimHedefi(0, -1, 10)).toBeNull();
+        // No year of the row on the map: the first step goes to an end.
+        expect(adimHedefi(-1, 1, 10)).toBe(0);
+        expect(adimHedefi(-1, -1, 10)).toBe(9);
+        expect(adimHedefi(2, 0, 10)).toBeNull();
+        expect(adimHedefi(0, 1, 0)).toBeNull();
     });
 });
