@@ -1,7 +1,7 @@
 {
   "base": "/haritaANKARA",
   "default": "sade-tasarim",
-  "generatedAt": "2026-12-17T21:48:53.813Z",
+  "generatedAt": "2026-12-17T22:00:38.800Z",
   "previews": [
     {
       "slug": "upstream-master",
@@ -19,8 +19,8 @@
       "note": "Yıl cetvelli sade arayüz",
       "repo": "omcoskun/haritaANKARA",
       "ref": "feat/sade-tasarim",
-      "sha": "4c2bde6f7bacd79917554cbdcc3d8b829a809683",
-      "builtAt": "2026-12-17T21:48:53.301Z",
+      "sha": "a9b8f71accbc1b353049616c109683c572a5baf0",
+      "builtAt": "2026-12-17T22:00:38.318Z",
       "status": "ok"
     },
     {
