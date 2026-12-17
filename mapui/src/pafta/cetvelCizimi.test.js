@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     stopPositions,
+    fitPositions,
+    shortYear,
     createCetvel,
     hitHandle,
     handleDirection,
@@ -26,6 +28,19 @@ describe('stopPositions', () => {
         const pos = stopPositions(STOPS, 1440, 2026);
         const gap = (a, b) => pos[STOPS.findIndex(s => s.key === b)] - pos[STOPS.findIndex(s => s.key === a)];
         expect(gap('1982', '1998')).toBeGreaterThan(gap('1928', '1929'));
+    });
+
+    it('fitPositions gives every gap its room and the rest by the years, or null', () => {
+        const stops = [1920, 1921, 1960].map(year => ({ kind: 'year', year }));
+        const pos = fitPositions(stops, 232, 2026, [40, 40]);
+        expect(pos[0]).toBe(16);
+        expect(pos[2]).toBeCloseTo(216, 6);
+        expect(pos[1] - pos[0]).toBeCloseTo(40 + 120 / 40, 6);
+        expect(fitPositions(stops, 90, 2026, [40, 40])).toBeNull();
+    });
+
+    it('shortYear writes the last two digits', () => {
+        expect(['1936', '~1930', 'Bugün', '?'].map(shortYear)).toEqual(['’36', '~’30', 'Bugün', '?']);
     });
 
     it('centres a single stop', () => {
@@ -178,7 +193,11 @@ function mountRuler({
         '.cetvel__cizim': drawing
     }[selector] || null);
     track._rect = { left: trackLeft, top: 0, right: trackLeft + width, bottom: height, width, height };
-    const context = { font: '', measureText: text => ({ width: String(text).length * 7 }) };
+    // About 7 px a character at 15 px, less in a smaller hand.
+    const context = {
+        font: '',
+        measureText: text => ({ width: (String(text).length * 7 * (parseFloat(/(\d+)px/.exec(context.font)?.[1]) || 15)) / 15 })
+    };
     const document = {
         activeElement: null,
         createElement: tag => {
@@ -647,8 +666,26 @@ describe('ruler pointer interaction', () => {
         expect(apiEnv.api.index).toBe(2);
     });
 
+    it('names every year, in a smaller hand or as ’21 when the track is narrow (r10)', () => {
+        const texts = env => env.drawing.children.filter(child => child.tag === 'g')
+            .map(g => g.children.find(child => child.tag === 'text'));
+        [[400, '15px'], [220, '13px'], [200, '12px']].forEach(([width, size]) => {
+            const env = mountRuler({ index: 4, width });
+            const labels = texts(env);
+            // Only the active year's small label gives way: the handle prints it above.
+            labels.forEach((text, i) => expect(text.classList.contains('gizli')).toBe(i === 4));
+            expect(env.root.style.setProperty).toHaveBeenCalledWith('--etiket', size);
+            env.api.set(5);
+            texts(env).forEach((text, i) => expect(text.classList.contains('gizli')).toBe(i === 5));
+            vi.unstubAllGlobals();
+            vi.stubGlobal('window', globalThis);
+        });
+        const env = mountRuler({ index: 4, width: 220 });
+        expect(texts(env).map(text => text.textContent)).toEqual(['?', '1920', '’21', '’22', '’23', '’24', '’25', 'Bugün']);
+    });
+
     it('outlines and names the years that lie under the active one', () => {
-        const env = mountRuler({ index: 6, width: 220 });
+        const env = mountRuler({ index: 6, width: 120 });
         const group = i => env.drawing.children.filter(child => child.tag === 'g')[i];
         const hidden = i => group(i).children.find(child => child.tag === 'text').classList.contains('gizli');
         const unnamed = [2, 3, 4].find(hidden);

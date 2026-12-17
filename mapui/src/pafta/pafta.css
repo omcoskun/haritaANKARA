@@ -1572,6 +1572,11 @@ symbol .kalin {
     margin: 0;
 }
 
+/* r10: the ruler is 4 px taller than the belt: the active year stands above the row of years. */
+.bant--sade .cetvel {
+    height: 66px;
+}
+
 .bant--sade .araclar {
     flex: none;
     margin-top: 0;
@@ -1584,7 +1589,7 @@ symbol .kalin {
 @media (min-width: 768px) {
     .pafta .bant.bant--sade {
         gap: 24px;
-        height: calc(72px + env(safe-area-inset-bottom));
+        height: calc(76px + env(safe-area-inset-bottom));
         padding: 4px max(16px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px, env(safe-area-inset-left));
     }
 
@@ -1612,16 +1617,17 @@ symbol .kalin {
     grid-area: cetvel;
     position: relative;
     align-self: stretch;
-    height: 62px;
+    height: 66px;
     min-width: 0;
-    --taban: 50.5px;
+    --taban: 54.5px;
 }
 
 .cetvel__iz {
     position: absolute;
     inset: 0;
     touch-action: none;
-    cursor: grab;
+    /* r10: the slide arrows of the live r5 ruler, on hover and while dragging. */
+    cursor: ew-resize;
     user-select: none;
     -webkit-user-select: none;
 }
@@ -1690,7 +1696,8 @@ symbol .kalin {
 
 .cetvel__etiket {
     font-family: var(--yazi);
-    font-size: 15px;
+    /* r10: 15 px, or smaller when that lets every year keep its name (cetvelCizimi.js). */
+    font-size: var(--etiket, 15px);
     font-weight: 400;
     fill: var(--murekkep-3);
     font-feature-settings: 'lnum';
@@ -1727,14 +1734,16 @@ symbol .kalin {
     clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
+.cetvel.suruklenirken,
 .cetvel.suruklenirken .cetvel__iz {
-    cursor: grabbing;
+    cursor: ew-resize;
 }
 
-/* The handle: the active year itself, 30/500 in ink, standing on the bar. */
+/* The handle: the active year itself, 30/500 in ink, standing above the row of years
+   (r10), so it never covers a neighbour. */
 .cetvel__tutamak {
     position: absolute;
-    bottom: 19px;
+    bottom: 36px;
     left: 0;
     padding: 0 4px;
     color: var(--murekkep);

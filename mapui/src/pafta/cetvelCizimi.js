@@ -18,7 +18,17 @@ import { titret } from './titresim';
 const SVG = 'http://www.w3.org/2000/svg';
 
 const PAD = 16; // the first and last stop keep this distance from the ends of the track
-const LABEL_FONT = '400 15px Jost, sans-serif'; // r5: the years 15 px, the active one 30/500 (CSS)
+// r10: every year keeps its name on the scale. The ruler tries these sizes in turn and takes
+// the first at which all the years stand side by side; the last ones write 1936 as ’36 (the
+// first year stays whole, so the century is never in doubt). Only a track too narrow for even
+// that falls back to naming as many years as fit. The active year is 30/500 above them (CSS).
+const LABEL_TIERS = [
+    { size: 15, gap: 8, short: false },
+    { size: 14, gap: 7, short: false },
+    { size: 13, gap: 6, short: false },
+    { size: 13, gap: 5, short: true },
+    { size: 12, gap: 4, short: true }
+];
 const LABEL_GAP = 8;
 const BELOW = 12; // r5: the baseline sits 12 px over the bottom; the years stand on it
 const BREAK = 24; // least gap that sets the undated pile apart from the scale
@@ -119,6 +129,36 @@ export function stopPositions(stops, width, thisYear, breakGap = BREAK) {
     return positions;
 }
 
+// Stop positions that leave every label room of its own: gap i is at least room[i] (half of
+// each neighbouring label plus the space between them), and only what is left over follows the
+// years that passed. Returns null when the labels do not fit side by side at all.
+export function fitPositions(stops, width, thisYear, room, breakGap = BREAK) {
+    const count = stops.length;
+    if (count < 2) return stopPositions(stops, width, thisYear, breakGap);
+    const usable = Math.max(1, width - PAD * 2);
+    const gaps = count - 1;
+    const isBreak = i => stops[i].kind === 'undated' || stops[i + 1].kind === 'undated';
+    const yearOf = stop => (stop.kind === 'today' ? thisYear : stop.year);
+    const least = [];
+    const weights = [];
+    for (let i = 0; i < gaps; i++) {
+        least.push(isBreak(i) ? Math.max(breakGap, room[i]) : room[i]);
+        weights.push(isBreak(i) ? 0 : Math.max(0, yearOf(stops[i + 1]) - yearOf(stops[i])));
+    }
+    const spare = usable - least.reduce((sum, value) => sum + value, 0);
+    if (spare < 0) return null;
+    const total = weights.reduce((sum, value) => sum + value, 0);
+    const positions = [PAD];
+    for (let i = 0; i < gaps; i++) {
+        const share = total ? (spare * weights[i]) / total : spare / gaps;
+        positions.push(positions[i] + least[i] + share);
+    }
+    return positions;
+}
+
+// 1936 -> ’36, ~1930 -> ~’30; "Bugün" and "?" stay as they are.
+export const shortYear = text => String(text).replace(/^(~?)\d{2}(\d{2})$/, '$1’$2');
+
 // A year with several images: its handle names how many and opens the selector when tapped.
 export const secilebilir = stop => Boolean(stop) && stop.count > 1;
 
@@ -162,17 +202,39 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
     let handleWidths = [];
     let byKeyboard = false;
     let pointerFocus = false;
+    let tier = LABEL_TIERS[0]; // the label size in use
+    let allNamed = false; // every year has its label on the scale
     const measure = document.createElement('canvas').getContext('2d');
-    const tickOf = stop => (stop.tick === undefined ? stop.label : stop.tick);
+    const firstYearIndex = stops.findIndex(stop => stop.kind === 'year');
+    const tickText = (i, t) => {
+        const text = stops[i].tick === undefined ? stops[i].label : stops[i].tick;
+        return t.short && i !== firstYearIndex ? shortYear(text) : text;
+    };
+    const tickOf = stop => tickText(stops.indexOf(stop), tier);
 
     input.min = '0';
     input.max = String(stops.length - 1);
     input.step = '1';
     input.value = String(index);
 
-    function labelWidth(text) {
-        measure.font = LABEL_FONT;
+    function labelWidth(text, t = tier) {
+        measure.font = `400 ${t.size}px Jost, sans-serif`;
         return Math.ceil(measure.measureText(text).width);
+    }
+
+    // The first size at which every year fits beside its neighbours, with the positions it gives.
+    function fitLabels() {
+        for (const t of LABEL_TIERS) {
+            const widths = stops.map((stop, i) => labelWidth(tickText(i, t), t));
+            const last = widths.length - 1;
+            // A label at an end is pushed inwards when half of it is wider than the padding.
+            const push = w => Math.max(0, w / 2 + 1 - PAD);
+            const room = widths.slice(1).map((w, i) => (widths[i] + w) / 2 + t.gap
+                + (i === 0 ? push(widths[0]) : 0) + (i === last - 1 ? push(w) : 0));
+            const positions = fitPositions(stops, width, thisYear, room);
+            if (positions) return { tier: t, positions };
+        }
+        return null;
     }
 
     function boxFor(i) {
@@ -188,7 +250,7 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         return { left: centre - w / 2, right: centre + w / 2, centre };
     }
 
-    const clash = (a, b, gap = LABEL_GAP) => a.left < b.right + gap && b.left < a.right + gap;
+    const clash = (a, b, gap = tier.gap) => a.left < b.right + gap && b.left < a.right + gap;
 
     // Labels that are always on: the two ends first, then whichever stop is farthest from the
     // labels already placed, until nothing more fits.
@@ -245,12 +307,21 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         if (rect.width < 10) return;
         width = rect.width;
         height = rect.height;
-        // The break beside the undated pile is wide enough to print "?" next to the first year.
-        let breakGap = BREAK;
-        if (stops.length > 1 && stops[0].kind === 'undated') {
-            breakGap = Math.max(BREAK, Math.ceil(labelWidth(tickOf(stops[0])) / 2 + labelWidth(tickOf(stops[1])) / 2 + LABEL_GAP + 2));
+        const fit = fitLabels();
+        allNamed = Boolean(fit);
+        if (fit) {
+            tier = fit.tier;
+            xs = fit.positions;
+        } else {
+            tier = LABEL_TIERS[LABEL_TIERS.length - 1];
+            // The break beside the undated pile is wide enough to print "?" next to the first year.
+            let breakGap = BREAK;
+            if (stops.length > 1 && stops[0].kind === 'undated') {
+                breakGap = Math.max(BREAK, Math.ceil(labelWidth(tickOf(stops[0])) / 2 + labelWidth(tickOf(stops[1])) / 2 + LABEL_GAP + 2));
+            }
+            xs = stopPositions(stops, width, thisYear, breakGap);
         }
-        xs = stopPositions(stops, width, thisYear, breakGap);
+        root.style.setProperty('--etiket', `${tier.size}px`);
         chooseLabels();
         measureHandles();
 
@@ -297,9 +368,9 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
                 group.appendChild(sheet);
                 sheets.push(sheet);
             }
-            // The year stands on the baseline, clear of its tick.
+            // The year stands just over its tick (r10: 9 px, to leave the big one room above).
             const text = svg('text', {
-                x: labelBoxes[i].centre, y: base - 11, 'text-anchor': 'middle', class: 'cetvel__etiket'
+                x: labelBoxes[i].centre, y: base - 9, 'text-anchor': 'middle', class: 'cetvel__etiket'
             });
             text.textContent = tickOf(stop);
             group.appendChild(text);
@@ -315,15 +386,13 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         handleContent(stops[index]);
         handle.classList.toggle('ilk', index === 0);
         handle.classList.toggle('son', index === stops.length - 1);
-        const x = dragging && dragX !== null ? dragX : xs[index];
-        const active = handleBox(index, x);
-        // The handle prints the active year itself and hides the years it would touch. The
-        // hole that leaves is filled with the nearest years that fit, so the scale never
-        // shows a long unlabelled stretch beside the handle.
-        // Years that lie under the active one are named first.
+        // r10: the handle prints the active year large above the scale, so it covers no other
+        // year; only the active one's own small label gives way to it. When the years do not
+        // all fit (a very narrow track), the scale names the ones that do: those under the
+        // active one first, then the always-on ones, then the nearest to the handle.
         const shown = [];
-        const fits = i => i !== index && !shown.includes(i) && !clash(labelBoxes[i], active, 5)
-            && !shown.some(j => clash(labelBoxes[i], labelBoxes[j]));
+        const fits = i => i !== index && !shown.includes(i)
+            && (allNamed || !shown.some(j => clash(labelBoxes[i], labelBoxes[j])));
         altta.forEach((ordinals, i) => {
             if (fits(i)) shown.push(i);
         });
@@ -393,7 +462,7 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         const x = clientX - rect.left;
         dragX = Math.min(Math.max(x, xs[0]), xs[xs.length - 1]);
         const changed = setIndex(nearest(dragX));
-        if (!changed) paint(); // the handle moved: the years it covers may have changed
+        if (!changed) paint();
         placeCursor(false);
         if (changed) {
             titret(); // a short tick under a finger (a tablet); nothing under a mouse
