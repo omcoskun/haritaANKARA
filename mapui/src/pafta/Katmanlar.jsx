@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Ikon from './Ikon';
 import Onizleme from './Onizleme';
+import { AYARLAR } from './ayarlar';
 import { layerById } from './katalog';
 import './katmanlar.css';
 
 /*
  * The list of layers (r6): the three kinds as tabs (Haritalar · Planlar · Hava fotoğrafları),
  * one kind in sight at a time. Every row is one line: the box, the date (the largest word of the
- * row), the sheet's own name when it has one, and a small picture at the right end. A ticked row
+ * row) and the sheet's own name when it has one; no pictures (AYARLAR.katmanResimleri). A ticked row
  * opens a strength slider under it. A kiremit dot on a tab says that kind has an image open.
  *
  * On a phone the list is a sheet over the bottom of the map, 70% of its height: drag its top
@@ -311,13 +312,13 @@ export default function Katmanlar({ acik, gruplar, baslik = BOS_BASLIK, onDegist
 
 /*
  * One sheet: the box, the date, the name (only a name of its own; a row without one says its
- * kind to a screen reader: "1960 harita"), what the other side shows while comparing, and the
- * small picture at the right end. The whole row is the box's label. Ticked, a strength slider
+ * kind to a screen reader: "1960 harita"), what the other side shows while comparing, and, only with
+ * AYARLAR.katmanResimleri, the small picture at the right end. The whole row is the box's label. Ticked, a strength slider
  * follows under it.
  */
 export function KatmanSatiri({
     id, yil, yilSesli = yil, ad, tur = '', tarihsiz = false, secili, opak, etkin, digerTaraf, tarihBasi: basi = false,
-    onDegistir, onOpak
+    resim = AYARLAR.katmanResimleri, onDegistir, onOpak
 }) {
     const kutu = `k-${id}`;
     const adi = [yilSesli, ad || tur].filter(Boolean).join(' ');
@@ -334,7 +335,7 @@ export function KatmanSatiri({
                 checked={secili}
                 onChange={() => onDegistir(id)}
             />
-            <label className="ksatir__ana" htmlFor={kutu}>
+            <label className={resim ? 'ksatir__ana ksatir__ana--resimli' : 'ksatir__ana'} htmlFor={kutu}>
                 <span className="ksatir__kutu" aria-hidden="true">
                     <Ikon ad="tik" />
                 </span>
@@ -345,7 +346,7 @@ export function KatmanSatiri({
                     {tarihsiz ? <span className="ksatir__tarihsiz">tarihsiz</span> : null}
                     {digerTaraf ? <span className="ksatir__diger-taraf">{digerTaraf}</span> : null}
                 </span>
-                <Onizleme layer={layerById(id)} className="ksatir__resim" />
+                {resim ? <Onizleme layer={layerById(id)} className="ksatir__resim" /> : null}
             </label>
             {secili ? (
                 <div className="ksatir__ayar">

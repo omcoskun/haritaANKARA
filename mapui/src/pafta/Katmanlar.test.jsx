@@ -115,9 +115,19 @@ describe('Katmanlar', () => {
         expect(html).toContain('<li class="ksatir ksatir--tarih-basi" data-id="c">');
     });
 
-    it('gives every row a small picture, asked for only once the row is seen', () => {
+    it('draws no pictures in the rows by default (AYARLAR.katmanResimleri)', () => {
         const html = render();
+        expect(html).not.toContain('ksatir__resim');
+        expect(html).not.toContain('ksatir__ana--resimli');
+        expect(html).not.toContain('<img');
+    });
+
+    it('with pictures turned on, a row gets its small picture, asked for only once seen', () => {
+        const html = renderToStaticMarkup(
+            <KatmanSatiri {...satir('harita-1924')} resim onDegistir={vi.fn()} onOpak={vi.fn()} />
+        );
         // 'harita-1924' is not in the catalog, so its box is the plain paper of a missing picture.
+        expect(html).toContain('ksatir__ana ksatir__ana--resimli');
         expect(html).toContain('<span class="onizleme onizleme--yok ksatir__resim" aria-hidden="true"></span>');
         expect(html).not.toContain('<img');
     });
@@ -163,13 +173,13 @@ describe('KatmanSatiri', () => {
         <KatmanSatiri {...satir('harita-1924', { ad: 'Jansen planı' })} onDegistir={vi.fn()} onOpak={vi.fn()} {...props} />
     );
 
-    it('is a labelled checkbox: date first, then the own name, the picture at the end', () => {
+    it('is a labelled checkbox: date first, then the own name, no picture', () => {
         const html = renderRow();
         expect(html).toContain('<li class="ksatir" data-id="harita-1924">');
         expect(html).toMatch(/<input type="checkbox" class="ksatir__girdi" id="k-harita-1924"/);
         expect(html).toContain('<label class="ksatir__ana" for="k-harita-1924">');
         expect(html).toContain('<span class="ksatir__yil">1924</span><span class="ksatir__metin"><span class="ksatir__ad">Jansen planı</span></span>');
-        expect(html.indexOf('ksatir__resim')).toBeGreaterThan(html.indexOf('ksatir__metin'));
+        expect(html).not.toContain('ksatir__resim');
         expect(html).not.toContain('ksatir__ayar');
     });
 

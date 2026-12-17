@@ -209,7 +209,7 @@
     list-style: none;
 }
 
-/* ---- a row: box | DATE | name | picture ----------------------------------------------------- */
+/* ---- a row: box | DATE | name (| picture, AYARLAR.katmanResimleri) ------------------------------------------------ */
 
 .ksatir {
     position: relative;
@@ -244,10 +244,10 @@
 
 .ksatir__ana {
     display: grid;
-    grid-template-columns: 36px 76px minmax(0, 1fr) auto;
+    grid-template-columns: 36px 76px minmax(0, 1fr);
     align-items: center;
-    min-height: 48px;
-    padding: 6px 16px;
+    min-height: 52px;
+    padding: 8px 16px;
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
@@ -361,7 +361,13 @@
     color: var(--murekkep);
 }
 
-/* The small picture, at the right end (Onizleme.jsx draws it). */
+/* The small picture, at the right end (Onizleme.jsx draws it): only with the setting on. */
+.ksatir__ana--resimli {
+    grid-template-columns: 36px 76px minmax(0, 1fr) auto;
+    min-height: 48px;
+    padding: 6px 16px;
+}
+
 .ksatir__ana .ksatir__resim {
     grid-column: 4;
     width: 36px;

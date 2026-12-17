@@ -1,8 +1,10 @@
 import React, { useEffect, useRef } from 'react';
+import { titret } from './titresim';
 
 const KAYMA_PX = 8; // the row scrolled this far under the finger: that was a swipe, not a tap
 const UC_PX = 4; // this close to an end of the row, that end does not fade
 const SATIR_PX = 16; // a wheel that counts in lines: about one line of text per line
+const DURDU_MS = 140; // no scroll for this long (and no finger on the row): the row has come to rest
 
 // A tap on a year. With a selector to open (acilir: the band shows the r5 caption and picker),
 // the year on the map with several images opens (or closes) it. Without one (r6), the year on
@@ -24,6 +26,28 @@ export function kenarDurumu(scrollLeft, clientWidth, scrollWidth) {
     return '';
 }
 
+// The year whose middle lies nearest the middle of the row: the one a swipe comes to rest on.
+// merkezler: the middles of the years, in the same units as `orta`.
+export function ortadaki(orta, merkezler) {
+    let en = -1;
+    let fark = Infinity;
+    merkezler.forEach((merkez, i) => {
+        const d = Math.abs(merkez - orta);
+        if (d < fark) {
+            fark = d;
+            en = i;
+        }
+    });
+    return en;
+}
+
+// Whether the years overflow the row even at their narrowest (then the row turns like a wheel).
+// genislikler: the boxes as they are now; bosluk: the row's own padding at its narrowest.
+export function sigmiyor(genislikler, satir, bosluk = 20) {
+    const toplam = genislikler.reduce((a, b) => a + b, 0);
+    return toplam + bosluk > satir + 1;
+}
+
 // The year an arrow key, Home or End goes to from `index` (null: the key moves nothing).
 export function tusHedefi(key, index, count) {
     if (!count) return null;
@@ -42,6 +66,10 @@ export function tusHedefi(key, index, count) {
  * ever lies over another or is hidden. Where the row fits, the boxes share the width (CSS);
  * where it does not, it scrolls sideways, keeps the year on the map in the middle and fades at
  * the ends. No counts are printed; a year with several images says so to a screen reader.
+ * Where the row scrolls it turns like a wheel (data-teker): its ends make room so every year can
+ * reach the middle, a swipe comes to rest with a year in the middle and that year comes onto the
+ * map; while it turns, the year in the middle darkens and, on a phone, each new one gives a short
+ * tick (titresim.js). A tapped year rolls to the middle with a tick.
  * One tab stop: the year on the map; the arrow keys choose the year before or after it, Home and
  * End the first and the last. A vertical wheel scrolls the row sideways.
  *
@@ -62,32 +90,133 @@ export default function YilSeridi({
     const liste = useRef(null);
     const ilk = useRef(true);
     const basis = useRef(null); // where the row stood when the finger came down
+    const otomatik = useRef(true); // the row is rolling by itself (to the year on the map), not by hand
+    const parmak = useRef(false); // a finger is on the row
+    const durdu = useRef(null); // the timer that waits for the row to come to rest
+    const ortaRef = useRef(-1); // the year in the middle while the row turns
+    const sonDeger = useRef({ index, onSec });
+    sonDeger.current = { index, onSec };
 
     // The fading ends follow the scroll and the size of the row without a render.
     const kenar = () => {
         const node = liste.current;
         if (!node) return;
+        const kutular = Array.from(node.children);
+        const teker = sigmiyor(kutular.map(li => li.offsetWidth), node.clientWidth);
+        if (teker && node.dataset.teker !== '1') node.dataset.teker = '1';
+        else if (!teker && node.dataset.teker) delete node.dataset.teker;
         const durum = kenarDurumu(node.scrollLeft, node.clientWidth, node.scrollWidth);
         if (node.dataset.kenar !== durum) node.dataset.kenar = durum;
     };
 
+    // The year now in the middle of the row (-1 while nothing is laid out).
+    const ortaBul = () => {
+        const node = liste.current;
+        if (!node || !node.clientWidth) return -1;
+        const kutu = node.getBoundingClientRect();
+        const orta = kutu.left + node.clientWidth / 2;
+        return ortadaki(orta, Array.from(node.children).map(li => {
+            const r = li.getBoundingClientRect();
+            return r.left + r.width / 2;
+        }));
+    };
+
+    const ortayiIsaretle = i => {
+        const node = liste.current;
+        if (!node || i === ortaRef.current) return false;
+        const eski = node.children[ortaRef.current];
+        if (eski) eski.classList.remove('ortada');
+        ortaRef.current = i;
+        const yeni = node.children[i];
+        if (yeni) yeni.classList.add('ortada');
+        return true;
+    };
+
+    // The row has come to rest: the year in the middle comes onto the map.
+    const yerlesti = () => {
+        clearTimeout(durdu.current);
+        durdu.current = null;
+        const node = liste.current;
+        if (!node || parmak.current) return;
+        const elle = !otomatik.current;
+        otomatik.current = false;
+        ortayiIsaretle(-1);
+        if (!elle || node.dataset.teker !== '1') return;
+        const i = ortaBul();
+        const { index: simdi, onSec: sec } = sonDeger.current;
+        if (i >= 0 && i !== simdi) sec(i);
+    };
+
+    const kaydirildi = () => {
+        kenar();
+        const node = liste.current;
+        if (!node || node.dataset.teker !== '1') return;
+        if (!otomatik.current) {
+            const i = ortaBul();
+            if (i >= 0 && ortaRef.current !== -1 && i !== ortaRef.current) titret();
+            ortayiIsaretle(i);
+        }
+        clearTimeout(durdu.current);
+        durdu.current = setTimeout(yerlesti, DURDU_MS);
+    };
+
     useEffect(() => {
         const node = liste.current;
-        const secili = node && node.querySelector('[aria-current="true"]');
+        if (!node) return undefined;
+        const bas = () => {
+            parmak.current = true;
+            otomatik.current = false;
+            ortaRef.current = ortaBul();
+        };
+        const birak = () => {
+            parmak.current = false;
+            clearTimeout(durdu.current);
+            durdu.current = setTimeout(yerlesti, DURDU_MS);
+        };
+        node.addEventListener('touchstart', bas, { passive: true });
+        node.addEventListener('touchend', birak, { passive: true });
+        node.addEventListener('touchcancel', birak, { passive: true });
+        return () => {
+            node.removeEventListener('touchstart', bas);
+            node.removeEventListener('touchend', birak);
+            node.removeEventListener('touchcancel', birak);
+            clearTimeout(durdu.current);
+        };
+    }, []);
+
+    // Rolls the year on the map to the middle of the row (by itself: no tick, no new year).
+    const ortala = yumusak => {
+        const node = liste.current;
+        if (!node) return;
+        kenar();
+        const secili = node.querySelector('[aria-current="true"]');
         if (!secili || !node.clientWidth) return;
-        const left = secili.offsetLeft - (node.clientWidth - secili.offsetWidth) / 2;
+        const left = Math.max(0, secili.offsetLeft - (node.clientWidth - secili.offsetWidth) / 2);
+        otomatik.current = true;
+        if (typeof node.scrollTo === 'function') node.scrollTo({ left, behavior: yumusak ? 'smooth' : 'auto' });
+        else node.scrollLeft = left;
+        kenar();
+        // A row already in place sends no scroll: it is at rest now.
+        clearTimeout(durdu.current);
+        durdu.current = setTimeout(yerlesti, yumusak ? 400 : DURDU_MS);
+    };
+
+    useEffect(() => {
         const yumusak = !ilk.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         ilk.current = false;
-        if (typeof node.scrollTo === 'function') node.scrollTo({ left: Math.max(0, left), behavior: yumusak ? 'smooth' : 'auto' });
-        else node.scrollLeft = Math.max(0, left);
-        kenar();
+        ortala(yumusak);
     }, [index]);
 
     // A window made wider may fit the whole row (or no longer fit it).
     useEffect(() => {
         const node = liste.current;
         if (!node || typeof ResizeObserver !== 'function') return undefined;
-        const izle = new ResizeObserver(kenar);
+        let genislik = node.clientWidth;
+        const izle = new ResizeObserver(() => {
+            if (node.clientWidth === genislik) return kenar();
+            genislik = node.clientWidth;
+            return ortala(false);
+        });
         izle.observe(node);
         return () => izle.disconnect();
     }, []);
@@ -118,6 +247,7 @@ export default function YilSeridi({
         const node = liste.current;
         if (!node || node.scrollWidth <= node.clientWidth) return;
         if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+        otomatik.current = false;
         node.scrollLeft += event.deltaMode === 1 ? event.deltaY * SATIR_PX : event.deltaY;
     };
 
@@ -125,7 +255,7 @@ export default function YilSeridi({
     const odakta = index >= 0 && index < stops.length ? index : 0; // the row's one tab stop
     return (
         <nav className="serit" aria-label={ad} onPointerDown={bastir} onFocus={onEngage}>
-            <ol className="serit__liste" ref={liste} onScroll={kenar} onKeyDown={tus} onWheel={teker}>
+            <ol className="serit__liste" ref={liste} onScroll={kaydirildi} onKeyDown={tus} onWheel={teker}>
                 {stops.map((stop, i) => {
                     const secili = i === index;
                     const coklu = stop.count > 1;
@@ -155,7 +285,10 @@ export default function YilSeridi({
                                     if (kaydirma) return;
                                     const eylem = seritTiklamasi(secili, coklu, Boolean(onAc));
                                     if (eylem === 'ac') onAc();
-                                    else if (eylem === 'sec') onSec(i);
+                                    else if (eylem === 'sec') {
+                                        if (event.detail !== 0) titret();
+                                        onSec(i);
+                                    }
                                 }}
                             >
                                 <span className="serit__etiket">{stop.label}</span>

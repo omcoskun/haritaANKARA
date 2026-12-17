@@ -1462,6 +1462,33 @@ symbol .kalin {
     box-shadow: inset 0 0 0 2px var(--murekkep);
 }
 
+/* ---- the row as a wheel (YilSeridi sets data-teker when the years overflow) ----------------
+   Both ends make room so the first and the last year can reach the middle; a swipe comes to
+   rest with a year in the middle. While it turns, the year passing the middle darkens. */
+
+.serit__liste[data-teker] {
+    --serit-yari: 32px;
+    padding-inline: calc(50% - var(--serit-yari));
+    scroll-snap-type: x mandatory;
+}
+
+.serit__liste[data-teker] > li.ortada:not(.secili) .serit__yil {
+    font-weight: 500;
+    color: var(--murekkep);
+}
+
+.serit__liste[data-teker] > li.ortada:not(.secili) .serit__yil::after {
+    height: 8px;
+    background: var(--murekkep);
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .serit__yil {
+        transition: color var(--hiz-1) var(--egri);
+    }
+}
+
 /* ---- r6: the band is the row of years, with Karşılaştır at its right end ------------------
    .bant--serit: the row of years at every width (no proportional ruler, AYARLAR.oransalCetvel).
    .bant--sade: and no caption either (AYARLAR.bantKunye), so the r5 grid gives way to one flex
@@ -1523,6 +1550,10 @@ symbol .kalin {
     .bant--serit .serit__yil {
         width: 100%;
         min-width: 0;
+    }
+
+    .bant--serit .serit__liste[data-teker] {
+        --serit-yari: 23px;
     }
 
     /* With the caption back (bantKunye) but no ruler, the row keeps to its own cell. */

@@ -23,4 +23,9 @@ export const AYARLAR = Object.freeze({
     oransalCetvel: false,
     // Sağ alttaki ölçek çubuğu ("500 m") görünsün mü.
     olcekGorunur: false,
+    // Katmanlar listesinde her satırın sağında haritanın küçük resmi görünsün mü.
+    katmanResimleri: false,
+    // Telefonda yıl şeridi her yıl değişiminde hafifçe titreşsin mi (titreşimi destekleyen
+    // telefonlarda; iPhone'da Safari 18 ve sonrasında, destekliyorsa).
+    titresim: true,
 });

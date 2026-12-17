@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect, vi } from 'vitest';
-import YilSeridi, { kenarDurumu, seritTiklamasi, tusHedefi } from './YilSeridi';
+import YilSeridi, { kenarDurumu, ortadaki, seritTiklamasi, sigmiyor, tusHedefi } from './YilSeridi';
 import { STOPS, TODAY, stopIndexByKey } from './katalog';
 
 const render = props => renderToStaticMarkup(<YilSeridi stops={STOPS} index={TODAY} onSec={vi.fn()} {...props} />);
@@ -87,5 +87,20 @@ describe('YilSeridi', () => {
         expect(kenarDurumu(500, 390, 1500)).toBe('');
         expect(kenarDurumu(1110, 390, 1500)).toBe('son');
         expect(kenarDurumu(0, 390, 390)).toBe('tam');
+    });
+
+    it('comes to rest on the year nearest the middle of the row', () => {
+        expect(ortadaki(200, [40, 104, 168, 248, 312])).toBe(2);
+        expect(ortadaki(210, [40, 104, 168, 248, 312])).toBe(3);
+        expect(ortadaki(0, [40, 104])).toBe(0);
+        expect(ortadaki(999, [40, 104])).toBe(1);
+        expect(ortadaki(100, [])).toBe(-1);
+    });
+
+    it('turns like a wheel only when the years overflow the row', () => {
+        expect(sigmiyor([64, 64, 96, 64], 390)).toBe(false);
+        expect(sigmiyor(Array(24).fill(64).concat(96), 290)).toBe(true);
+        // A row whose boxes have grown to fill it exactly still fits.
+        expect(sigmiyor([100, 100, 170], 390)).toBe(false);
     });
 });
