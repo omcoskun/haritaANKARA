@@ -1,7 +1,9 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect, vi } from 'vitest';
-import YilSeridi, { adimHedefi, kenarDurumu, ortadaki, seritTiklamasi, sigmiyor, tusHedefi } from './YilSeridi';
+import YilSeridi, {
+    adimHedefi, birakmaHizi, durak, firlatma, itme, lastik, ortadaki, seritTiklamasi, sonum, tekerTuru, tusHedefi
+} from './YilSeridi';
 import { STOPS, TODAY, stopIndexByKey } from './katalog';
 
 const render = props => renderToStaticMarkup(<YilSeridi stops={STOPS} index={TODAY} onSec={vi.fn()} {...props} />);
@@ -81,14 +83,6 @@ describe('YilSeridi', () => {
         expect(tusHedefi('Home', 0, 0)).toBe(null);
     });
 
-    it('fades only the ends that have more of the row behind them', () => {
-        expect(kenarDurumu(0, 390, 1500)).toBe('bas');
-        expect(kenarDurumu(3, 390, 1500)).toBe('bas');
-        expect(kenarDurumu(500, 390, 1500)).toBe('');
-        expect(kenarDurumu(1110, 390, 1500)).toBe('son');
-        expect(kenarDurumu(0, 390, 390)).toBe('tam');
-    });
-
     it('comes to rest on the year nearest the middle of the row', () => {
         expect(ortadaki(200, [40, 104, 168, 248, 312])).toBe(2);
         expect(ortadaki(210, [40, 104, 168, 248, 312])).toBe(3);
@@ -97,14 +91,7 @@ describe('YilSeridi', () => {
         expect(ortadaki(100, [])).toBe(-1);
     });
 
-    it('turns like a wheel only when the years overflow the row', () => {
-        expect(sigmiyor([64, 64, 96, 64], 390)).toBe(false);
-        expect(sigmiyor(Array(24).fill(64).concat(96), 290)).toBe(true);
-        // A row whose boxes have grown to fill it exactly still fits.
-        expect(sigmiyor([100, 100, 170], 390)).toBe(false);
-    });
-
-    it('r8: a wheel over a row that fits steps one year, and stops at the ends', () => {
+    it('steps one year for a notch of a mouse wheel, and stops at the ends', () => {
         expect(adimHedefi(3, 1, 10)).toBe(4);
         expect(adimHedefi(3, -1, 10)).toBe(2);
         expect(adimHedefi(9, 1, 10)).toBeNull();
@@ -114,5 +101,74 @@ describe('YilSeridi', () => {
         expect(adimHedefi(-1, -1, 10)).toBe(9);
         expect(adimHedefi(2, 0, 10)).toBeNull();
         expect(adimHedefi(0, 1, 0)).toBeNull();
+    });
+
+    it('selects nothing by itself when no year of the row is on the map', () => {
+        const html = render({ index: -1 });
+        expect(html).not.toContain('aria-current');
+        expect(html).not.toContain('class="secili"');
+        expect(html.match(/tabindex="0"/g)).toHaveLength(1); // the first year keeps the tab stop
+    });
+
+    it('gives like rubber when it is pulled past an end', () => {
+        expect(lastik(0, 400)).toBe(0);
+        expect(lastik(-20, 400)).toBe(0);
+        expect(lastik(100, 400)).toBeCloseTo(48.35, 1);
+        expect(lastik(100, 400)).toBeLessThan(100);
+        expect(lastik(400, 400)).toBeGreaterThan(lastik(100, 400));
+        expect(lastik(1e6, 400)).toBeLessThan(400); // never more than the row is wide
+    });
+
+    it('reads the speed of a drag from its last 100 ms', () => {
+        const duz = [{ t: 0, x: 0 }, { t: 400, x: 0 }, { t: 420, x: -20 }, { t: 440, x: -40 }, { t: 460, x: -60 }];
+        expect(birakmaHizi(duz, 462)).toBeCloseTo(-1, 5); // the old rest at t=0 does not count
+        expect(birakmaHizi(duz, 600)).toBe(0); // held still before it was let go
+        expect(birakmaHizi([{ t: 0, x: 0 }], 5)).toBe(0);
+        expect(birakmaHizi([{ t: 0, x: 0 }, { t: 10, x: 900 }], 12)).toBe(5); // capped
+    });
+
+    it('lands a thrown belt on a year', () => {
+        const merkezler = [100, 164, 228, 292, 356, 420];
+        expect(durak(170, 0, merkezler)).toBe(1); // let go: the nearest
+        expect(durak(164, 0.5, merkezler)).toBe(3); // 150 px on: 314 is nearest 292
+        expect(durak(164, -5, merkezler)).toBe(0); // no further than the end
+        expect(durak(166, 0.16, merkezler)).toBe(2); // a short throw still moves one year
+        expect(durak(190, -0.16, merkezler)).toBe(1); // thrown back onto its own year
+        expect(durak(420, 0.3, merkezler)).toBe(5);
+        expect(durak(10, 1, [])).toBe(-1);
+    });
+
+    it('slows a thrown belt down from the speed it was let go with', () => {
+        expect(firlatma(300, 0)).toBeNull();
+        expect(firlatma(300, 0.1)).toBeNull();
+        expect(firlatma(-300, 1)).toBeNull(); // the year lies the other way
+        const atis = firlatma(300, 1); // tau = 300 ms
+        expect(atis.k).toBeCloseTo(Math.log(75), 6);
+        expect(atis.sure).toBeCloseTo(300 * Math.log(75), 3);
+        expect(firlatma(2000, 1).sure).toBeCloseTo(380 * Math.log(500), 3); // tau capped
+        expect(firlatma(8, 0.2).k).toBe(1.5); // a short throw
+        expect(sonum(0, atis.k)).toBe(0);
+        expect(sonum(1, atis.k)).toBe(1);
+        expect(sonum(0.5, atis.k)).toBeGreaterThan(0.85); // most of the way early, then a tail
+        // It starts at about the speed it was let go with.
+        const ilkHiz = (300 * sonum(0.001, atis.k)) / (0.001 * atis.sure);
+        expect(ilkHiz).toBeGreaterThan(0.95);
+        expect(ilkHiz).toBeLessThan(1.05);
+    });
+
+    it('tells a mouse wheel from a trackpad by how the turn starts', () => {
+        expect(tekerTuru(0, 100)).toBe('centik');
+        expect(tekerTuru(0, -120)).toBe('centik');
+        expect(tekerTuru(1, 3 * 16)).toBe('centik'); // lines
+        expect(tekerTuru(0, 4)).toBe('surekli');
+        expect(tekerTuru(0, -12.5)).toBe('surekli');
+    });
+
+    it('moves a nudged belt a year at least', () => {
+        expect(itme(4, 3, 40, 10)).toBe(4); // already on another year
+        expect(itme(3, 3, 12, 10)).toBe(4);
+        expect(itme(3, 3, -12, 10)).toBe(2);
+        expect(itme(3, 3, 2, 10)).toBe(3); // too little to mean anything
+        expect(itme(9, 9, 30, 10)).toBe(9); // the end
     });
 });

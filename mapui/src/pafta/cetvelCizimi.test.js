@@ -6,7 +6,8 @@ import {
     handleDirection,
     canRepeat,
     isDragMove,
-    dragPosition
+    dragPosition,
+    wheelTurn
 } from './cetvelCizimi';
 import { STOPS } from './katalog';
 
@@ -751,5 +752,74 @@ describe('R3: a year with several images', () => {
         const env = mountRuler({ stops: multiStops(), index: 3 });
         env.api.setLabel('Zaman cetveli, sağ taraf');
         expect(env.input.attributes['aria-label']).toBe('Zaman cetveli, sağ taraf');
+    });
+
+    it('r9: a notch of a mouse wheel steps one year, and the year comes onto the map once it is still', () => {
+        const onPreview = vi.fn();
+        const onCommit = vi.fn();
+        const env = mountRuler({ stops: multiStops(), index: 3, onPreview, onCommit });
+        const wheel = (deltaY, time, extra = {}) => {
+            const event = { deltaX: 0, deltaY, deltaMode: 0, timeStamp: time, preventDefault: vi.fn(), ...extra };
+            env.track.dispatch('wheel', event);
+            return event;
+        };
+        expect(wheel(100, 1000).preventDefault).toHaveBeenCalled(); // the page never scrolls
+        expect(env.api.index).toBe(4);
+        wheel(100, 1100);
+        expect(env.api.index).toBe(5);
+        expect(onPreview).toHaveBeenLastCalledWith(5);
+        expect(onCommit).not.toHaveBeenCalled(); // not a year per notch: only where it rests
+        vi.advanceTimersByTime(500);
+        expect(onCommit).toHaveBeenCalledTimes(1);
+        expect(onCommit).toHaveBeenCalledWith(5, { final: true });
+        wheel(-120, 3000);
+        expect(env.api.index).toBe(4);
+        // A pinch is left to the browser.
+        const pinch = wheel(100, 6000, { ctrlKey: true });
+        expect(pinch.preventDefault).not.toHaveBeenCalled();
+        expect(env.api.index).toBe(4);
+    });
+
+    it('r9: a trackpad moves the needle a year for every 60 px, either way', () => {
+        const env = mountRuler({ stops: multiStops(), index: 3 });
+        for (let i = 0; i < 14; i++) {
+            env.track.dispatch('wheel', { deltaX: 0, deltaY: 4, deltaMode: 0, timeStamp: 1000 + i * 16, preventDefault: vi.fn() });
+        }
+        expect(env.api.index).toBe(3); // 56 px so far
+        env.track.dispatch('wheel', { deltaX: 0, deltaY: 4, deltaMode: 0, timeStamp: 1240, preventDefault: vi.fn() });
+        expect(env.api.index).toBe(4);
+        for (let i = 0; i < 10; i++) {
+            env.track.dispatch('wheel', { deltaX: -12, deltaY: 1, deltaMode: 0, timeStamp: 3000 + i * 16, preventDefault: vi.fn() });
+        }
+        expect(env.api.index).toBe(2); // 120 px sideways the other way
+    });
+});
+
+describe('wheelTurn', () => {
+    it('takes a turn that starts big, or in lines, for the notches of a mouse wheel', () => {
+        let r = wheelTurn(null, 0, 100, 1000);
+        expect(r.step).toBe(1);
+        expect(r.turn).toEqual({ px: 0, time: 1000, notch: true });
+        r = wheelTurn(r.turn, 0, 300, 1050); // however far one event says: one year
+        expect(r.step).toBe(1);
+        expect(wheelTurn(null, 1, -3, 0).step).toBe(-1); // three lines
+        // Small steps of the same turn add up to a notch.
+        r = wheelTurn({ px: 0, time: 1000, notch: true }, 0, 30, 1010);
+        expect(r.step).toBe(0);
+        expect(wheelTurn(r.turn, 0, 30, 1020).step).toBe(1);
+    });
+
+    it('adds the small steps of a trackpad up, keeps what is left over and forgets after a pause', () => {
+        let r = wheelTurn(null, 0, 25, 1000);
+        expect(r).toEqual({ turn: { px: 25, time: 1000, notch: false }, step: 0 });
+        r = wheelTurn(r.turn, 0, 40, 1016);
+        expect(r).toEqual({ turn: { px: 5, time: 1016, notch: false }, step: 1 });
+        r = wheelTurn(r.turn, 0, -40, 1032);
+        expect(r.step).toBe(0);
+        expect(r.turn.px).toBe(-35);
+        r = wheelTurn(r.turn, 0, -10, 2000); // a new turn
+        expect(r.turn).toEqual({ px: -10, time: 2000, notch: false });
+        // A fast stream stays a trackpad's: only how a turn starts tells them apart.
+        expect(wheelTurn({ px: 0, time: 0, notch: false }, 0, 80, 16)).toEqual({ turn: { px: 20, time: 16, notch: false }, step: 1 });
     });
 });

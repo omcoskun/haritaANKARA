@@ -13,6 +13,8 @@
 //   onOpen()                    a tap on the handle of a year with several images, or Enter /
 //                               Space on the range: open that year's image selector. A drag,
 //                               a dwell or a key step never opens it.
+import { titret } from './titresim';
+
 const SVG = 'http://www.w3.org/2000/svg';
 
 const PAD = 16; // the first and last stop keep this distance from the ends of the track
@@ -25,6 +27,10 @@ const KEY_COMMIT_MS = 220;
 const DRAG_PX = 5; // movement that turns a handle press into a drag
 const REPEAT_MS = 900; // second tap within this time keeps the handle direction
 const REPEAT_PX = 16; // and this far from the last tap
+const WHEEL_LINE_PX = 16; // a wheel that counts in lines: about one line of text per line
+const WHEEL_NOTCH_PX = 50; // a turn that starts with this much at once is a notch of a mouse wheel
+const WHEEL_STEP_PX = 60; // this much of a trackpad (or a smooth wheel) moves the needle one year
+const WHEEL_GAP_MS = 250; // a pause this long starts a new turn of the wheel
 
 function svg(tag, attrs = {}) {
     const node = document.createElementNS(SVG, tag);
@@ -58,6 +64,24 @@ export function isDragMove(startX, startY, x, y) {
 export function dragPosition(needleX, startX, clientX, trackLeft, minX, maxX) {
     const localX = needleX + clientX - startX;
     return trackLeft + Math.min(Math.max(localX, minX), maxX);
+}
+
+// A wheel over the ruler steps the needle through the years. A mouse wheel comes in notches
+// (lines, or many pixels at once at the start of a turn) and every notch is one year; a trackpad
+// or a smooth wheel comes as a stream of small steps that add up to a year every WHEEL_STEP_PX,
+// so the needle follows the fingers and their momentum runs out over a few years.
+// turn: { px, time, notch } of the turn so far (null at first); returns the turn and the step
+// (-1, 0 or 1) this event makes.
+export function wheelTurn(turn, deltaMode, delta, time) {
+    const px = deltaMode === 1 ? delta * WHEEL_LINE_PX : delta;
+    const fresh = !turn || time - turn.time > WHEEL_GAP_MS;
+    const notch = fresh ? deltaMode !== 0 || Math.abs(px) >= WHEEL_NOTCH_PX : turn.notch;
+    const sum = (fresh ? 0 : turn.px) + px;
+    // A wheel that counts in lines or pages steps with every event, whatever a line is worth.
+    const need = deltaMode !== 0 ? 0 : notch ? WHEEL_NOTCH_PX : WHEEL_STEP_PX;
+    if (Math.abs(sum) < need) return { turn: { px: sum, time, notch }, step: 0 };
+    // A notch is one year however far the wheel says it went; a trackpad keeps what is left over.
+    return { turn: { px: notch ? 0 : sum - Math.sign(sum) * need, time, notch }, step: Math.sign(sum) };
 }
 
 // Stop positions: every gap gets a guaranteed minimum (so each stop can be hit), and what is
@@ -130,6 +154,7 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
     let lastTap = null; // { x, y, time, direction } of the last successful handle tap
     let dwellTimer = null;
     let keyTimer = null;
+    let wheel = null; // the turn of the wheel so far (wheelTurn)
     let committed = index;
     let nodes = [];
     let baseLabels = new Set();
@@ -371,6 +396,7 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         if (!changed) paint(); // the handle moved: the years it covers may have changed
         placeCursor(false);
         if (changed) {
+            titret(); // a short tick under a finger (a tablet); nothing under a mouse
             // Resting on a stop for a moment brings the sharp image in; the camera waits for
             // the release.
             window.clearTimeout(dwellTimer);
@@ -535,6 +561,25 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
             keyTimer = window.setTimeout(() => commit(true), KEY_COMMIT_MS);
         }
     };
+    // The wheel turns the ruler, never the page (nor the browser's history): see wheelTurn. The
+    // year the needle rests on comes onto the map once the wheel is still, as with the keys.
+    const onWheel = event => {
+        if (event.ctrlKey) return; // a pinch is the browser's
+        const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+        if (!delta) return;
+        event.preventDefault();
+        if (gesture) return;
+        const turned = wheelTurn(wheel, event.deltaMode, delta, event.timeStamp);
+        wheel = turned.turn;
+        if (!turned.step) return;
+        lastTap = null;
+        if (onEngage) onEngage();
+        if (setIndex(index + turned.step)) {
+            placeCursor(true);
+            window.clearTimeout(keyTimer);
+            keyTimer = window.setTimeout(() => commit(true), KEY_COMMIT_MS);
+        }
+    };
     // Assistive technology changes the native range directly.
     const onInput = () => {
         lastTap = null;
@@ -555,12 +600,13 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         [track, 'pointermove', onMove],
         [track, 'pointerup', onUp],
         [track, 'pointercancel', onCancel],
+        [track, 'wheel', onWheel, { passive: false }],
         [input, 'keydown', onKey],
         [input, 'input', onInput],
         [input, 'focus', onFocus],
         [input, 'blur', showFocus]
     ];
-    listeners.forEach(([target, type, handler]) => target.addEventListener(type, handler));
+    listeners.forEach(([target, type, handler, options]) => target.addEventListener(type, handler, options));
 
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => layout()) : null;
     if (observer) observer.observe(track);

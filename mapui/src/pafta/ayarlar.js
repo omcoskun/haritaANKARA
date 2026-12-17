@@ -19,8 +19,12 @@ export const AYARLAR = Object.freeze({
     bantKunye: false,
     // "Bugün"deyken bantta "Bir yıl seçin, eski Ankara’yı görün." ipucu görünsün mü.
     bantIpucu: false,
-    // false: her genişlikte yıl şeridi. true: 768 px ve üstünde eski oransal zaman cetveli.
-    oransalCetvel: false,
+    // true: 768 px ve üstünde oransal zaman cetveli (yıllar aralarındaki zamana göre dizilir, iğne
+    // imleci izler), telefonda kaydırılan yıl kayışı. false: her genişlikte yıl kayışı.
+    oransalCetvel: true,
+    // Sağ üstteki + ve − (yakınlaştır, uzaklaştır) düğmeleri görünsün mü. Kapalıyken harita
+    // parmakla, tekerle ve klavyedeki + / − tuşlarıyla yine yakınlaşır.
+    yakinlikDugmeleri: false,
     // Sağ alttaki ölçek çubuğu ("500 m") görünsün mü.
     olcekGorunur: false,
     // Katmanlar listesinde her satırın sağında haritanın küçük resmi görünsün mü.

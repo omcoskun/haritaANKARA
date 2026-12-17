@@ -52,7 +52,9 @@ const ONLY_WITH_SETTINGS = [
     // bantKunye: the caption and the image picker of a year.
     'kunye', 'secici',
     // bantIpucu, bantKatmanlar: with neither, today draws no tools at all.
-    'araclar', 'ipucu', 'ipucu-ek', 'arac-grup'
+    'araclar', 'ipucu', 'ipucu-ek', 'arac-grup',
+    // yakinlikDugmeleri (r8e): the + and − buttons in the top right corner.
+    'yakinlik', 'y-arti', 'y-eksi'
 ];
 // The "i" box (r6) names itself with a heading; the prototype's info card used the same id.
 const R6_ONLY = ['bilgi-baslik', 'kaynak-hakkinda'];
@@ -83,7 +85,8 @@ const ESKI_AYARLAR = {
     bantKunye: true,
     bantIpucu: true,
     oransalCetvel: true,
-    olcekGorunur: true
+    olcekGorunur: true,
+    yakinlikDugmeleri: true
 };
 const ESKI = renderToStaticMarkup(<Pafta ayarlar={ESKI_AYARLAR} />);
 const ile = ayar => renderToStaticMarkup(<Pafta ayarlar={{ ...AYARLAR, ...ayar }} />);
@@ -160,9 +163,10 @@ describe('Pafta', () => {
             expect(mainEnd).toBeLessThan(bant);
             expect(bant).toBeLessThan(bildirim);
         }
-        // r6: one row of years at every width. r8: the about dialog is there without the menu too,
+        // r6: the years alone on one line; r9: the ruler and the belt are both there (CSS shows
+        // one). r8: the about dialog is there without the menu too,
         // after the root .pafta div as in r5.
-        at(RENDERED, '<footer class="bant bant--serit bant--sade" id="bant"');
+        at(RENDERED, '<footer class="bant bant--sade" id="bant"');
         expect(RENDERED).toContain('</footer></div><dialog');
         at(ESKI, '<footer class="bant" id="bant"');
         expect(ESKI).toContain('</footer></div><dialog');
@@ -196,10 +200,10 @@ describe('Pafta', () => {
     });
 
     it('renders the Turkish texts of the static frame', () => {
-        const texts = ['Bugün', 'Katmanlar', 'Yıllar', 'Hakkında ve kaynaklar', 'Ömer Mert COŞKUN', 'Harita Ankara nedir?'];
+        const texts = ['Bugün', 'Katmanlar', 'Yıllar', 'Zaman cetveli', 'Hakkında ve kaynaklar', 'Ömer Mert COŞKUN', 'Harita Ankara nedir?'];
         for (const text of texts) expect(RENDERED).toContain(text);
-        // r6: no name on the plate, no ruler, no hint, no caption in the band.
-        for (const text of ['HARİTA ANKARA', 'Zaman cetveli', 'Bir yıl seçin, eski Ankara’yı görün.']) {
+        // r6: no name on the plate, no hint, no caption in the band (r9: the ruler is back).
+        for (const text of ['HARİTA ANKARA', 'Bir yıl seçin, eski Ankara’yı görün.']) {
             expect(RENDERED).not.toContain(text);
         }
         // With every setting on, the r5 texts come back.
@@ -267,12 +271,18 @@ describe('r6: each setting brings its part back alone (ayarlar.js)', () => {
         expect(bandOf(ile({ bantIpucu: true }))).toContain('Bir yıl seçin, eski Ankara’yı görün.');
     });
 
-    it('oransalCetvel brings the proportional ruler back (above 768 px, by CSS)', () => {
-        const html = ile({ oransalCetvel: true });
-        expect(html).toContain('<footer class="bant" id="bant"');
-        expect(bandOf(html)).toContain('class="cetvel');
-        expect(html).toContain('Zaman cetveli');
-        expect(bandOf(RENDERED)).not.toContain('class="cetvel');
+    it('oransalCetvel: the proportional ruler (from 768 px, by CSS) beside the belt, or the belt alone', () => {
+        // r9: on by default, on the one line of r6 (no caption).
+        expect(AYARLAR.oransalCetvel).toBe(true);
+        expect(RENDERED).toContain('<footer class="bant bant--sade" id="bant"');
+        expect(bandOf(RENDERED)).toContain('class="cetvel');
+        expect(bandOf(RENDERED)).toContain('class="serit');
+        expect(bandOf(RENDERED)).not.toContain('id="kunye"');
+        const html = ile({ oransalCetvel: false });
+        expect(html).toContain('<footer class="bant bant--serit bant--sade" id="bant"');
+        expect(bandOf(html)).not.toContain('class="cetvel');
+        expect(html).not.toContain('Zaman cetveli');
+        expect(bandOf(html)).toContain('class="serit');
     });
 
     it('olcekGorunur brings the scale bar back', () => {

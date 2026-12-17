@@ -1331,9 +1331,15 @@ symbol .kalin {
     background: var(--kiremit);
 }
 
-/* ---- the years on a phone: a row that scrolls (r5 ruler) ---------------------------------- */
+/* ---- the years: a belt under a needle (r9; YilSeridi.jsx) ---------------------------------
+   Every year in a box of --serit-kutu on a ruled line, the year on the map in a wider one
+   (--serit-secili). Both ends of the belt make room so the first and the last year can lie
+   under the needle in the middle of the row. */
 
 .serit {
+    --serit-kutu: 64px;
+    --serit-secili: 96px;
+    --serit-solma: 24px;
     position: relative;
     display: none;
     grid-area: cetvel;
@@ -1342,37 +1348,42 @@ symbol .kalin {
     margin: 0 calc(-1 * max(12px, env(safe-area-inset-right))) 0 calc(-1 * max(14px, env(safe-area-inset-left)));
 }
 
-/* The base line runs the whole length of the row and scrolls with it; the ends fade while
-   there is more of the row behind them (YilSeridi sets data-kenar). */
+/* The needle: a small ink pointer under the line, fixed while the belt moves over it. */
+.serit::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 3px;
+    width: 12px;
+    height: 7px;
+    margin-left: -6px;
+    background: var(--murekkep);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    pointer-events: none;
+}
+
+/* The base line runs the whole length of the belt and moves with it; the belt fades at both
+   ends of the row. A finger scrolls it natively and it snaps to a year; the mouse and the wheel
+   move it by script (below). */
 .serit__liste {
-    /* r6: the ends fade over a fixed 24 px (a share of the width ate too much on wide screens). */
-    --serit-maske: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
     display: flex;
     align-items: flex-end;
     height: 62px;
     margin: 0;
-    padding: 0 10px;
+    padding: 0 calc(50% - var(--serit-kutu) / 2);
     list-style: none;
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: auto;
     scrollbar-width: none;
+    touch-action: pan-x;
+    -webkit-user-select: none;
+    user-select: none;
     background: linear-gradient(rgba(92, 100, 116, 0.5), rgba(92, 100, 116, 0.5)) left bottom 12px / 100% 1px no-repeat local;
-    -webkit-mask-image: var(--serit-maske);
-    mask-image: var(--serit-maske);
-}
-
-.serit__liste[data-kenar='bas'] {
-    --serit-maske: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent 100%);
-}
-
-.serit__liste[data-kenar='son'] {
-    --serit-maske: linear-gradient(90deg, transparent 0, #000 24px, #000 100%);
-}
-
-.serit__liste[data-kenar='tam'] {
-    --serit-maske: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--serit-solma), #000 calc(100% - var(--serit-solma)), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 var(--serit-solma), #000 calc(100% - var(--serit-solma)), transparent 100%);
 }
 
 .serit__liste::-webkit-scrollbar {
@@ -1381,16 +1392,33 @@ symbol .kalin {
 
 .serit__liste > li {
     flex: none;
+    width: var(--serit-kutu);
     scroll-snap-align: center;
+    /* A belt pulled past its end by the mouse gives a little (YilSeridi sets the length). */
+    transform: translateX(var(--serit-esneme, 0px));
 }
 
-/* Every year in a 64 px box over a 5 px tick; 64 x 56 to touch. */
+.serit__liste > li.secili {
+    width: var(--serit-secili);
+}
+
+/* The wider box of the year on the map, at an end of the belt, still comes under the needle. */
+.serit__liste > li.secili:first-child {
+    margin-left: calc((var(--serit-kutu) - var(--serit-secili)) / 2);
+}
+
+.serit__liste > li.secili:last-child {
+    margin-right: calc((var(--serit-kutu) - var(--serit-secili)) / 2);
+}
+
+/* Every year over a 6 px tick, with three short ticks between it and the next (the ruling that
+   shows the belt moving); 64 x 56 to touch. */
 .serit__yil {
     position: relative;
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    min-width: 64px;
+    width: 100%;
     height: 56px;
     padding: 0 4px 20px;
     font-size: 15px;
@@ -1399,7 +1427,7 @@ symbol .kalin {
     font-feature-settings: 'lnum';
     white-space: nowrap;
     color: var(--murekkep-3);
-    background: transparent;
+    background: linear-gradient(90deg, rgba(92, 100, 116, 0.45) 1px, transparent 1px) left bottom 13px / 25% 3px repeat-x transparent;
     border: 0;
     border-radius: var(--yaricap);
     -webkit-tap-highlight-color: transparent;
@@ -1411,30 +1439,29 @@ symbol .kalin {
     left: 50%;
     bottom: 12px;
     width: 1px;
-    height: 5px;
+    height: 6px;
     background: var(--murekkep-3);
-    opacity: 0.7;
+    opacity: 0.8;
 }
 
 .serit__yil:active {
-    background: var(--kagit-3);
+    background-color: var(--kagit-3);
     color: var(--murekkep);
 }
 
 @media (hover: hover) {
     .serit__yil:hover {
-        background: var(--kagit-2);
+        background-color: var(--kagit-2);
         color: var(--murekkep);
     }
 
     .serit__yil:active {
-        background: var(--kagit-3);
+        background-color: var(--kagit-3);
     }
 }
 
 /* The year on the map: large, in ink, with the kiremit bar on the line. */
 .serit__yil.secili {
-    min-width: 96px;
     padding-bottom: 19px;
     font-size: 30px;
     font-weight: 500;
@@ -1469,23 +1496,14 @@ symbol .kalin {
     box-shadow: inset 0 0 0 2px var(--murekkep);
 }
 
-/* ---- the row as a wheel (YilSeridi sets data-teker when the years overflow) ----------------
-   Both ends make room so the first and the last year can reach the middle; a swipe comes to
-   rest with a year in the middle. While it turns, the year passing the middle darkens. */
-
-.serit__liste[data-teker] {
-    --serit-yari: 32px;
-    padding-inline: calc(50% - var(--serit-yari));
-    scroll-snap-type: x mandatory;
-}
-
-.serit__liste[data-teker] > li.ortada:not(.secili) .serit__yil {
+/* While the belt moves, the year passing the needle darkens (YilSeridi sets .ortada). */
+.serit__liste > li.ortada:not(.secili) .serit__yil {
     font-weight: 500;
     color: var(--murekkep);
 }
 
-.serit__liste[data-teker] > li.ortada:not(.secili) .serit__yil::after {
-    height: 8px;
+.serit__liste > li.ortada:not(.secili) .serit__yil::after {
+    height: 9px;
     background: var(--murekkep);
     opacity: 1;
 }
@@ -1496,25 +1514,19 @@ symbol .kalin {
     }
 }
 
-/* r8: the row is a slider for the mouse too (YilSeridi sets data-surukle while it is dragged):
-   no text is picked up on the way, a finger on a row that fits drags along it instead of
-   panning, and the row follows the pointer freely until it is let go. */
-.serit__liste {
-    -webkit-user-select: none;
-    user-select: none;
-}
-
-.serit__liste:not([data-teker]) {
-    touch-action: pan-y;
-}
-
-.serit__liste[data-surukle] {
+/* The mouse and the wheel move the belt by script (YilSeridi sets data-motor meanwhile): the
+   browser's snap stays out of it, and the years it passes do not light up under the pointer. */
+.serit__liste[data-motor] {
     scroll-snap-type: none;
-    scroll-behavior: auto;
 }
 
-.serit__liste[data-surukle],
-.serit__liste[data-surukle] * {
+.serit__liste[data-motor] .serit__yil:hover,
+.serit__liste[data-motor] .serit__yil:active {
+    background-color: transparent;
+}
+
+.serit__liste[data-motor='surukle'],
+.serit__liste[data-motor='surukle'] * {
     cursor: grabbing;
 }
 
@@ -1525,19 +1537,21 @@ symbol .kalin {
     }
 }
 
-/* ---- r6: the band is the row of years, with Karşılaştır at its right end ------------------
-   .bant--serit: the row of years at every width (no proportional ruler, AYARLAR.oransalCetvel).
-   .bant--sade: and no caption either (AYARLAR.bantKunye), so the r5 grid gives way to one flex
-   line. Phone: 68 px = 1 px ink line + 3 px + 64; computer: 72 px = 1 + 4 + 67. The old grid
-   rules stay for when a setting brings the caption or the ruler back. */
+/* ---- r6: the band is the years alone, with Karşılaştır at its right end -------------------
+   .bant--sade: no caption (AYARLAR.bantKunye), so the r5 grid gives way to one flex line.
+   Phone: 68 px = 1 px ink line + 3 px + 64; computer: 72 px = 1 + 4 + 67. The old grid rules
+   stay for when a setting brings the caption back.
+   The years are the proportional ruler from 768 px and the belt below it (r9), or, with
+   .bant--serit (AYARLAR.oransalCetvel off), the belt at every width. */
 
 .bant.bant--serit .serit {
     display: block;
 }
 
-/* The row of years is wider than any screen: as a grid item of .pafta the band must not ask for
-   its width, or the frame's one column grows to it and the map and the list leave the screen. */
-.pafta > .bant.bant--serit {
+/* The belt is wider than any screen: as a grid item of .pafta the band must not ask for its
+   width, or the frame's one column grows to it and the map and the list leave the screen. */
+.pafta > .bant.bant--serit,
+.pafta > .bant.bant--sade {
     min-width: 0;
 }
 
@@ -1549,7 +1563,8 @@ symbol .kalin {
     padding: 3px max(12px, env(safe-area-inset-right)) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
-.bant--sade .serit {
+.bant--sade .serit,
+.bant--sade .cetvel {
     flex: 1;
     align-self: flex-end;
     height: 62px;
@@ -1573,23 +1588,9 @@ symbol .kalin {
         padding: 4px max(16px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px, env(safe-area-inset-left));
     }
 
-    /* Every year gets an equal box of at least 46 px and the selected one 96: when the row fits,
-       the room left over is shared out; when it does not, it scrolls. No label covers another. */
-    .bant--serit .serit__liste > li {
-        flex: 1 0 46px;
-    }
-
-    .bant--serit .serit__liste > li.secili {
-        flex: 0 0 96px;
-    }
-
-    .bant--serit .serit__yil {
-        width: 100%;
-        min-width: 0;
-    }
-
-    .bant--serit .serit__liste[data-teker] {
-        --serit-yari: 23px;
+    /* A wider screen shows more of the belt: it fades over a longer stretch at both ends. */
+    .bant--serit .serit {
+        --serit-solma: 56px;
     }
 
     /* With the caption back (bantKunye) but no ruler, the row keeps to its own cell. */
@@ -1600,8 +1601,8 @@ symbol .kalin {
 
 /* On the narrowest screens the selected box gives up 12 px so both neighbours still fit. */
 @media (max-width: 359.98px) {
-    .serit__yil.secili {
-        min-width: 84px;
+    .serit {
+        --serit-secili: 84px;
     }
 }
 
@@ -1620,7 +1621,7 @@ symbol .kalin {
     position: absolute;
     inset: 0;
     touch-action: none;
-    cursor: ew-resize;
+    cursor: grab;
     user-select: none;
     -webkit-user-select: none;
 }
@@ -1710,6 +1711,24 @@ symbol .kalin {
     background: var(--kiremit);
     pointer-events: none;
     will-change: transform;
+}
+
+/* r9: the pointer of the slider, a small ink arrow under the bar (the same as under the belt
+   on a phone): it follows the hand while the needle is dragged. */
+.cetvel__igne::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 4px;
+    width: 12px;
+    height: 7px;
+    margin-left: -6px;
+    background: var(--murekkep);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.cetvel.suruklenirken .cetvel__iz {
+    cursor: grabbing;
 }
 
 /* The handle: the active year itself, 30/500 in ink, standing on the bar. */
@@ -2868,6 +2887,7 @@ symbol .kalin {
     }
 
     .cetvel__igne,
+    .serit::after,
     .serit__yil.secili::after,
     .arac[aria-pressed='true']::after,
     .arac[aria-expanded='true']::after,

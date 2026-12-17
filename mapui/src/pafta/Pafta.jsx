@@ -598,12 +598,13 @@ export default class Pafta extends React.Component {
         const ayar = this.ayarlar();
         const tarafEki = kiyasta ? (sagda(durum) ? ', sağ taraf' : ', sol taraf') : '';
         const cetvelAdi = `Zaman cetveli${tarafEki}`;
-        // r6: the band is the row of years alone (and Karşılaştır), unless a setting brings back
-        // the caption or the proportional ruler; their r5 grid then stays as it was.
+        // r6: the band is the years alone (and Karşılaştır) on one line, unless a setting brings
+        // back the caption and its r5 grid. r9: the years are the proportional ruler from 768 px
+        // and the belt on a phone (CSS), or the belt at every width (bant--serit).
         const bantSinifi = [
             'bant',
             ayar.oransalCetvel ? '' : 'bant--serit',
-            ayar.oransalCetvel || ayar.bantKunye ? '' : 'bant--sade',
+            ayar.bantKunye ? '' : 'bant--sade',
             durum.loading ? 'yukleniyor' : ''
         ].filter(Boolean).join(' ');
         const konum = sinirla(durum.divider, genislik, this.state.aralik);
@@ -674,7 +675,9 @@ export default class Pafta extends React.Component {
                         </header>
 
                         <div className="kose">
-                            <Yakinlik onYakinlastir={yakinlastir} onUzaklastir={uzaklastir} />
+                            {ayar.yakinlikDugmeleri
+                                ? <Yakinlik onYakinlastir={yakinlastir} onUzaklastir={uzaklastir} />
+                                : null}
                             <Paylas onPaylas={() => this.denetim.shareLink()} />
                             <Pusula yon={this.state.yon} egim={this.state.egim} onDuzle={this.duzle} />
                         </div>
