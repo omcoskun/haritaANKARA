@@ -10,7 +10,7 @@ const ADLAR = {
     'ankara-jansen-22598': '1928-bolgeler',
     'ankara-jansen-22581': '1928-genel',
     'ankara-gazi-ciftlikleri': '1929',
-    'ankara-1930-umumi-insaat': '1930',
+    'ankara-1930-umumi-insaat': '1933',
     'ankara-1932-hava': '1932',
     'ibrahimsaricicek-1934': '1934',
     'clbshfshp005214o7ad5sw4pi': '1934-kizilay',
@@ -26,11 +26,11 @@ const ADLAR = {
     'ankara-hava-kale-okan': '1939-kale',
     'ibrahimsaricicek-1940': '1940',
     'ibrahimsaricicek-1950': '1950',
+    'ankara-1960s': '1950-2',
     'ibrahimsaricicek-uybadin': '1957-plan',
     'ankara-1957-hava': '1957-hava',
     'ibrahimsaricicek-1960': '1960',
-    'ankara-1960s': '1960-2',
-    'ibrahimsaricicek-1967': '1967',
+        'ibrahimsaricicek-1967': '1967',
     'ibrahimsaricicek-1972': '1972',
     'ankara-hacettepe': '1975',
     'ibrahimsaricicek-1982': '1982',
@@ -43,7 +43,14 @@ const ADLAR = {
 
 // Names a sheet went by before it got its year; links shared with them keep opening.
 // '1924-2': the Ottoman original while it stood in 1924, before it was shown as 1925 (r6).
-const ESKI_ADLAR = { resimli: 'ankara-resimli-eglenceli', '1924-2': 'ankara-1924-orijinal' };
+// '1930' and '1960-2': the Umumi İnşaat Planı and the 1/15000 Ankara map while their years were
+// estimates (~1930, 1960'lar), before they got 1933 and 1950 (r11).
+const ESKI_ADLAR = {
+    resimli: 'ankara-resimli-eglenceli',
+    '1924-2': 'ankara-1924-orijinal',
+    1930: 'ankara-1930-umumi-insaat',
+    '1960-2': 'ankara-1960s'
+};
 
 const KIMLIKLER = new Map([...Object.entries(ESKI_ADLAR), ...Object.entries(ADLAR).map(([id, ad]) => [ad, id])]);
 

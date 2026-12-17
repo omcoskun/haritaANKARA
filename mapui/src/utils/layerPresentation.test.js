@@ -25,10 +25,11 @@ describe('layer presentation titles', () => {
 
     test('formats named and approximate entries without repeating the year', () => {
         expect(getLayerTitle(byId['clbshfshp005214o7ad5sw4pi'])).toBe('1934 · Kızılay');
-        expect(getLayerTitle(byId['ankara-jansen-22581'])).toBe('~1928 · Jansen genel plan');
+        expect(getLayerTitle(byId['ankara-jansen-22581'])).toBe('1928 · Jansen genel plan');
+        expect(getLayerTitle({ ...byId['ankara-jansen-22581'], yearApproximate: true })).toBe('~1928 · Jansen genel plan');
         expect(getLayerTitle(byId['ibrahimsaricicek-jansen2k'])).toBe('1937 · Jansen 1/2k');
         expect(getLayerTitle(byId['ibrahimsaricicek-1924'])).toBe('1924 · Harita');
-        expect(getLayerTitle(byId['ankara-1960s'])).toBe("1960'lar");
+        expect(getLayerTitle(byId['ankara-1960s'])).toBe('1950 · Ankara haritası 1/15000');
         expect(getLayerTitle(byId['ankara-1957-hava'])).toBe('1957 · Hava fotoğrafı');
         expect(getLayerPresentation(byId['ibrahimsaricicek-1940']).rowTitle).toBe('Harita');
         expect(getLayerPresentation(byId['clbshfshp005214o7ad5sw4pi']).rowTitle).toBe('Kızılay');

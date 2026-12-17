@@ -666,15 +666,17 @@ describe('ruler pointer interaction', () => {
         expect(apiEnv.api.index).toBe(2);
     });
 
-    it('names every year, in a smaller hand or as ’21 when the track is narrow (r10)', () => {
+    it('names every year, in a smaller hand or as ’21 when the track is narrow (r10, r12)', () => {
         const texts = env => env.drawing.children.filter(child => child.tag === 'g')
             .map(g => g.children.find(child => child.tag === 'text'));
-        [[400, '15px'], [220, '13px'], [200, '12px']].forEach(([width, size]) => {
+        const widths = [[400, '15px', '20px'], [340, '13px', '18px'], [280, '13px', '17px'], [260, '12px', '16px'], [230, '12px', '14px'], [210, '11px', '13px']];
+        widths.forEach(([width, size, active]) => {
             const env = mountRuler({ index: 4, width });
             const labels = texts(env);
-            // Only the active year's small label gives way: the handle prints it above.
+            // Only the active year's small label gives way: the handle prints it in its place.
             labels.forEach((text, i) => expect(text.classList.contains('gizli')).toBe(i === 4));
             expect(env.root.style.setProperty).toHaveBeenCalledWith('--etiket', size);
+            expect(env.root.style.setProperty).toHaveBeenCalledWith('--etkin', active);
             env.api.set(5);
             texts(env).forEach((text, i) => expect(text.classList.contains('gizli')).toBe(i === 5));
             vi.unstubAllGlobals();
@@ -682,12 +684,50 @@ describe('ruler pointer interaction', () => {
         });
         const env = mountRuler({ index: 4, width: 220 });
         expect(texts(env).map(text => text.textContent)).toEqual(['?', '1920', '’21', '’22', '’23', '’24', '’25', 'Bugün']);
+        // The handle writes the active year as the row does; the first year stays whole.
+        expect(env.handleText.textContent).toBe('’23');
+        env.api.set(1);
+        expect(env.handleText.textContent).toBe('1920');
+        env.api.set(0);
+        expect(env.handleText.textContent).toBe('Tarihsiz');
+    });
+
+    it('r12: leaves every year room to be the active one, in the row, larger', () => {
+        // The mock measures 7 px a character at 15 px: the active year is 4 x 7 x 20 / 15 wide.
+        const env = mountRuler({ index: 4, width: 440 });
+        const xs = env.api.positions();
+        const half = text => (text.length * 7) / 2;
+        const tick = i => (env.stops[i].tick === undefined ? env.stops[i].label : env.stops[i].tick);
+        for (let i = 1; i < xs.length - 2; i++) {
+            const active = Math.ceil((env.stops[i].label.length * 7 * 20) / 15) / 2;
+            expect(xs[i] - active - (xs[i - 1] + half(tick(i - 1)))).toBeGreaterThanOrEqual(6);
+            expect(xs[i + 1] - half(tick(i + 1)) - (xs[i] + active)).toBeGreaterThanOrEqual(6);
+        }
+        // The scale does not move with the needle.
+        env.api.set(2);
+        expect(env.api.positions()).toEqual(xs);
+    });
+
+    it('r12: while dragged the needle follows the hand and the year keeps its place in the row', () => {
+        const env = mountRuler({ index: 3, width: 440 });
+        const xs = env.api.positions();
+        const between = (xs[4] + xs[5]) / 2 + 3; // nearer 1923 (5) than 1922 (4)
+        env.send('pointerdown', { x: xs[4], y: 20, time: 1000 });
+        env.send('pointermove', { x: between, y: 20, time: 1050 });
+        expect(env.api.index).toBe(5);
+        expect(env.needle.style.transform).toBe(`translate3d(${between}px, 0, 0)`);
+        expect(env.handle.style.transform).toBe(`translate3d(${xs[5] - 32}px, 0, 0)`);
+        env.send('pointerup', { x: between, y: 20, time: 1100 });
+        expect(env.needle.style.transform).toBe(`translate3d(${xs[5]}px, 0, 0)`);
     });
 
     it('outlines and names the years that lie under the active one', () => {
         const env = mountRuler({ index: 6, width: 120 });
         const group = i => env.drawing.children.filter(child => child.tag === 'g')[i];
         const hidden = i => group(i).children.find(child => child.tag === 'text').classList.contains('gizli');
+        // The active year stands in the row: 30 px of it, here.
+        env.setHandleRect({ left: 0, right: 30, top: 40, bottom: 64 });
+        env.api.layout();
         const unnamed = [2, 3, 4].find(hidden);
         expect(unnamed).toBeDefined();
         env.api.setAltta([{ index: unnamed, picks: [0] }]);
@@ -770,9 +810,9 @@ describe('R3: a year with several images', () => {
         expect(env.handle.children.some(child => /sayi|secici-ok/.test(child.className || ''))).toBe(false);
     });
 
-    it('r5: the years stand over a baseline 12 px above the bottom, each on a rising tick', () => {
+    it('r12: the years stand over a baseline 19 px above the bottom, each on a rising tick', () => {
         const env = mountRuler({ stops: multiStops(), index: 3, height: 62 });
-        const base = 62 - 12 + 0.5;
+        const base = 62 - 19 + 0.5;
         expect(env.root.style.setProperty).toHaveBeenCalledWith('--taban', `${base}px`);
         const groups = env.drawing.children.filter(child => child.tag === 'g');
         groups.forEach(group => {

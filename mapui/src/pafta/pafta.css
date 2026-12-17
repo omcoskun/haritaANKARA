@@ -805,31 +805,12 @@ symbol .kalin {
     text-decoration: none;
 }
 
-.bilgi__ust {
-    padding: 14px 16px 12px;
-}
-
-.bilgi__baslik {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 500;
-    line-height: 1.25;
-}
-
-.bilgi__metin {
-    margin: 4px 0 0;
-    font-size: 14px;
-    line-height: 1.45;
-    color: var(--murekkep-2);
-}
-
 .bilgi__kaynak {
     display: flex;
     flex-wrap: wrap;
     gap: 0 18px;
     margin: 0;
     padding: 0 16px;
-    border-top: 1px solid var(--kagit-3);
     font-size: 13.5px;
     line-height: 1.2;
 }
@@ -846,7 +827,7 @@ symbol .kalin {
 .bilgi__kisiler {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 20px;
+    gap: 0 16px;
     margin: 0;
     padding: 0 16px;
     list-style: none;
@@ -857,8 +838,10 @@ symbol .kalin {
     display: inline-flex;
     align-items: center;
     min-height: var(--dokunma);
-    font-size: 14.5px;
+    /* r11: a little under the credits, so the names do not shout. */
+    font-size: 12.5px;
     font-weight: 500;
+    letter-spacing: 0.01em;
     white-space: nowrap;
 }
 
@@ -874,7 +857,7 @@ symbol .kalin {
     }
 
     .kaynak__metin .bilgi__kisi {
-        font-size: 13px;
+        font-size: 12px;
     }
 }
 
@@ -1572,11 +1555,6 @@ symbol .kalin {
     margin: 0;
 }
 
-/* r10: the ruler is 4 px taller than the belt: the active year stands above the row of years. */
-.bant--sade .cetvel {
-    height: 66px;
-}
-
 .bant--sade .araclar {
     flex: none;
     margin-top: 0;
@@ -1589,7 +1567,7 @@ symbol .kalin {
 @media (min-width: 768px) {
     .pafta .bant.bant--sade {
         gap: 24px;
-        height: calc(76px + env(safe-area-inset-bottom));
+        height: calc(72px + env(safe-area-inset-bottom));
         padding: 4px max(16px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px, env(safe-area-inset-left));
     }
 
@@ -1617,9 +1595,9 @@ symbol .kalin {
     grid-area: cetvel;
     position: relative;
     align-self: stretch;
-    height: 66px;
+    height: 62px;
     min-width: 0;
-    --taban: 54.5px;
+    --taban: 43.5px;
 }
 
 .cetvel__iz {
@@ -1739,23 +1717,31 @@ symbol .kalin {
     cursor: ew-resize;
 }
 
-/* The handle: the active year itself, 30/500 in ink, standing above the row of years
-   (r10), so it never covers a neighbour. */
+/* The handle: the active year itself, in its place in the row of years (r12): larger than
+   the others (--etkin) and 600 in ink, on the same line of writing. cetvelCizimi.js leaves
+   every year this much room, so it never covers a neighbour.
+   The years stand 9 px over the baseline of the scale (RISE); the 22 px strut puts the
+   handle's line of writing exactly there, whatever the size. */
 .cetvel__tutamak {
     position: absolute;
-    bottom: 36px;
+    top: calc(var(--taban) - 31px);
     left: 0;
-    padding: 0 4px;
+    padding: 0 4px 9px;
     color: var(--murekkep);
     border-radius: var(--yaricap);
-    font-size: 30px;
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: -0.01em;
+    font-size: var(--etkin, 20px);
+    font-weight: 600;
+    line-height: 0;
     font-feature-settings: 'lnum';
     white-space: nowrap;
     pointer-events: none;
     will-change: transform;
+}
+
+.cetvel__tutamak::before {
+    content: '';
+    display: inline-block;
+    height: 22px;
 }
 
 .cetvel__igne.yerlesiyor,
@@ -1763,8 +1749,19 @@ symbol .kalin {
     transition: transform var(--hiz-2) var(--egri);
 }
 
-.cetvel.odakta .cetvel__tutamak {
-    box-shadow: var(--odak);
+/* Keyboard focus: an ink frame drawn close round the active year, between its neighbours
+   and over the ticks, so it covers neither (the wide halo of --odak would). */
+.cetvel__tutamak::after {
+    content: '';
+    position: absolute;
+    inset: 2px 1px 5px;
+    border: 2px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    opacity: 0;
+}
+
+.cetvel.odakta .cetvel__tutamak::after {
+    opacity: 1;
 }
 
 @media (max-width: 767px) {
@@ -2200,7 +2197,6 @@ symbol .kalin {
         white-space: nowrap;
     }
 
-    .kaynak.ilk:not(.acik) .bilgi__ust,
     .kaynak.ilk:not(.acik) .bilgi__kisiler {
         display: none;
     }

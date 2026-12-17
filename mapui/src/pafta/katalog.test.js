@@ -35,7 +35,7 @@ describe('stops', () => {
         expect(stop('1965')).toMatchObject({ kind: 'year', label: '1965', count: 1 });
         expect(stop('1965').layers.map(l => l.id)).toEqual(['ankara-resimli-eglenceli']);
         expect(STOPS[TODAY]).toMatchObject({ key: 'bugun', kind: 'today', label: 'Bugün', count: 0 });
-        expect(STOPS.map(s => s.label).slice(0, 5)).toEqual(['1924', '1925', '1928', '1929', '~1930']);
+        expect(STOPS.map(s => s.label).slice(0, 5)).toEqual(['1924', '1925', '1928', '1929', '1932']);
         expect(stop('1925').layers.map(l => l.id)).toEqual(['ankara-1924-orijinal']);
         expect(stop('1939').layers.map(l => l.id)).toEqual([
             'ibrahimsaricicek-havaUlus',
@@ -48,9 +48,13 @@ describe('stops', () => {
     });
 
     it('marks a year approximate only when every sheet of it is', () => {
-        expect(stop('1928').label).toBe('1928');
-        expect(stop('1930').label).toBe('~1930');
-        expect(stop('1975').label).toBe('~1975');
+        // r11: the catalog has no estimated years left; an estimate still shows as ~.
+        expect(STOPS.some(s => s.label.startsWith('~'))).toBe(false);
+        expect(stop('1933').label).toBe('1933');
+        expect(stop('1975').label).toBe('1975');
+        const plan = (id, yearApproximate) => ({ id, year: 1930, category: 'plan', displayName: `${id} 1930`, yearApproximate });
+        expect(buildStops([plan('a', true), plan('b', true)])[0].label).toBe('~1930');
+        expect(buildStops([plan('a', true), plan('b', false)])[0].label).toBe('1930');
     });
 
     it('puts an undated pile first when the catalog has one', () => {
@@ -98,12 +102,14 @@ describe('words', () => {
         expect(sheetName(sheet('ankara-1924-orijinal'))).toBe('Şehir Haritası (Osmanlıca)');
         expect(sheetName(sheet('ankara-jansen-angora'))).toBe('Jansen Angora bölgeleme');
         expect(sheetSub(sheet('ankara-jansen-angora'))).toBe('Plan');
-        expect(ownName(sheet('ankara-1960s'))).toBe('1960’lar');
+        expect(ownName(sheet('ankara-1960s'))).toBe('Ankara haritası');
     });
 
     it('prints and speaks the year', () => {
-        expect(yearText(stop('1928'), sheet('ankara-jansen-4000'))).toBe('~1928');
-        expect(spokenYear(stop('1928'), sheet('ankara-jansen-4000'))).toBe('yaklaşık 1928');
+        const estimate = { ...sheet('ankara-jansen-4000'), yearApproximate: true };
+        expect(yearText(stop('1928'), sheet('ankara-jansen-4000'))).toBe('1928');
+        expect(yearText(stop('1928'), estimate)).toBe('~1928');
+        expect(spokenYear(stop('1928'), estimate)).toBe('yaklaşık 1928');
         expect(yearText(UNDATED_STOP, UNDATED)).toBe('Tarihsiz');
         expect(yearText(stop('1965'), sheet('ankara-resimli-eglenceli'))).toBe('1965');
         expect(yearText(STOPS[TODAY], null)).toBe('Bugün');
@@ -115,7 +121,7 @@ describe('words', () => {
         expect(valueText(stop('1928'), [sheet('ankara-jansen-angora')])).toBe('1928, Plan: Jansen Angora bölgeleme, 5 görüntüden 3.');
         expect(valueText(UNDATED_STOP, [UNDATED])).toBe('Tarihsiz, Harita: Resimli Ankara');
         expect(valueText(stop('1965'), [sheet('ankara-resimli-eglenceli')])).toBe('1965, Harita: Resimli Ankara');
-        expect(valueText(stop('1930'), [sheet('ankara-1930-umumi-insaat')])).toBe('yaklaşık 1930, Plan: Umumi İnşaat Planı');
+        expect(valueText(stop('1933'), [sheet('ankara-1930-umumi-insaat')])).toBe('1933, Plan: Umumi İnşaat Planı');
     });
 
     it('[R2] speaks a year shown together', () => {
@@ -171,7 +177,8 @@ describe('seciciEylemi', () => {
         expect(seciciEylemi(1924)).toBeNull(); // r6: its Ottoman original went to 1925
         expect(seciciEylemi(1925)).toBeNull();
         expect(seciciEylemi(stop('1928'))).toBe('Plan seç');
-        expect(seciciEylemi('1960')).toBe('Harita seç');
+        expect(seciciEylemi('1950')).toBe('Plan seç'); // r11: a plan and the 1/15000 map
+        expect(seciciEylemi('1960')).toBeNull();
     });
 
     it('offers nothing for a single image, today or an unknown year', () => {

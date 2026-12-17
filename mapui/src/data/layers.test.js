@@ -45,11 +45,14 @@ const UPSTREAM_TILESETS = {
 
 const NO_YEAR_IDS = [];
 
-const APPROXIMATE_YEARS = {
-    'ankara-1960s': 1960,
+// r11: the estimated years were researched and set; the catalog has no estimate left.
+const APPROXIMATE_YEARS = {};
+
+const RESEARCHED_YEARS = {
+    'ankara-1960s': 1950,
     'ankara-jansen-4000': 1928,
     'ankara-jansen-22581': 1928,
-    'ankara-1930-umumi-insaat': 1930,
+    'ankara-1930-umumi-insaat': 1933,
     'ankara-hacettepe': 1975
 };
 
@@ -133,18 +136,18 @@ describe('layer catalog', () => {
         expect(byId['ankara-jansen-22584'].displayName).toBe('1928 Jansen — Yenişehir ve eski şehir 1/2000');
         expect(byId['ankara-gazi-ciftlikleri'].displayName).toBe('1929 Gazi Merkez Çiftlikleri haritası');
         expect(byId['ankara-jansen-aoc'].displayName).toBe('1936 Jansen — Orman Çiftliği planı 1/2500');
-        expect(byId['ankara-1960s'].displayName).toBe("1960'lar");
+        expect(byId['ankara-1960s'].displayName).toBe('1950 Ankara haritası 1/15000');
         // r6: the Ottoman original of the 1924 map is shown as 1925.
         expect(byId['ankara-1924-orijinal'].displayName).toBe('1925 (orijinal)');
     });
 
     test('formats approximate and missing years for labels', () => {
         const byId = Object.fromEntries(layers.map(layer => [layer.id, layer]));
-        expect(formatLayerYear(byId['ankara-jansen-4000'])).toBe('~1928');
-        expect(formatLayerYear(byId['ankara-1930-umumi-insaat'])).toBe('~1930');
-        expect(formatLayerYear(byId['ankara-1960s'])).toBe('~1960');
+        Object.entries(RESEARCHED_YEARS).forEach(([id, year]) => {
+            expect(formatLayerYear(byId[id])).toBe(String(year));
+        });
+        expect(formatLayerYear({ year: 1928, yearApproximate: true })).toBe('~1928');
         expect(formatLayerYear(byId['ibrahimsaricicek-1940'])).toBe('1940');
-        expect(formatLayerYear(byId['ankara-hacettepe'])).toBe('~1975');
         expect(formatLayerYear(byId['ankara-resimli-eglenceli'])).toBe('1965');
         expect(formatLayerYear({ year: null })).toBe('');
     });

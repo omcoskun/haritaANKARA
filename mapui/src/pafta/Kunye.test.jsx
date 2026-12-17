@@ -67,10 +67,17 @@ describe('kunyeAdi', () => {
 describe('yerelEylem', () => {
     it('offers a region for photographs, a map for maps, a plan for plans', () => {
         expect(yerelEylem(STOPS[stopIndexByKey('1939')])).toBe('Bölge seç');
-        expect(yerelEylem(STOPS[stopIndexByKey('1960')])).toBe('Harita seç');
+        // r11: no year has two maps any more (the 1/15000 map went to 1950, beside a plan); two
+        // maps are made up here.
+        expect(yerelEylem({ layers: [{ category: HARITA }, { category: HARITA }] })).toBe('Harita seç');
+        expect(yerelEylem(STOPS[stopIndexByKey('1960')])).toBe(null);
         // r6: 1924 and 1925 (its Ottoman original) are a sheet each now.
         expect(yerelEylem(STOPS[stopIndexByKey('1924')])).toBe(null);
         expect(yerelEylem(STOPS[stopIndexByKey('1928')])).toBe('Plan seç');
+    });
+
+    it('offers an image for a year that mixes kinds (r11: 1950, a plan and a map)', () => {
+        expect(yerelEylem(STOPS[stopIndexByKey('1950')])).toBe('Görüntü seç');
     });
 
     it('offers nothing for a single image or today', () => {

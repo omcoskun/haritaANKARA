@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from 'vitest';
 import YilSeridi, {
     adimHedefi, birakmaHizi, durak, firlatma, itme, lastik, ortadaki, seritTiklamasi, sonum, tekerTuru, tusHedefi
 } from './YilSeridi';
-import { STOPS, TODAY, stopIndexByKey } from './katalog';
+import { KATALOG, STOPS, TODAY, buildStops, stopIndexByKey } from './katalog';
 
 const render = props => renderToStaticMarkup(<YilSeridi stops={STOPS} index={TODAY} onSec={vi.fn()} {...props} />);
 const buttons = html => Array.from(html.matchAll(/<button[^>]*><span class="serit__etiket">([^<]*)<\/span>/g), match => match[1]);
@@ -19,14 +19,16 @@ describe('YilSeridi', () => {
     });
 
     it('marks the year on the map, and only that one, as the row\'s one tab stop', () => {
-        // r6: 1924 is one sheet; the Ottoman original is 1925. 1960 has two images.
-        const Y1960 = stopIndexByKey('1960');
-        const html = render({ index: Y1960 });
+        // r6: 1924 is one sheet; the Ottoman original is 1925. r11: 1950 has two images (a plan and
+        // the 1/15000 map, once "1960'lar"); 1960 has one.
+        const Y1950 = stopIndexByKey('1950');
+        const html = render({ index: Y1950 });
         expect(html.match(/aria-current="true"/g)).toHaveLength(1);
         expect(html.match(/tabindex="0"/g)).toHaveLength(1);
-        expect(html).toContain('<li class="secili"><button type="button" class="serit__yil secili" tabindex="0" aria-current="true" aria-label="1960, 2 görüntü"><span class="serit__etiket">1960</span></button></li>');
+        expect(html).toContain('<li class="secili"><button type="button" class="serit__yil secili" tabindex="0" aria-current="true" aria-label="1950, 2 görüntü"><span class="serit__etiket">1950</span></button></li>');
         expect(render({ index: stopIndexByKey('1924') })).toContain('tabindex="0" aria-current="true"><span class="serit__etiket">1924</span>');
-        expect(render({ index: Y1960, ...acar })).toContain('aria-label="1960, 2 görüntü" aria-expanded="false"');
+        expect(render({ index: stopIndexByKey('1960') })).toContain('tabindex="0" aria-current="true"><span class="serit__etiket">1960</span>');
+        expect(render({ index: Y1950, ...acar })).toContain('aria-label="1950, 2 görüntü" aria-expanded="false"');
     });
 
     it('names the row as the page gives it', () => {
@@ -55,7 +57,10 @@ describe('YilSeridi', () => {
         expect(html).not.toContain('serit__sayi');
         expect(html).not.toContain('serit__yil--coklu');
         expect(render({ index: TODAY })).toContain('aria-label="1928, 5 görüntü"><span class="serit__etiket">1928</span></button>');
-        expect(render({ index: TODAY })).toContain('aria-label="yaklaşık 1930"><span class="serit__etiket">~1930</span>');
+        // r11: the catalog has no estimated year left; the Umumi İnşaat Planı (1933) is made one here.
+        const tahmin = buildStops(KATALOG.map(layer => (layer.id === 'ankara-1930-umumi-insaat' ? { ...layer, yearApproximate: true } : layer)));
+        expect(render({ stops: tahmin, index: tahmin.length - 1 })).toContain('aria-label="yaklaşık 1933"><span class="serit__etiket">~1933</span>');
+        expect(render({ index: TODAY })).toContain('<button type="button" class="serit__yil" tabindex="-1"><span class="serit__etiket">1933</span>');
     });
 
     it('a tap on the year on the map opens its selector; on another year it changes the year', () => {

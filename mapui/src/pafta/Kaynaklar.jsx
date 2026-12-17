@@ -15,17 +15,15 @@ export const KISILER = [
     { href: 'https://www.linkedin.com/in/omcoskun/', ad: 'Ömer Mert COŞKUN' },
 ];
 
-export const TANITIM = 'Ankara’nın eski haritaları, planları ve hava fotoğrafları, bugünün uydu görüntüsünün üzerinde.';
-
 // The map licences ask for the credits to be seen at first; after that they may fold behind the "i".
 export const ILK_SURE = 5000;
 
 const YENI_SEKME = { target: '_blank', rel: 'noopener noreferrer' };
 
 /*
- * The "i" at the bottom right (r6) and the small box it opens above itself, not modal: what the
- * site is, the credits of the map (with "Hakkında", which opens the long story of the site) and
- * the two people behind it. It closes on the button, on a
+ * The "i" at the bottom right (r6) and the small box it opens above itself, not modal: the
+ * credits of the map (with "Hakkında", which opens the story of the site, so the box itself says
+ * nothing about it, r11) and the two people behind it. It closes on the button, on a
  * press outside or on Escape (the "kaynak" surface). On roomy mouse screens the credits alone
  * stand beside the button for the first seconds, or until the map is touched.
  */
@@ -81,11 +79,7 @@ export default class Kaynaklar extends React.Component {
                 >
                     <span className="kaynak__harf" aria-hidden="true">i</span>
                 </button>
-                <div className="kaynak__metin" id="kaynak-metin" role="region" aria-labelledby="bilgi-baslik">
-                    <div className="bilgi__ust">
-                        <h2 className="bilgi__baslik" id="bilgi-baslik">Harita Ankara</h2>
-                        <p className="bilgi__metin">{TANITIM}</p>
-                    </div>
+                <div className="kaynak__metin" id="kaynak-metin" role="region" aria-label="Kaynaklar">
                     <p className="bilgi__kaynak">
                         {KAYNAKLAR.map(kaynak => (
                             <a key={kaynak.href} href={kaynak.href} {...YENI_SEKME}>{kaynak.metin}</a>

@@ -267,8 +267,8 @@ const layerDefinitions = [
         source: "mapbox://ibrahimsaricicek.ankara-1960s",
         minzoom: 0,
         maxzoom: 22,
-        displayName: "1960'lar",
-        shortName: "1960'lar",
+        displayName: "1950 Ankara haritası 1/15000",
+        shortName: "Ankara haritası 1950",
         originalImage: originalImage("1960s.jpg"),
         category: MAP_CONSTANTS.MAP_TXT
     },
@@ -291,7 +291,7 @@ const layerDefinitions = [
         source: "mapbox://omcoskun.ankara-1928-jansen-4000",
         minzoom: 0,
         maxzoom: 22,
-        displayName: "~1928 Jansen — genel imar planı 1/4000",
+        displayName: "1928 Jansen — genel imar planı 1/4000",
         shortName: "Jansen genel imar planı 1/4000",
         originalImage: originalImage("jansen4000.jpg"),
         category: MAP_CONSTANTS.PLAN_TXT
@@ -334,7 +334,7 @@ const layerDefinitions = [
         source: "mapbox://ibrahimsaricicek.ankara-1928-jansen-22581",
         minzoom: 0,
         maxzoom: 22,
-        displayName: "~1928 Jansen — genel plan",
+        displayName: "1928 Jansen — genel plan",
         shortName: "Jansen genel plan",
         originalImage: originalImage("22581.jpg"),
         category: MAP_CONSTANTS.PLAN_TXT
@@ -344,8 +344,8 @@ const layerDefinitions = [
         source: "mapbox://ibrahimsaricicek.ankara-1930-umumi-insaat",
         minzoom: 0,
         maxzoom: 22,
-        displayName: "~1930 Ankara Umumi İnşaat Planı (şematik)",
-        shortName: "Umumi İnşaat Planı 1930",
+        displayName: "1933 Ankara Umumi İnşaat Planı (şematik)",
+        shortName: "Umumi İnşaat Planı 1933",
         originalImage: originalImage("1930_olabilir.jpg"),
         category: MAP_CONSTANTS.PLAN_TXT
     },
@@ -376,8 +376,8 @@ const layerDefinitions = [
         source: "mapbox://omcoskun.ankara-hava-hacettepe",
         minzoom: 0,
         maxzoom: 22,
-        displayName: "~1975 Hacettepe",
-        shortName: "Hacettepe ~1975",
+        displayName: "1975 Hacettepe",
+        shortName: "Hacettepe 1975",
         originalImage: originalImage("1950_hacettepe.jpg"),
         category: MAP_CONSTANTS.AERIAL_TXT
     },

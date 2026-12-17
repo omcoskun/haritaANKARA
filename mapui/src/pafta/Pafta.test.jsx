@@ -41,7 +41,9 @@ const ONLY_IN_PROTOTYPE = [
     // Ikon.jsx no longer renders the removed icons that only the old cards used.
     'i-opak', 'i-dis',
     // Karşılaştır shows only over an old sheet; the first render is today.
-    'kiyas-dugme'
+    'kiyas-dugme',
+    // r11: the "i" box lost its heading ("Harita Ankara"); Hakkında tells what the site is.
+    'bilgi-baslik'
 ];
 // r6 (2026-12-17): the parts the settings in ayarlar.js leave out by default. Their code stays;
 // with every setting on (ESKI below) they are all drawn again.
@@ -56,8 +58,9 @@ const ONLY_WITH_SETTINGS = [
     // yakinlikDugmeleri (r8e): the + and − buttons in the top right corner.
     'yakinlik', 'y-arti', 'y-eksi'
 ];
-// The "i" box (r6) names itself with a heading; the prototype's info card used the same id.
-const R6_ONLY = ['bilgi-baslik', 'kaynak-hakkinda'];
+// The "i" box (r6) has its own "Hakkında" button. (Its heading, which shared an id with the
+// prototype's info card, went in r11: the box no longer says what the site is.)
+const R6_ONLY = ['kaynak-hakkinda'];
 
 // Every id in the frozen prototype's index.html (design-base snapshot of 2026-12-15 17:37), kept here so the
 // test does not depend on a scratch folder. Update it together with the revised design.
@@ -70,7 +73,7 @@ const PROTOTYPE_IDS = [
     'ayrac', 'ayrac-sol', 'ayrac-tutamak', 'alt', 'uyari', 'uyari-metin', 'uyari-dugme',
     'mapbox-logo', 'yuva-sol', 'secici', 'secici-baslik', 'secici-liste', 'secici-tumu', 'kaynak',
     'kaynak-dugme', 'kaynak-metin', 'yuva-sag', 'opak-kart', 'opak-baslik', 'opak-deger-2',
-    'opak-girdi-2', 'opak-uc-2', 'bilgi-kart', 'bilgi-baslik', 'bilgi-govde', 'tumu', 'tumu-baslik',
+    'opak-girdi-2', 'opak-uc-2', 'bilgi-kart', 'bilgi-govde', 'tumu', 'tumu-baslik',
     'tumu-sayi', 'tumu-sekme', 'tumu-liste', 'bant', 'ilerleme', 'kunye', 'cetvel', 'cetvel-girdi',
     'araclar', 'ipucu', 'ipucu-ek', 'arac-grup', 'kiyas-dugme', 'opak-dugme', 'bilgi-dugme',
     'hakkinda', 'hakkinda-baslik', 'hakkinda-kapat', 'bildirim'

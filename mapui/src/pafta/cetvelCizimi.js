@@ -21,16 +21,24 @@ const PAD = 16; // the first and last stop keep this distance from the ends of t
 // r10: every year keeps its name on the scale. The ruler tries these sizes in turn and takes
 // the first at which all the years stand side by side; the last ones write 1936 as ’36 (the
 // first year stays whole, so the century is never in doubt). Only a track too narrow for even
-// that falls back to naming as many years as fit. The active year is 30/500 above them (CSS).
+// that falls back to naming as many years as fit.
+// r12: the active year stands in the row itself, on the same line as the others, larger
+// (`active` px) and in ink (ACTIVE_WEIGHT; CSS reads --etkin), written as the row writes it.
+// Every gap is wide enough for either of its two years to be the active one, so nothing is
+// covered and nothing moves (`near`: the least space between the active year and a neighbour).
 const LABEL_TIERS = [
-    { size: 15, gap: 8, short: false },
-    { size: 14, gap: 7, short: false },
-    { size: 13, gap: 6, short: false },
-    { size: 13, gap: 5, short: true },
-    { size: 12, gap: 4, short: true }
+    { size: 15, active: 20, gap: 8, near: 6, short: false },
+    { size: 14, active: 19, gap: 7, near: 6, short: false },
+    { size: 13, active: 18, gap: 6, near: 5, short: false },
+    { size: 13, active: 17, gap: 5, near: 5, short: true },
+    { size: 12, active: 16, gap: 4, near: 4, short: true },
+    { size: 12, active: 14, gap: 4, near: 2, short: true },
+    { size: 11, active: 13, gap: 4, near: 2, short: true }
 ];
 const LABEL_GAP = 8;
-const BELOW = 12; // r5: the baseline sits 12 px over the bottom; the years stand on it
+const ACTIVE_WEIGHT = 600;
+const RISE = 9; // the years stand this far over the baseline, clear of the 5 px ticks
+const BELOW = 19; // the baseline sits this far over the bottom: the row is centred in the band
 const BREAK = 24; // least gap that sets the undated pile apart from the scale
 const DWELL_MS = 140;
 const KEY_COMMIT_MS = 220;
@@ -168,7 +176,7 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
     const drawing = root.querySelector('.cetvel__cizim');
 
     // The needle (r5: a 30x3 kiremit bar on the baseline) lies under the drawing; the handle lies
-    // over it and prints the active year itself, large.
+    // over it and prints the active year itself, in the row, larger and in ink.
     const needle = document.createElement('div');
     needle.className = 'cetvel__igne';
     needle.setAttribute('aria-hidden', 'true');
@@ -211,6 +219,8 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         return t.short && i !== firstYearIndex ? shortYear(text) : text;
     };
     const tickOf = stop => tickText(stops.indexOf(stop), tier);
+    // What the handle prints on a stop: its label, short where the row is ("Tarihsiz", ’36).
+    const activeText = (i, t = tier) => (t.short && i !== firstYearIndex ? shortYear(stops[i].label) : stops[i].label);
 
     input.min = '0';
     input.max = String(stops.length - 1);
@@ -222,15 +232,28 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         return Math.ceil(measure.measureText(text).width);
     }
 
+    // The width of a stop's name when it is the active one.
+    function activeWidth(i, t = tier) {
+        measure.font = `${ACTIVE_WEIGHT} ${t.active}px Jost, sans-serif`;
+        return Math.ceil(measure.measureText(activeText(i, t)).width);
+    }
+
     // The first size at which every year fits beside its neighbours, with the positions it gives.
     function fitLabels() {
         for (const t of LABEL_TIERS) {
             const widths = stops.map((stop, i) => labelWidth(tickText(i, t), t));
+            const actives = stops.map((stop, i) => activeWidth(i, t));
             const last = widths.length - 1;
             // A label at an end is pushed inwards when half of it is wider than the padding.
             const push = w => Math.max(0, w / 2 + 1 - PAD);
-            const room = widths.slice(1).map((w, i) => (widths[i] + w) / 2 + t.gap
-                + (i === 0 ? push(widths[0]) : 0) + (i === last - 1 ? push(w) : 0));
+            const between = (i, a, b, gap) => (a + b) / 2 + gap
+                + (i === 0 ? push(a) : 0) + (i === last - 1 ? push(b) : 0);
+            // Gap i holds its two years as they are, and with either of them as the active one.
+            const room = widths.slice(1).map((w, i) => Math.max(
+                between(i, widths[i], w, t.gap),
+                between(i, actives[i], w, t.near),
+                between(i, widths[i], actives[i + 1], t.near)
+            ));
             const positions = fitPositions(stops, width, thisYear, room);
             if (positions) return { tier: t, positions };
         }
@@ -246,7 +269,7 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
     // Where the handle sits for a needle at x: centred, but never past the ends of the track.
     function handleBox(i, x) {
         const w = handleWidths[i] || 56;
-        const centre = Math.min(Math.max(x, w / 2), width - w / 2);
+        const centre = Math.min(Math.max(x, w / 2 - 3), width - w / 2 + 3);
         return { left: centre - w / 2, right: centre + w / 2, centre };
     }
 
@@ -289,7 +312,7 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
     function handleContent(stop) {
         const multi = secilebilir(stop);
         // r5: no count and no arrow; a year with images to choose from only says so to CSS.
-        handleText.textContent = stop.label;
+        handleText.textContent = activeText(stops.indexOf(stop));
         handle.classList.toggle('cetvel__tutamak--secilebilir', multi);
     }
 
@@ -322,6 +345,7 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
             xs = stopPositions(stops, width, thisYear, breakGap);
         }
         root.style.setProperty('--etiket', `${tier.size}px`);
+        root.style.setProperty('--etkin', `${tier.active}px`);
         chooseLabels();
         measureHandles();
 
@@ -368,9 +392,9 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
                 group.appendChild(sheet);
                 sheets.push(sheet);
             }
-            // The year stands just over its tick (r10: 9 px, to leave the big one room above).
+            // The year stands just over its tick.
             const text = svg('text', {
-                x: labelBoxes[i].centre, y: base - 9, 'text-anchor': 'middle', class: 'cetvel__etiket'
+                x: labelBoxes[i].centre, y: base - RISE, 'text-anchor': 'middle', class: 'cetvel__etiket'
             });
             text.textContent = tickOf(stop);
             group.appendChild(text);
@@ -386,13 +410,15 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         handleContent(stops[index]);
         handle.classList.toggle('ilk', index === 0);
         handle.classList.toggle('son', index === stops.length - 1);
-        // r10: the handle prints the active year large above the scale, so it covers no other
-        // year; only the active one's own small label gives way to it. When the years do not
+        // r12: the handle prints the active year in the row, in the place of its own small
+        // label; the layout has left it room, so it covers no other year. When the years do not
         // all fit (a very narrow track), the scale names the ones that do: those under the
         // active one first, then the always-on ones, then the nearest to the handle.
         const shown = [];
+        const active = handleBox(index, xs[index]);
         const fits = i => i !== index && !shown.includes(i)
-            && (allNamed || !shown.some(j => clash(labelBoxes[i], labelBoxes[j])));
+            && (allNamed || (!clash(labelBoxes[i], active, 0)
+                && !shown.some(j => clash(labelBoxes[i], labelBoxes[j]))));
         altta.forEach((ordinals, i) => {
             if (fits(i)) shown.push(i);
         });
@@ -419,7 +445,8 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
     function placeCursor(animate) {
         if (!xs.length) return;
         const x = dragging && dragX !== null ? dragX : xs[index];
-        const box = handleBox(index, x);
+        // The needle follows the hand; the year stays in its place in the row.
+        const box = handleBox(index, xs[index]);
         needle.classList.toggle('yerlesiyor', Boolean(animate));
         handle.classList.toggle('yerlesiyor', Boolean(animate));
         needle.style.transform = `translate3d(${x}px, 0, 0)`;

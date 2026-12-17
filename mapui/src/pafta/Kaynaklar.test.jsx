@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect, vi } from 'vitest';
-import Kaynaklar, { KAYNAKLAR, KISILER, TANITIM } from './Kaynaklar';
+import Kaynaklar, { KAYNAKLAR, KISILER } from './Kaynaklar';
 
 describe('Kaynaklar', () => {
     it('kapaliyken kaynak sinifini ve aria-expanded false tasir', () => {
@@ -20,11 +20,12 @@ describe('Kaynaklar', () => {
         expect(html).toContain('aria-label="Hakkında ve kaynaklar"');
     });
 
-    it('r6: kutu baslik ve tanitimla acilir, bolge olarak adlanir', () => {
+    it('r11: kutu baslik ve tanitim olmadan, kaynaklarla acilir; bolge olarak adlanir', () => {
         const html = renderToStaticMarkup(<Kaynaklar acik onToggle={() => {}} />);
-        expect(html).toContain('<div class="kaynak__metin" id="kaynak-metin" role="region" aria-labelledby="bilgi-baslik">');
-        expect(html).toContain('<h2 class="bilgi__baslik" id="bilgi-baslik">Harita Ankara</h2>');
-        expect(html).toContain(`<p class="bilgi__metin">${TANITIM}</p>`);
+        expect(html).toContain('<div class="kaynak__metin" id="kaynak-metin" role="region" aria-label="Kaynaklar"><p class="bilgi__kaynak">');
+        expect(html).not.toContain('bilgi__baslik');
+        expect(html).not.toContain('bilgi__metin');
+        expect(html).not.toContain('Harita Ankara');
     });
 
     it('kaynaklari sirayla, son iki satiri kisilere ayirarak gosterir', () => {

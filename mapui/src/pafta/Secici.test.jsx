@@ -26,13 +26,14 @@ const render = (bilgi, props = {}) => renderToStaticMarkup(<Secici {...tumProps(
 const kur = (bilgi, props = {}) => new Secici({ ...Secici.defaultProps, ...tumProps({ bilgi, ...props }) });
 
 describe('Secici', () => {
-    // r6: 1924's Ottoman original went to 1925; 1960 is the year of two maps now.
-    const [ilk, ikinci] = yil('1960').layers;
+    // r6: 1924's Ottoman original went to 1925. r11: the 1/15000 map ("1960'lar") went to 1950,
+    // so 1960 is a single map and 1950 the year of two images that take turns: a plan and a map.
+    const [ilk, ikinci] = yil('1950').layers;
     const hava = yil('1939').layers.map(layer => layer.id);
 
     it('is a hidden non-modal dialog while closed or without anything to pick', () => {
         expect(render(null)).toMatch(/<section class="secici" id="secici" role="dialog" aria-labelledby="secici-baslik" aria-describedby="secici-sayi" hidden=""><\/section>/);
-        expect(render(seciciBilgisi(durum('1960', [ilk.id])), { acik: false })).toContain('hidden=""');
+        expect(render(seciciBilgisi(durum('1950', [ilk.id])), { acik: false })).toContain('hidden=""');
     });
 
     describe('1939: the strip of pictures (t2)', () => {
@@ -99,21 +100,26 @@ describe('Secici', () => {
         });
     });
 
-    describe('1960 and 1928: cards (t3)', () => {
-        it('shows the two 1960 maps as cards, the chosen one pressed, and offers the comparison', () => {
-            const html = render(seciciBilgisi(durum('1960', [ilk.id])));
+    describe('1950, 1937 and 1928: cards (t3)', () => {
+        it('shows the plan and the map of 1950 as cards, the chosen one pressed, and offers the comparison', () => {
+            const html = render(seciciBilgisi(durum('1950', [ilk.id])));
             expect(html).toContain('class="secici secici--kart"');
-            expect(html).toContain('<h2 class="secici__baslik" id="secici-baslik">1960 <span class="secici__nokta">·</span> Haritalar</h2>');
+            expect(html).toContain('<h2 class="secici__baslik" id="secici-baslik">1950 <span class="secici__nokta">·</span> Harita ve plan</h2>');
             expect(html).toContain(`<li class="skart-kap skart-kap--secili" data-id="${ilk.id}"><button type="button" class="skart skart--secili" aria-pressed="true">`);
             expect(html).toContain(`<li class="skart-kap" data-id="${ikinci.id}"><button type="button" class="skart" aria-pressed="false">`);
-            expect(html).toContain('<span class="skart__yazi">Harita</span>');
-            expect(html).toContain('<span class="skart__yazi">1960’lar</span>');
-            expect(html).toMatch(/<button type="button" class="secici__kiyas">.*İki haritayı karşılaştır<\/button>/);
+            expect(html).toContain('<span class="skart__yazi">Plan</span>');
+            expect(html).toContain('<span class="skart__yazi">Ankara haritası</span>');
+            // two kinds: "görüntü"; two of a kind (1937, two plans) are named by their kind
+            expect(html).toMatch(/<button type="button" class="secici__kiyas">.*İki görüntüyü karşılaştır<\/button>/);
             expect(html).not.toContain('secici__tumu');
+            const [plan] = yil('1937').layers;
+            const ikiPlan = render(seciciBilgisi(durum('1937', [plan.id])));
+            expect(ikiPlan).toContain('class="secici secici--kart"');
+            expect(ikiPlan).toMatch(/<button type="button" class="secici__kiyas">.*İki planı karşılaştır<\/button>/);
         });
 
         it('a card shows its image alone; one out of sight is also brought into view', () => {
-            const bilgi = seciciBilgisi(durum('1960', [ilk.id]));
+            const bilgi = seciciBilgisi(durum('1950', [ilk.id]));
             const s = kur(bilgi, { onResim: vi.fn() });
             s.kartSec({ id: ikinci.id, disarida: false });
             expect(s.props.onSatir).toHaveBeenCalledWith(ikinci.id);
@@ -130,8 +136,8 @@ describe('Secici', () => {
         });
 
         it('says no side in the title and offers no comparison when the other is already across', () => {
-            const state = durum('1960', [ilk.id], {
-                compare: true, sag: { index: stopIndexByKey('1960'), sheets: [ikinci.id] }, taraf: 'sag'
+            const state = durum('1950', [ilk.id], {
+                compare: true, sag: { index: stopIndexByKey('1950'), sheets: [ikinci.id] }, taraf: 'sag'
             });
             const html = render(seciciBilgisi(state));
             expect(html).not.toMatch(/Sağ taraf|Sol taraf|>Sol</);
@@ -140,7 +146,7 @@ describe('Secici', () => {
     });
 
     it('takes its phone, sideways and card forms; the band places it, no inline style', () => {
-        const bilgi = seciciBilgisi(durum('1960', [ilk.id]));
+        const bilgi = seciciBilgisi(durum('1950', [ilk.id]));
         expect(render(bilgi, { telefon: true, sol: 40 })).toMatch(/^<section class="secici secici--telefon secici--kart" id="secici"[^>]*>/);
         expect(render(bilgi, { yatay: true, sol: 40.4 })).toMatch(/^<section class="secici secici--yatay secici--kart" id="secici"[^>]*>/);
         const kok = html => html.match(/^<section[^>]*>/)[0];
@@ -178,10 +184,10 @@ describe('Secici', () => {
         }).not.toThrow();
     });
 
-    it('cuts the 1960 cards from the same place; sheets sharing no place keep the whole picture', () => {
-        const kesim = kartKesimi(yil('1960').layers);
+    it('cuts the 1950 cards from the same place; sheets sharing no place keep the whole picture', () => {
+        const kesim = kartKesimi(yil('1950').layers);
         expect(Object.keys(kesim)).toEqual([ilk.id, ikinci.id]);
-        yil('1960').layers.forEach(layer => {
+        yil('1950').layers.forEach(layer => {
             const { '--odak-x': x, '--odak-y': y, '--yakin': yakin } = kesim[layer.id];
             expect(x).toBeGreaterThan(0);
             expect(x).toBeLessThan(1);
@@ -198,7 +204,7 @@ describe('Secici', () => {
             expect(lng).toBeCloseTo(w0 + k['--odak-x'] * (e0 - w0), 3);
             expect(lat).toBeCloseTo(n0 - k['--odak-y'] * (n0 - s0), 3);
         });
-        const html = render(seciciBilgisi(durum('1960', [ilk.id])));
+        const html = render(seciciBilgisi(durum('1950', [ilk.id])));
         expect(html.match(/skart__resim--kesik" style="--odak-x:[\d.]+;--odak-y:[\d.]+;--yakin:[\d.]+"/g)).toHaveLength(2);
         expect(kartKesimi([ilk])).toBe(null);
         expect(kartKesimi([ilk, { id: 'x' }])).toBe(null);
