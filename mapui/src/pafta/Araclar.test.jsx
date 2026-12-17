@@ -3,11 +3,43 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect, vi } from 'vitest';
 import Araclar from './Araclar';
 
-const render = props => renderToStaticMarkup(
+// r6 draws only "Karşılaştır"; the r5 band (hint and "Katmanlar") comes back with the two settings,
+// and the tests below it keep the r5 behaviour exactly.
+const yeni = props => renderToStaticMarkup(
     <Araclar ipucuEk="37 görüntü, en eskisi 1924." onKiyas={vi.fn()} onKatman={vi.fn()} {...props} />
 );
+const render = props => yeni({ bantKatmanlar: true, bantIpucu: true, ...props });
 
-describe('Araclar', () => {
+describe('Araclar (r6)', () => {
+    it('draws nothing on today, with nothing to compare', () => {
+        expect(yeni({ bugun: true })).toBe('');
+    });
+
+    it('draws "Karşılaştır" alone over an old sheet, and during a comparison at today', () => {
+        const html = yeni({ bugun: false });
+        expect(html).toMatch(/<button[^>]*id="kiyas-dugme"[^>]*aria-pressed="false"/);
+        expect(html).not.toContain('id="katman-dugme"');
+        expect(html).not.toContain('id="ipucu"');
+        expect(html).not.toContain('Bir yıl seçin');
+        expect(yeni({ bugun: true, kiyas: true })).toMatch(/<button[^>]*id="kiyas-dugme"[^>]*aria-pressed="true"/);
+    });
+
+    it('bantIpucu alone brings back the hint on today', () => {
+        const html = yeni({ bugun: true, bantIpucu: true });
+        expect(html).toContain('<p class="ipucu" id="ipucu">');
+        expect(html).not.toContain('id="katman-dugme"');
+    });
+
+    it('bantKatmanlar alone brings back the layer button, under the id the page gives', () => {
+        const html = yeni({ bugun: true, bantKatmanlar: true, katmanKimlik: 'katman-dugme-bant' });
+        expect(html).toContain('id="katman-dugme-bant"');
+        expect(html).toContain('aria-controls="tumu"');
+        expect(html).not.toContain('id="ipucu"');
+        expect(yeni({ bugun: false, bantKatmanlar: true })).toContain('id="katman-dugme"');
+    });
+});
+
+describe('Araclar (r5, both settings on)', () => {
     it('shows the hint and only the layer button on today', () => {
         const html = render({ bugun: true });
         expect(html).toContain('<p class="ipucu" id="ipucu">');

@@ -209,10 +209,10 @@ describe('the outline of a picture on the map', () => {
 describe('a card of a year whose sheets take turns', () => {
     it('shows the sheet alone before framing it', () => {
         const { store, denetim, map } = setup();
-        const [turkce, osmanlica] = STOPS[stopIndexByKey('1924')].layers;
-        denetim.selectSheets([turkce.id], { camera: 'never' });
-        denetim.resmeGit(osmanlica.id);
-        expect(store.get().sheets).toEqual([osmanlica.id]);
+        const [ayrinti, genel] = STOPS[stopIndexByKey('1937')].layers;
+        denetim.selectSheets([ayrinti.id], { camera: 'never' });
+        denetim.resmeGit(genel.id);
+        expect(store.get().sheets).toEqual([genel.id]);
         expect(map.fitBounds).toHaveBeenCalledTimes(1);
     });
 });

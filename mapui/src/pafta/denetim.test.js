@@ -4,6 +4,7 @@ import { SHARE_RESULT } from '../services/shareService';
 import { okuBaglanti, yazBaglanti } from './baglanti';
 import { birlikte, cizilenler, createStore, EN_COK, opakOf, saydamliklar, secimler } from './durum';
 import { KATALOG, STOPS, TODAY, drawOrder, layerById, stopIndexByKey } from './katalog';
+import { AYARLAR } from './ayarlar';
 
 const Y1939 = stopIndexByKey('1939');
 const ids1939 = STOPS[Y1939].layers.map(layer => layer.id);
@@ -15,12 +16,17 @@ const PLACE = { name: 'Kızılay', type: 'Semt', center: [32.854, 39.92], aliase
 
 const STREET = { name: 'Karanfil Sokak', type: 'Sokak', center: [32.855, 39.921], aliases: [] };
 
+// The divider bound to the open sheets (AYARLAR.ayracSinirli true), and free across the map.
+const SINIRLI = { ...AYARLAR, ayracSinirli: true };
+const SERBEST = { ...AYARLAR, ayracSinirli: false };
+
 function setup({
     places = () => Promise.resolve({ places: [PLACE] }),
     streets = () => Promise.resolve({ places: [STREET] }),
     geolocation = null,
     shareResult = SHARE_RESULT.COPIED,
-    shareCurrentView
+    shareCurrentView,
+    ayarlar
 } = {}) {
     let open;
     const idle = [];
@@ -57,7 +63,8 @@ function setup({
     const loadStreets = vi.fn(streets);
     const share = vi.fn(shareCurrentView || (() => Promise.resolve(shareResult)));
     const denetim = createDenetim({
-        store, harita, loadPlaces, loadStreets, geolocation, onLinkChange, shareCurrentView: share
+        store, harita, loadPlaces, loadStreets, geolocation, onLinkChange, shareCurrentView: share,
+        ...(ayarlar && { ayarlar })
     });
     return {
         store, harita, denetim, onLinkChange, loadPlaces, loadStreets, open, idle,
@@ -316,9 +323,9 @@ describe('comparison', () => {
     });
 });
 
-describe('where the divider starts', () => {
+describe('where the divider starts (bound to the sheets)', () => {
     const start = span => {
-        const { store, harita, denetim } = setup();
+        const { store, harita, denetim } = setup({ ayarlar: SINIRLI });
         denetim.selectSheets([singleId]);
         harita.span.mockReturnValue(span);
         denetim.toggleCompare();
@@ -336,12 +343,12 @@ describe('where the divider starts', () => {
     });
 });
 
-describe('repositioning the divider', () => {
+describe('repositioning the divider (bound to the sheets)', () => {
     const Y1940 = stopIndexByKey('1940');
     const Y1950 = stopIndexByKey('1950');
     const firstOf = stop => STOPS[stop].layers[0].id;
     const comparingAt = (divider, span = [0, 100]) => {
-        const ctx = setup();
+        const ctx = setup({ ayarlar: SINIRLI });
         ctx.denetim.selectSheets([singleId]);
         ctx.denetim.toggleCompare();
         ctx.denetim.setDivider(divider);
@@ -350,7 +357,7 @@ describe('repositioning the divider', () => {
     };
 
     it('moves a divider that no longer cuts the new sheets', () => {
-        const { store, harita, denetim } = setup();
+        const { store, harita, denetim } = setup({ ayarlar: SINIRLI });
         denetim.selectSheets([firstOf(Y1950)]);
         denetim.toggleCompare();
         denetim.setDivider(8);
@@ -374,7 +381,7 @@ describe('repositioning the divider', () => {
     });
 
     it('applies the same rule within a year when the pile or the photo changes', () => {
-        const pile = setup();
+        const pile = setup({ ayarlar: SINIRLI });
         pile.denetim.selectSheets([ids1939[0]]);
         pile.denetim.toggleCompare();
         pile.denetim.setDivider(8);
@@ -382,7 +389,7 @@ describe('repositioning the divider', () => {
         pile.denetim.selectTogether();
         expect(pile.store.get().divider).toBe(58.5);
 
-        const photo = setup();
+        const photo = setup({ ayarlar: SINIRLI });
         photo.denetim.selectSheets([ids1939[0]]);
         photo.denetim.toggleCompare();
         photo.denetim.setDivider(8);
@@ -493,7 +500,7 @@ describe('repositioning the divider', () => {
     });
 
     it('keeps the explicit divider of a restored comparison link', async () => {
-        const { store, harita, denetim, open } = setup();
+        const { store, harita, denetim, open } = setup({ ayarlar: SINIRLI });
         harita.span.mockReturnValue([17, 100]);
         const pending = denetim.start({
             view: { center: [32.85, 39.93], zoom: 14 },
@@ -505,6 +512,80 @@ describe('repositioning the divider', () => {
         open();
         await pending;
         expect(store.get().divider).toBe(8);
+    });
+});
+
+describe('the divider free across the map (AYARLAR.ayracSinirli false)', () => {
+    const Y1940 = stopIndexByKey('1940');
+    const Y1950 = stopIndexByKey('1950');
+    const firstOf = stop => STOPS[stop].layers[0].id;
+
+    it('is the default setting', () => {
+        expect(AYARLAR.ayracSinirli).toBe(false);
+        const { store, harita, denetim } = setup();
+        denetim.selectSheets([singleId]);
+        harita.span.mockReturnValue([10, 40]);
+        denetim.toggleCompare();
+        expect(store.get().divider).toBe(50);
+        expect(harita.span).not.toHaveBeenCalled();
+    });
+
+    it('opens where it was, even beside the sheets', () => {
+        [[10, 40], [70, 100], [0, 0]].forEach(span => {
+            const { store, harita, denetim } = setup({ ayarlar: SERBEST });
+            denetim.selectSheets([singleId]);
+            harita.span.mockReturnValue(span);
+            denetim.toggleCompare();
+            expect(store.get().divider).toBe(50);
+        });
+    });
+
+    it('stays outside the new sheets when the year, the pile or the photo changes', () => {
+        const year = setup({ ayarlar: SERBEST });
+        year.denetim.selectSheets([firstOf(Y1950)]);
+        year.denetim.toggleCompare();
+        year.denetim.setDivider(8);
+        year.harita.span.mockReturnValue([17, 100]);
+        year.denetim.selectSheets([firstOf(Y1940)]);
+        expect(year.store.get().divider).toBe(8);
+
+        const pile = setup({ ayarlar: SERBEST });
+        pile.denetim.selectSheets([ids1939[0]]);
+        pile.denetim.toggleCompare();
+        pile.denetim.setDivider(92);
+        pile.harita.span.mockReturnValue([17, 60]);
+        pile.denetim.selectTogether();
+        expect(pile.store.get().divider).toBe(92);
+    });
+
+    it('is not corrected when the camera settles or a preview passes', () => {
+        const { store, harita, denetim } = setup({ ayarlar: SERBEST });
+        denetim.selectSheets([singleId]);
+        denetim.toggleCompare();
+        denetim.setDivider(8);
+        harita.map.isMoving.mockReturnValue(true);
+        harita.commit.mockReturnValue(true);
+        harita.span.mockReturnValue([60, 90]);
+        denetim.preview(Y1940);
+        denetim.commit(Y1940, { final: true });
+        harita.map.isMoving.mockReturnValue(false);
+        denetim.mapMoved({ programmatic: true });
+        expect(store.get().divider).toBe(8);
+    });
+
+    it('keeps the explicit divider of a comparison link outside its sheets', async () => {
+        const { store, harita, denetim, open } = setup({ ayarlar: SERBEST });
+        harita.span.mockReturnValue([17, 60]);
+        const pending = denetim.start({
+            view: { center: [32.85, 39.93], zoom: 14 },
+            stop: Y1939,
+            sheets: [ids1939[0]],
+            opacity: null,
+            divider: 90
+        });
+        open();
+        await pending;
+        expect(store.get().divider).toBe(90);
     });
 });
 
@@ -1015,8 +1096,8 @@ describe('several years at once', () => {
         divider: null
     };
     // 1940 below, 1950 on the ruler at half strength.
-    const withTwo = () => {
-        const ctx = setup();
+    const withTwo = (ayarlar = SINIRLI) => {
+        const ctx = setup({ ayarlar });
         ctx.denetim.toggleSheet(A1940);
         ctx.denetim.toggleSheet(A1950);
         ctx.denetim.setOpacity(50);
@@ -1024,7 +1105,8 @@ describe('several years at once', () => {
     };
 
     it('draws all selections bottom first and hands the top as odak', () => {
-        const { store, harita, denetim } = setup();
+        // Bound to the sheets, so the divider's span is measured over every drawn one.
+        const { store, harita, denetim } = setup({ ayarlar: SINIRLI });
         denetim.toggleSheet(A1940);
         denetim.toggleSheet(A1950);
         expect(drawnIds(store.get())).toEqual([A1940, A1950]);
@@ -1107,6 +1189,17 @@ describe('several years at once', () => {
         expect(store.get().altta).toEqual([]);
         expect(store.get().divider).toBe(58.5);
         expect(shown(lastCall(harita.span))).toEqual([A1950]);
+    });
+
+    it('leaves a free divider where it is when a lower year leaves', () => {
+        const { store, harita, denetim } = withTwo(SERBEST);
+        denetim.toggleCompare();
+        denetim.setDivider(8);
+        harita.span.mockReturnValue([17, 100]);
+        denetim.toggleSheet(A1940);
+        expect(store.get().altta).toEqual([]);
+        expect(store.get().divider).toBe(8);
+        expect(harita.span).not.toHaveBeenCalled();
     });
 
     it('keeps lower years while the ruler passes over them and over today, and restores them on leaving', () => {
@@ -1514,29 +1607,29 @@ describe('the layer boxes', () => {
 });
 
 describe('R3: two old images side by side', () => {
-    const Y1924 = stopIndexByKey('1924');
-    const [turkce, osmanlica] = STOPS[Y1924].layers.map(layer => layer.id);
+    const Y1937 = stopIndexByKey('1937');
+    const [ayrinti, genel] = STOPS[Y1937].layers.map(layer => layer.id);
     const Y1940 = stopIndexByKey('1940');
     const A1940 = STOPS[Y1940].layers[0].id;
     const lastCall = mock => mock.mock.calls[mock.mock.calls.length - 1];
 
     const ikiHarita = () => {
         const ctx = setup();
-        ctx.denetim.selectSheets([turkce]);
-        ctx.denetim.compareWith(osmanlica);
+        ctx.denetim.selectSheets([ayrinti]);
+        ctx.denetim.compareWith(genel);
         return ctx;
     };
 
-    it('"Karşılaştır" opens the divider with the other 1924 map on the right', () => {
+    it('"Karşılaştır" opens the divider with the other 1937 plan on the right', () => {
         const { store, harita, denetim } = ikiHarita();
         const state = store.get();
         expect(state).toMatchObject({
-            compare: true, index: Y1924, sheets: [turkce], sag: { index: Y1924, sheets: [osmanlica] }, taraf: 'sol'
+            compare: true, index: Y1937, sheets: [ayrinti], sag: { index: Y1937, sheets: [genel] }, taraf: 'sol'
         });
-        expect(state.onceki).toMatchObject({ index: Y1924, sheets: [turkce] });
+        expect(state.onceki).toMatchObject({ index: Y1937, sheets: [ayrinti] });
         const [left, options] = lastCall(harita.commit);
-        expect(left.map(layer => layer.id)).toEqual([turkce]);
-        expect(options.sag.map(layer => layer.id)).toEqual([osmanlica]);
+        expect(left.map(layer => layer.id)).toEqual([ayrinti]);
+        expect(options.sag.map(layer => layer.id)).toEqual([genel]);
         expect(harita.setCompare).toHaveBeenLastCalledWith(true);
         expect(denetim).toBeTruthy();
     });
@@ -1547,7 +1640,7 @@ describe('R3: two old images side by side', () => {
         expect(store.get().taraf).toBe('sol');
         denetim.preview(Y1940);
         denetim.commit(Y1940, { final: true });
-        expect(store.get()).toMatchObject({ index: Y1940, sheets: [A1940], sag: { index: Y1924, sheets: [osmanlica] } });
+        expect(store.get()).toMatchObject({ index: Y1940, sheets: [A1940], sag: { index: Y1937, sheets: [genel] } });
         denetim.setTaraf('sag');
         denetim.preview(SINGLE);
         expect(store.get()).toMatchObject({ index: Y1940, sag: { index: SINGLE, sheets: [singleId] } });
@@ -1560,7 +1653,7 @@ describe('R3: two old images side by side', () => {
         const { store, denetim } = ikiHarita();
         denetim.openSurface('buguneDon');
         denetim.buguneDon();
-        expect(store.get()).toMatchObject({ compare: true, sag: null, surface: null, sheets: [turkce] });
+        expect(store.get()).toMatchObject({ compare: true, sag: null, surface: null, sheets: [ayrinti] });
         denetim.openSurface('buguneDon');
         denetim.buguneDon();
         expect(store.get().surface).toBe(null);
@@ -1568,26 +1661,26 @@ describe('R3: two old images side by side', () => {
 
     it('keeps each image its own strength on both sides, across a year change and back', () => {
         const { store, harita, denetim } = ikiHarita();
-        denetim.setOpacity(35, turkce);
-        expect(lastCall(harita.setOpacity)[0]).toEqual({ [turkce]: 0.35, [osmanlica]: 1 });
+        denetim.setOpacity(35, ayrinti);
+        expect(lastCall(harita.setOpacity)[0]).toEqual({ [ayrinti]: 0.35, [genel]: 1 });
         denetim.setTaraf('sol');
         denetim.preview(Y1940);
         denetim.commit(Y1940, { final: true });
-        denetim.preview(Y1924);
-        denetim.commit(Y1924, { final: true });
-        expect(store.get().sheets).toEqual([turkce]);
-        expect(opakOf(store.get(), turkce)).toBe(35);
-        expect(opakOf(store.get(), osmanlica)).toBe(100);
-        expect(saydamliklar(store.get())).toEqual({ [turkce]: 0.35, [osmanlica]: 1 });
+        denetim.preview(Y1937);
+        denetim.commit(Y1937, { final: true });
+        expect(store.get().sheets).toEqual([ayrinti]);
+        expect(opakOf(store.get(), ayrinti)).toBe(35);
+        expect(opakOf(store.get(), genel)).toBe(100);
+        expect(saydamliklar(store.get())).toEqual({ [ayrinti]: 0.35, [genel]: 1 });
     });
 
     it('puts back the layout from before the comparison when the divider closes', () => {
         const { store, denetim } = setup();
         denetim.toggleSheet(A1940);
-        denetim.toggleSheet(turkce);
+        denetim.toggleSheet(ayrinti);
         denetim.setOpacity(60, A1940);
         const before = secimler(store.get()).map(secim => secim.index);
-        denetim.compareWith(osmanlica);
+        denetim.compareWith(genel);
         expect(store.get().altta).toEqual([{ index: Y1940, sheets: [A1940] }]);
         denetim.setTaraf('sol');
         denetim.selectSheets([singleId], { alone: true });
@@ -1602,16 +1695,16 @@ describe('R3: two old images side by side', () => {
     it('selects a picture of the right side from the selector without touching the left', () => {
         const { store, denetim } = ikiHarita();
         denetim.setTaraf('sag');
-        denetim.selectSheets([turkce], { camera: 'never' });
-        // The Türkçe map is now on both sides: the right shows it, the left keeps its own.
-        expect(store.get()).toMatchObject({ sheets: [turkce], sag: { index: Y1924, sheets: [turkce] } });
-        expect(store.get().sagPicks['1924']).toEqual([turkce]);
-        expect(store.get().picks['1924']).toEqual([turkce]);
+        denetim.selectSheets([ayrinti], { camera: 'never' });
+        // The detailed plan is now on both sides: the right shows it, the left keeps its own.
+        expect(store.get()).toMatchObject({ sheets: [ayrinti], sag: { index: Y1937, sheets: [ayrinti] } });
+        expect(store.get().sagPicks['1937']).toEqual([ayrinti]);
+        expect(store.get().picks['1937']).toEqual([ayrinti]);
     });
 
     it('writes and reads both sides, their strengths and the divider in the link', async () => {
         const { store, denetim } = ikiHarita();
-        denetim.setOpacity(35, turkce);
+        denetim.setOpacity(35, ayrinti);
         denetim.setDivider(42);
         const state = store.get();
         const link = okuBaglanti(yazBaglanti({
@@ -1629,9 +1722,9 @@ describe('R3: two old images side by side', () => {
         reopened.open();
         await pending;
         expect(reopened.store.get()).toMatchObject({
-            index: Y1924, sheets: [turkce], sag: { index: Y1924, sheets: [osmanlica] }, compare: true, divider: 42
+            index: Y1937, sheets: [ayrinti], sag: { index: Y1937, sheets: [genel] }, compare: true, divider: 42
         });
-        expect(opakOf(reopened.store.get(), turkce)).toBe(35);
-        expect(opakOf(reopened.store.get(), osmanlica)).toBe(100);
+        expect(opakOf(reopened.store.get(), ayrinti)).toBe(35);
+        expect(opakOf(reopened.store.get(), genel)).toBe(100);
     });
 });

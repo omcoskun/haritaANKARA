@@ -14,7 +14,8 @@ export function IkonTanimlari() {
                 <symbol id="i-asagi" viewBox="0 0 20 20"><path d="m5.5 8 4.5 4.5L14.5 8"/></symbol>
                 <symbol id="i-katman" viewBox="0 0 20 20"><path d="m10 3 7 3.6-7 3.6-7-3.6z"/><path d="m3 10 7 3.6 7-3.6M3 13.4 10 17l7-3.6"/></symbol>
                 <symbol id="i-konum" viewBox="0 0 20 20"><circle cx="10" cy="10" r="5"/><path d="M10 1.5V5M10 15v3.5M1.5 10H5M15 10h3.5"/><circle cx="10" cy="10" r="1.2" className="dolu"/></symbol>
-                <symbol id="i-paylas" viewBox="0 0 20 20"><path d="M15 4 5 10 15 16"/><circle cx="5" cy="10" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="4" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="16" r="2" fill="currentColor" stroke="none"/></symbol>
+                {/* r6: a filled arrow curving forward; the round 1.4 stroke rounds its corners. */}
+                <symbol id="i-paylas" viewBox="0 0 24 24"><path d="M13.6 8.7V5.2l7 6.8-7 6.8v-3.6c-4.6 0-7.9 1.4-10.1 4.7.8-5 3.9-9.9 10.1-11.2z" fill="currentColor" strokeWidth="1.4" strokeLinejoin="round"/></symbol>
                 <symbol id="i-tik" viewBox="0 0 20 20"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></symbol>
                 <symbol id="i-cerceve" viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></symbol>
                 <symbol id="i-pusula" viewBox="0 0 20 20"><path d="M10 2.5 13.2 10H6.8z" className="dolu"/><path d="M6.8 10 10 17.5l3.2-7.5"/></symbol>

@@ -258,12 +258,62 @@ symbol .kalin {
     border-left: 1px solid var(--murekkep);
 }
 
+/* r6: the plate is two 44 px buttons and no words (AYARLAR.plakaYazi brings the name back).
+   The three lines open Katmanlar; open, the button carries the same brick line as Karşılaştır. */
+.plaka__ad--ikon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--dokunma);
+    height: var(--dokunma);
+    padding: 0;
+    gap: 0;
+    letter-spacing: 0;
+}
+
+.plaka__ara .ikon {
+    width: 22px;
+    height: 22px;
+}
+
+.plaka__ad--ikon[aria-expanded='true'] {
+    background: var(--kagit-2);
+}
+
+.plaka__ad--ikon[aria-expanded='true']::after {
+    content: '';
+    position: absolute;
+    left: 9px;
+    right: 9px;
+    bottom: 4px;
+    height: 2px;
+    background: var(--kiremit);
+}
+
+.plaka__ad--ikon[aria-expanded='true'] .ikon {
+    transform: translateY(-2px);
+}
+
+.plaka button {
+    position: relative;
+}
+
+.plaka button:focus-visible {
+    z-index: 1;
+}
+
 .plaka button:hover,
 .yakinlik button:hover,
 .paylas:hover,
 .menu__satir:hover,
 .dugme-ikon:hover {
     background: var(--kagit-2);
+}
+
+/* r6: pressed, the plate buttons and share go one tone darker. */
+.plaka button:active,
+.paylas:active {
+    background: var(--kagit-3);
 }
 
 .dugme-ikon {
@@ -472,6 +522,12 @@ symbol .kalin {
     box-shadow: var(--odak);
 }
 
+/* r6: the filled forward arrow is drawn at 24 px. */
+.paylas .ikon {
+    width: 24px;
+    height: 24px;
+}
+
 /* The compass: only while the map is turned or tilted. The needle turns with the map and leans
    back with its tilt; the tag itself stays put. */
 .pusula {
@@ -637,68 +693,210 @@ symbol .kalin {
 .kaynak {
     grid-area: kaynak;
     justify-self: end;
+    position: relative;
     display: flex;
     flex-direction: column-reverse;
     align-items: flex-end;
-    gap: var(--b2);
+    gap: 0;
     min-width: 0;
+    /* r6: the 44 px area of the "i" stands 16 px above the band: the .alt padding (--b2) and the
+       row gap before the empty 'yuva' row (--b2) already make it. */
+    margin-bottom: calc(16px - 2 * var(--b2));
 }
 
+/* r6: the "i" button. The same at every width: a 44 px touch area and, in it, a 28 px round
+   paper chip with a lower-case i (a letter, not an icon). Open: a short brick line under it. */
 .kaynak__dugme {
+    position: relative;
+    z-index: 0;
     display: grid;
     place-items: center;
     width: var(--dokunma);
     height: var(--dokunma);
     font-size: 17px;
-    font-weight: 500;
+    font-weight: 600;
+    line-height: 1;
     color: var(--murekkep);
 }
 
 .kaynak__dugme::before {
     content: '';
     position: absolute;
+    left: 8px;
+    top: 8px;
     width: 28px;
     height: 28px;
     z-index: -1;
+    box-sizing: border-box;
     background: var(--kagit);
     border: 1px solid var(--murekkep);
     border-radius: 50%;
     box-shadow: 0 1px 4px rgba(8, 12, 20, 0.3);
 }
 
-.kaynak__dugme {
+.kaynak__harf {
     position: relative;
-    z-index: 0;
 }
 
+.kaynak__dugme:active::before {
+    background: var(--kagit-3);
+}
+
+.kaynak__dugme[aria-expanded='true']::before {
+    background: var(--kagit-2);
+}
+
+.kaynak__dugme[aria-expanded='true']::after {
+    content: '';
+    position: absolute;
+    left: 17px;
+    top: 29px;
+    width: 10px;
+    height: 2px;
+    background: var(--kiremit);
+}
+
+.kaynak__dugme[aria-expanded='true'] .kaynak__harf {
+    transform: translateY(-2px);
+}
+
+/* The ring goes round the chip, not round the whole 44 px area. */
+.kaynak__dugme:focus-visible {
+    box-shadow: none;
+}
+
+.kaynak__dugme:focus-visible::before {
+    box-shadow: var(--odak);
+}
+
+@media (hover: hover) {
+    .kaynak__dugme:hover::before {
+        background: var(--kagit-2);
+    }
+
+    .kaynak__dugme:active::before {
+        background: var(--kagit-3);
+    }
+}
+
+/* The box (7.3): just above the button's 44 px area, not modal. On a phone it spans the map
+   from 12 to 12; from 768 up it is 340 wide, right edge on the button's. */
 .kaynak__metin {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
     display: none;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0 var(--b3);
-    padding: var(--b2) var(--b3);
+    box-sizing: border-box;
+    width: calc(100cqw - 2 * var(--kenar) - env(safe-area-inset-left) - env(safe-area-inset-right));
     background: var(--kagit);
     border: 1px solid var(--murekkep);
     border-radius: var(--yaricap);
     box-shadow: var(--golge);
-    font-size: var(--y-alt);
-    line-height: 1.7;
+    color: var(--murekkep);
+    text-align: left;
 }
 
 .kaynak.acik .kaynak__metin {
-    display: flex;
+    display: block;
 }
 
 .kaynak__metin a {
+    color: var(--murekkep);
+    text-decoration: none;
+}
+
+.bilgi__ust {
+    padding: 14px 16px 12px;
+}
+
+.bilgi__baslik {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.25;
+}
+
+.bilgi__metin {
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--murekkep-2);
+}
+
+.bilgi__kaynak {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+    margin: 0;
+    padding: 0 16px;
+    border-top: 1px solid var(--kagit-3);
+    font-size: 13.5px;
+    line-height: 1.2;
+}
+
+.bilgi__kaynak a {
     display: inline-flex;
     align-items: center;
     min-height: var(--dokunma);
-    text-decoration: none;
     white-space: nowrap;
 }
 
-.kaynak__metin a:hover {
+.bilgi__kisiler {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--kagit-3);
+}
+
+.kaynak__metin .bilgi__kisi {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: var(--dokunma);
+    padding: 0 16px;
+}
+
+.bilgi__kisi:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--murekkep);
+}
+
+.bilgi__ad {
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.bilgi__bag {
+    font-size: 13.5px;
+    color: var(--murekkep-2);
     text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+    .bilgi__kaynak a:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .bilgi__kisi:hover {
+        background: var(--kagit-2);
+    }
+}
+
+@media (min-width: 768px) {
+    .kaynak__metin {
+        width: 340px;
+    }
+
+    .bilgi__kaynak {
+        padding-top: 6px;
+        padding-bottom: 6px;
+    }
+
+    .bilgi__kaynak a {
+        min-height: 28px;
+    }
 }
 
 /* On the map, under another year: marked, but the stripe belongs to the top one. */
@@ -744,83 +942,7 @@ symbol .kalin {
     --uyari-pay: 52px;
 }
 
-/* ---- the strength slider: a thin rounded track, filled in kiremit, and a round knob ------- */
-
-.kaydir {
-    --oran: 100%;
-    --iz: 6px;
-    --topuz: 24px;
-    flex: 1;
-    min-width: 0;
-    height: var(--dokunma);
-    margin: 0;
-    background: none;
-    appearance: none;
-    -webkit-appearance: none;
-    cursor: pointer;
-    touch-action: pan-y;
-}
-
-.kaydir::-webkit-slider-runnable-track {
-    height: var(--iz);
-    background: linear-gradient(to right, var(--kiremit) var(--oran), rgba(26, 33, 48, 0.14) var(--oran));
-    border-radius: 999px;
-}
-
-.kaydir::-moz-range-track {
-    height: var(--iz);
-    background: rgba(26, 33, 48, 0.14);
-    border-radius: 999px;
-}
-
-.kaydir::-moz-range-progress {
-    height: var(--iz);
-    background: var(--kiremit);
-    border-radius: 999px;
-}
-
-.kaydir::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: var(--topuz);
-    height: var(--topuz);
-    margin-top: calc((var(--iz) - var(--topuz)) / 2);
-    background: var(--beyaz);
-    border: 0;
-    border-radius: 50%;
-    box-shadow: 0 0 0 1px rgba(26, 33, 48, 0.16), 0 2px 6px rgba(26, 33, 48, 0.28), inset 0 0 0 7px var(--beyaz), inset 0 0 0 12px var(--kiremit);
-    transition: transform var(--hiz-1) var(--egri), box-shadow var(--hiz-1) var(--egri);
-}
-
-.kaydir::-moz-range-thumb {
-    width: var(--topuz);
-    height: var(--topuz);
-    background: radial-gradient(circle, var(--kiremit) 0 5px, var(--beyaz) 5.5px);
-    border: 0;
-    border-radius: 50%;
-    box-shadow: 0 0 0 1px rgba(26, 33, 48, 0.16), 0 2px 6px rgba(26, 33, 48, 0.28);
-    transition: transform var(--hiz-1) var(--egri);
-}
-
-.kaydir:active::-webkit-slider-thumb {
-    transform: scale(1.12);
-    box-shadow: 0 0 0 1px rgba(26, 33, 48, 0.16), 0 3px 10px rgba(26, 33, 48, 0.3), 0 0 0 9px rgba(180, 57, 31, 0.14), inset 0 0 0 7px var(--beyaz), inset 0 0 0 12px var(--kiremit);
-}
-
-.kaydir:active::-moz-range-thumb {
-    transform: scale(1.12);
-}
-
-.kaydir:focus-visible {
-    box-shadow: none;
-}
-
-.kaydir:focus-visible::-webkit-slider-thumb {
-    box-shadow: var(--odak);
-}
-
-.kaydir:focus-visible::-moz-range-thumb {
-    box-shadow: var(--odak);
-}
+/* The strength slider (.kaydir) and the whole layers list live in katmanlar.css (r6). */
 
 /* ---- compare ---------------------------------------------------------------------------- */
 
@@ -894,526 +1016,6 @@ symbol .kalin {
 
 .ayrac__etiket--sag {
     left: 30px;
-}
-
-/* ---- all layers ---------------------------------------------------------------------------- */
-
-.tumu {
-    position: absolute;
-    z-index: 20;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    background: var(--kagit);
-}
-
-.tumu:not([hidden]) {
-    animation: kpanel-yandan var(--hiz-3) var(--egri);
-}
-
-@keyframes kpanel-yandan {
-    from {
-        opacity: 0;
-        transform: translateX(-16px);
-    }
-}
-
-@keyframes kpanel-alttan {
-    from {
-        transform: translateY(100%);
-    }
-}
-
-.kpanel__tepe {
-    flex: none;
-    border-bottom: 1px solid var(--murekkep);
-}
-
-/* The grip: only on a phone, where the list is a sheet. */
-.kpanel__tutamac {
-    display: none;
-}
-
-.tumu__ust {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--b2);
-    padding: var(--b3) var(--b1) var(--b3) var(--b4);
-}
-
-.tumu__baslik-blok {
-    flex: 1;
-    min-width: 0;
-}
-
-.tumu__baslik {
-    margin: 0;
-    font-size: 22px;
-    font-weight: 650;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
-}
-
-.kpanel__giris {
-    margin: 4px 0 0;
-    font-size: var(--y-alt);
-    line-height: 1.35;
-    color: var(--murekkep-2);
-}
-
-.tumu__sayi {
-    flex: none;
-    margin-top: 10px;
-    font-size: var(--y-alt);
-    font-weight: 600;
-    color: var(--kiremit-koyu);
-    font-variant-numeric: tabular-nums;
-}
-
-.tumu__sayi:empty {
-    display: none;
-}
-
-.kpanel__kapat-x {
-    margin-top: -4px;
-}
-
-/* ---- the list: three groups, one row per sheet ---------------------------------------- */
-
-.kpanel__liste {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-}
-
-.kgrup + .kgrup {
-    border-top: 1px solid var(--murekkep);
-}
-
-/* The group's name stays at the top while its rows scroll under it. */
-.kgrup__baslik {
-    position: sticky;
-    z-index: 2;
-    top: 0;
-    margin: 0;
-    font: inherit;
-    background: var(--kagit);
-}
-
-.kgrup--acik .kgrup__baslik {
-    box-shadow: 0 1px 0 var(--kagit-3);
-}
-
-.kgrup__dugme {
-    display: flex;
-    align-items: center;
-    gap: var(--b3);
-    width: 100%;
-    min-height: 64px;
-    padding: var(--b2) var(--b3) var(--b2) var(--b4);
-    text-align: left;
-}
-
-.kgrup__dugme:hover {
-    background: var(--kagit-2);
-}
-
-.kgrup__dugme:focus-visible {
-    outline: none;
-    box-shadow: inset 0 0 0 2px var(--murekkep);
-}
-
-.kgrup__simge {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 40px;
-    height: 40px;
-    color: var(--kagit);
-    background: var(--murekkep);
-    border-radius: 8px;
-}
-
-.kgrup__simge .ikon {
-    width: 22px;
-    height: 22px;
-    stroke-linejoin: round;
-}
-
-.kgrup__simge .ikon .dolu,
-.kgrup__simge .ikon {
-    --ikon-dolu: var(--kagit);
-}
-
-.kgrup__yazi {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-width: 0;
-}
-
-.kgrup__ad {
-    font-size: 19px;
-    font-weight: 650;
-    line-height: 1.15;
-    letter-spacing: -0.005em;
-}
-
-.kgrup__sayi {
-    margin-top: 2px;
-    font-size: var(--y-alt);
-    font-weight: 450;
-    color: var(--murekkep-2);
-    font-variant-numeric: tabular-nums;
-}
-
-.kgrup__secili {
-    flex: none;
-    padding: 3px 9px;
-    font-size: var(--y-kucuk);
-    font-weight: 650;
-    color: var(--beyaz);
-    background: var(--kiremit);
-    border-radius: 999px;
-    font-variant-numeric: tabular-nums;
-}
-
-.kgrup__ok {
-    color: var(--murekkep-2);
-    transition: transform var(--hiz-2) var(--egri);
-}
-
-.kgrup__dugme[aria-expanded='true'] .kgrup__ok {
-    transform: rotate(180deg);
-}
-
-.kgrup__not {
-    margin: 0;
-    padding: var(--b1) var(--b4) var(--b2) calc(var(--b4) + 40px + var(--b3));
-    font-size: var(--y-kucuk);
-    line-height: 1.4;
-    color: var(--murekkep-2);
-}
-
-.kgrup__liste {
-    margin: 0;
-    padding: 0 0 var(--b2);
-    list-style: none;
-}
-
-.ksatir {
-    position: relative;
-}
-
-.ksatir + .ksatir {
-    border-top: 1px solid rgba(26, 33, 48, 0.08);
-}
-
-/* The box itself stays in the keyboard order; the label draws it. */
-.ksatir__girdi {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: 0;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.ksatir__ana {
-    display: flex;
-    align-items: center;
-    gap: var(--b3);
-    min-height: 68px;
-    padding: var(--b2) var(--b4);
-    cursor: pointer;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-tap-highlight-color: transparent;
-    transition: background var(--hiz-1) var(--egri);
-}
-
-.ksatir__ana:hover {
-    background: var(--kagit-2);
-}
-
-.ksatir__ana:active {
-    background: var(--kagit-3);
-}
-
-.ksatir__girdi:focus-visible + .ksatir__ana {
-    box-shadow: inset 0 0 0 2px var(--murekkep);
-}
-
-.ksatir__kutu {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 24px;
-    height: 24px;
-    background: var(--beyaz);
-    border: 1.5px solid var(--murekkep);
-    border-radius: 5px;
-    transition: background var(--hiz-1) var(--egri), border-color var(--hiz-1) var(--egri);
-}
-
-.ksatir__kutu .ikon {
-    width: 17px;
-    height: 17px;
-    stroke-width: 2.4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    opacity: 0;
-    transform: scale(0.6);
-    transition: opacity var(--hiz-1) var(--egri), transform var(--hiz-2) var(--egri);
-}
-
-.ksatir__girdi:checked + .ksatir__ana .ksatir__kutu {
-    background: var(--kiremit);
-    border-color: var(--kiremit);
-    color: var(--beyaz);
-}
-
-.ksatir__girdi:checked + .ksatir__ana .ksatir__kutu .ikon {
-    opacity: 1;
-    transform: none;
-}
-
-/* A small picture of the sheet, so the list reads at a glance. */
-.ksatir__resim {
-    flex: none;
-    width: 52px;
-    height: 52px;
-    overflow: hidden;
-    background: var(--kagit-2);
-    border-radius: 6px;
-    box-shadow: inset 0 0 0 1px rgba(26, 33, 48, 0.12);
-}
-
-.ksatir__resim img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform var(--hiz-3) var(--egri);
-}
-
-.ksatir__ana:hover .ksatir__resim img {
-    transform: scale(1.06);
-}
-
-.ksatir__resim--yok {
-    background: repeating-linear-gradient(135deg, var(--kagit-2) 0 6px, var(--kagit-3) 6px 7px);
-}
-
-.ksatir__metin {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-width: 0;
-}
-
-.ksatir__yil {
-    font-size: var(--y-alt);
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: 0.02em;
-    color: var(--murekkep-2);
-    font-variant-numeric: tabular-nums;
-}
-
-.ksatir__ad {
-    font-size: 16px;
-    font-weight: 550;
-    line-height: 1.25;
-    overflow-wrap: anywhere;
-}
-
-.ksatir--acik {
-    background: var(--beyaz);
-}
-
-.ksatir--acik::before {
-    content: '';
-    position: absolute;
-    z-index: 1;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 4px;
-    background: var(--kiremit);
-}
-
-.ksatir--acik .ksatir__ana:hover {
-    background: none;
-}
-
-.ksatir--acik .ksatir__resim {
-    box-shadow: 0 0 0 2px var(--kiremit), 0 3px 10px rgba(180, 57, 31, 0.22);
-}
-
-.ksatir--acik .ksatir__yil {
-    color: var(--kiremit-koyu);
-}
-
-.ksatir--acik .ksatir__ad {
-    font-weight: 650;
-}
-
-/* Strength and "go to the sheet", under a ticked row, in line with the picture. */
-.ksatir__ayar {
-    display: flex;
-    align-items: center;
-    gap: var(--b2);
-    margin-top: -4px;
-    padding: 0 var(--b2) var(--b2) calc(var(--b4) + 24px + var(--b3));
-    animation: ksatir-ayar var(--hiz-2) var(--egri);
-}
-
-@keyframes ksatir-ayar {
-    from {
-        opacity: 0;
-        transform: translateY(-4px);
-    }
-}
-
-.ksatir__simge {
-    width: 18px;
-    height: 18px;
-    color: var(--murekkep-2);
-}
-
-.ksatir__deger {
-    flex: none;
-    min-width: 48px;
-    padding: 4px 0;
-    font-size: var(--y-alt);
-    font-weight: 600;
-    text-align: center;
-    color: var(--murekkep);
-    background: var(--kagit);
-    border-radius: 999px;
-    box-shadow: inset 0 0 0 1px rgba(26, 33, 48, 0.1);
-    font-variant-numeric: tabular-nums;
-}
-
-.ksatir__git {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: var(--dokunma);
-    height: var(--dokunma);
-    border-radius: 8px;
-}
-
-.ksatir__git:hover {
-    background: var(--kagit-2);
-}
-
-.kpanel__alt {
-    flex: none;
-    padding: var(--b2) var(--b4) calc(var(--b2) + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--murekkep);
-}
-
-.kpanel__kapat {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: var(--dokunma);
-    padding: 0 var(--b4) 0 var(--b3);
-    font-weight: 550;
-    border: 1px solid var(--murekkep);
-    border-radius: 999px;
-}
-
-.kpanel__kapat .ikon {
-    width: 16px;
-    height: 16px;
-}
-
-.kpanel__kapat:hover {
-    background: var(--kagit-2);
-}
-
-/* On a phone the list is a sheet that rises from the bottom and leaves the top of the map in
-   sight; its top drags down to put it away, up to give it the whole height. */
-@media (max-width: 767px) {
-    .tumu.kpanel {
-        inset: auto 0 0 0;
-        max-height: 70%;
-        border-radius: 16px 16px 0 0;
-        box-shadow: 0 -1px 0 rgba(26, 33, 48, 0.35), 0 -12px 32px rgba(8, 12, 20, 0.32);
-        transition: transform var(--hiz-3) var(--egri), max-height var(--hiz-3) var(--egri);
-        will-change: transform;
-    }
-
-    .tumu.kpanel:not([hidden]) {
-        animation: kpanel-alttan var(--hiz-3) var(--egri);
-    }
-
-    .tumu.kpanel.kpanel--tam {
-        max-height: calc(100% - 12px);
-    }
-
-    .tumu.kpanel.kpanel--suruk {
-        transition: none;
-    }
-
-    .tumu.kpanel.kpanel--cikis {
-        transform: translateY(105%) !important;
-        transition-duration: 220ms;
-    }
-
-    .kpanel__tepe {
-        touch-action: none;
-        cursor: grab;
-    }
-
-    .kpanel--suruk .kpanel__tepe {
-        cursor: grabbing;
-    }
-
-    .kpanel__tutamac {
-        display: block;
-        position: relative;
-        width: 100%;
-        height: 22px;
-        margin-bottom: -10px;
-    }
-
-    .kpanel__tutamac::before {
-        content: '';
-        position: absolute;
-        left: 50%;
-        top: 9px;
-        width: 40px;
-        height: 5px;
-        margin-left: -20px;
-        background: var(--kagit-3);
-        border-radius: 999px;
-        transition: background var(--hiz-1) var(--egri), width var(--hiz-2) var(--egri), margin var(--hiz-2) var(--egri);
-    }
-
-    .kpanel--suruk .kpanel__tutamac::before,
-    .kpanel__tutamac:hover::before {
-        width: 52px;
-        margin-left: -26px;
-        background: var(--murekkep-3);
-    }
-
-    .kpanel__tutamac:focus-visible {
-        outline: none;
-    }
-
-    .kpanel__tutamac:focus-visible::before {
-        box-shadow: var(--odak);
-    }
-
-    .tumu__ust {
-        padding-top: var(--b2);
-    }
 }
 
 /* ---- the band (r5): caption and tools over the ruler on a phone, one line on a computer ----
@@ -1736,7 +1338,8 @@ symbol .kalin {
 /* The base line runs the whole length of the row and scrolls with it; the ends fade while
    there is more of the row behind them (YilSeridi sets data-kenar). */
 .serit__liste {
-    --serit-maske: linear-gradient(90deg, transparent 0, #000 15%, #000 85%, transparent 100%);
+    /* r6: the ends fade over a fixed 24 px (a share of the width ate too much on wide screens). */
+    --serit-maske: linear-gradient(90deg, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
     display: flex;
     align-items: flex-end;
     height: 62px;
@@ -1754,11 +1357,11 @@ symbol .kalin {
 }
 
 .serit__liste[data-kenar='bas'] {
-    --serit-maske: linear-gradient(90deg, #000 0, #000 80%, transparent 100%);
+    --serit-maske: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent 100%);
 }
 
 .serit__liste[data-kenar='son'] {
-    --serit-maske: linear-gradient(90deg, transparent 0, #000 20%, #000 100%);
+    --serit-maske: linear-gradient(90deg, transparent 0, #000 24px, #000 100%);
 }
 
 .serit__liste[data-kenar='tam'] {
@@ -1807,7 +1410,19 @@ symbol .kalin {
 }
 
 .serit__yil:active {
-    background: var(--kagit-2);
+    background: var(--kagit-3);
+    color: var(--murekkep);
+}
+
+@media (hover: hover) {
+    .serit__yil:hover {
+        background: var(--kagit-2);
+        color: var(--murekkep);
+    }
+
+    .serit__yil:active {
+        background: var(--kagit-3);
+    }
 }
 
 /* The year on the map: large, in ink, with the kiremit bar on the line. */
@@ -1845,6 +1460,82 @@ symbol .kalin {
 .serit__yil:focus-visible {
     position: relative;
     box-shadow: inset 0 0 0 2px var(--murekkep);
+}
+
+/* ---- r6: the band is the row of years, with Karşılaştır at its right end ------------------
+   .bant--serit: the row of years at every width (no proportional ruler, AYARLAR.oransalCetvel).
+   .bant--sade: and no caption either (AYARLAR.bantKunye), so the r5 grid gives way to one flex
+   line. Phone: 68 px = 1 px ink line + 3 px + 64; computer: 72 px = 1 + 4 + 67. The old grid
+   rules stay for when a setting brings the caption or the ruler back. */
+
+.bant.bant--serit .serit {
+    display: block;
+}
+
+/* The row of years is wider than any screen: as a grid item of .pafta the band must not ask for
+   its width, or the frame's one column grows to it and the map and the list leave the screen. */
+.pafta > .bant.bant--serit {
+    min-width: 0;
+}
+
+.pafta .bant.bant--sade {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: calc(68px + env(safe-area-inset-bottom));
+    padding: 3px max(12px, env(safe-area-inset-right)) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.bant--sade .serit {
+    flex: 1;
+    align-self: flex-end;
+    height: 62px;
+    min-width: 0;
+    margin: 0;
+}
+
+.bant--sade .araclar {
+    flex: none;
+    margin-top: 0;
+}
+
+.arac:active {
+    background: var(--kagit-3);
+}
+
+@media (min-width: 768px) {
+    .pafta .bant.bant--sade {
+        gap: 24px;
+        height: calc(72px + env(safe-area-inset-bottom));
+        padding: 4px max(16px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px, env(safe-area-inset-left));
+    }
+
+    /* Every year gets an equal box of at least 46 px and the selected one 96: when the row fits,
+       the room left over is shared out; when it does not, it scrolls. No label covers another. */
+    .bant--serit .serit__liste > li {
+        flex: 1 0 46px;
+    }
+
+    .bant--serit .serit__liste > li.secili {
+        flex: 0 0 96px;
+    }
+
+    .bant--serit .serit__yil {
+        width: 100%;
+        min-width: 0;
+    }
+
+    /* With the caption back (bantKunye) but no ruler, the row keeps to its own cell. */
+    .bant--serit:not(.bant--sade) .serit {
+        margin: 0;
+    }
+}
+
+/* On the narrowest screens the selected box gives up 12 px so both neighbours still fit. */
+@media (max-width: 359.98px) {
+    .serit__yil.secili {
+        min-width: 84px;
+    }
 }
 
 /* ---- the ruler on wider screens: proportional, in the same hand as the phone row ---------- */
@@ -2279,6 +1970,7 @@ symbol .kalin {
 
     .kaynak {
         flex: 0 1 auto;
+        margin-bottom: calc(16px - var(--b3));
     }
 
     /* Here the scale is a flex neighbour of the © button, whose box already leaves room. */
@@ -2308,12 +2000,6 @@ symbol .kalin {
 }
 
 @media (min-width: 768px) {
-    .tumu {
-        inset: 0 auto 0 0;
-        width: 340px;
-        border-right: 2px solid var(--murekkep);
-    }
-
     .pafta[data-yuzey='tumu'] {
         --cekmece: 340px;
     }
@@ -2367,56 +2053,37 @@ symbol .kalin {
     }
 }
 
-/* Roomy screens with a mouse: a small © button. The credits stand beside it for the first
-   seconds (.ilk), then fold into the panel. Touch screens show the button only, and its panel
-   has finger-sized links. */
+/* Roomy screens with a mouse: the credits stand beside the "i" for the first seconds (.ilk),
+   then fold into its box. r6: the button stays the 44 px "i" (the small © strip is gone) and
+   the first-seconds line carries the five credit links only. */
 @media (min-width: 1024px) and (min-height: 481px) and (hover: hover) and (pointer: fine) {
-    .kaynak {
-        position: relative;
-        flex-direction: row-reverse;
-        align-items: center;
-        gap: 0;
+    .kaynak.ilk:not(.acik) .kaynak__metin {
+        display: flex;
+        right: 100%;
+        bottom: 8px;
+        width: auto;
+        padding: 0 var(--b2);
         background: rgba(244, 238, 225, 0.92);
-        border-radius: var(--yaricap);
-        font-size: var(--y-kucuk);
-        line-height: 24px;
+        border: 0;
+        box-shadow: none;
+        white-space: nowrap;
     }
 
-    .kaynak__dugme {
-        width: 26px;
-        height: 24px;
-        font-size: 14px;
-    }
-
-    .kaynak__dugme::before {
+    .kaynak.ilk:not(.acik) .bilgi__ust,
+    .kaynak.ilk:not(.acik) .bilgi__kisiler {
         display: none;
     }
 
-    .kaynak__dugme:hover {
-        color: var(--kiremit-koyu);
-    }
-
-    .kaynak__metin a {
-        min-height: 24px;
-    }
-
-    .kaynak.ilk:not(.acik) .kaynak__metin {
-        display: flex;
+    .kaynak.ilk:not(.acik) .bilgi__kaynak {
         flex-wrap: nowrap;
-        padding: 0 var(--b1) 0 var(--b2);
-        background: none;
+        gap: 0 var(--b3);
+        padding: 0;
         border: 0;
-        box-shadow: none;
-        font-size: inherit;
-        line-height: inherit;
+        font-size: var(--y-kucuk);
     }
 
-    .kaynak.acik .kaynak__metin {
-        position: absolute;
-        right: 0;
-        bottom: calc(100% + var(--b2));
-        flex-direction: column;
-        flex-wrap: nowrap;
+    .kaynak.ilk:not(.acik) .bilgi__kaynak a {
+        min-height: 28px;
     }
 
     /* Beside the small © strip the scale is a strip of the same paper and height. */
@@ -2443,10 +2110,6 @@ symbol .kalin {
     .tumu,
     .pafta[data-yuzey='tumu'] {
         --cekmece: 380px;
-    }
-
-    .tumu {
-        width: 380px;
     }
 }
 
@@ -2531,10 +2194,6 @@ symbol .kalin {
     .tumu,
     .pafta[data-yuzey='tumu'] {
         --cekmece: 340px;
-    }
-
-    .tumu {
-        width: 340px;
     }
 
     .menu:not([hidden]) {
@@ -3095,30 +2754,8 @@ symbol .kalin {
     top: calc(34% + 22px + 8px + 44px + 8px);
 }
 
-/* ---- the layers panel: which side, and what the other side shows (C.6, D) -------------- */
-
-.kpanel__taraf {
-    font-size: var(--y-baslik);
-    font-weight: 600;
-    letter-spacing: 0;
-    color: var(--kiremit-koyu);
-}
-
-.ksatir--etkin {
-    scroll-margin: var(--b2) 0;
-}
-
-.ksatir__diger-taraf {
-    margin-top: 2px;
-    font-size: var(--y-kucuk);
-    font-weight: 600;
-    line-height: 1.2;
-    color: var(--kiremit-koyu);
-}
-
 @media (forced-colors: active) {
-    .gsatir--acik::before,
-    .ksatir--acik::before {
+    .gsatir--acik::before {
         background: Highlight;
         forced-color-adjust: none;
     }
@@ -3130,8 +2767,17 @@ symbol .kalin {
     .cetvel__igne,
     .serit__yil.secili::after,
     .arac[aria-pressed='true']::after,
-    .arac[aria-expanded='true']::after {
+    .arac[aria-expanded='true']::after,
+    .plaka__ad--ikon[aria-expanded='true']::after,
+    .kaynak__dugme[aria-expanded='true']::after,
+    .ksekme__dugme[aria-selected='true']::after,
+    .ksekme__nokta {
         background: Highlight;
         forced-color-adjust: none;
+    }
+
+    /* r6: the chip of the "i" keeps its ring when the system drops the backgrounds. */
+    .kaynak__dugme::before {
+        border-color: CanvasText;
     }
 }

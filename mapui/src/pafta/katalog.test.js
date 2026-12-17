@@ -9,6 +9,7 @@ import {
     drawOrder,
     hintText,
     layerById,
+    listeAdi,
     ownName,
     seciciEylemi,
     sheetName,
@@ -28,12 +29,14 @@ const UNDATED_STOP = buildStops([UNDATED])[0];
 
 describe('stops', () => {
     it('has one stop per year and Bugün last; every sheet has its year', () => {
-        expect(STOPS).toHaveLength(24);
+        // r6: the Ottoman original of 1924 is a stop of its own, 1925.
+        expect(STOPS).toHaveLength(25);
         expect(STOPS.some(s => s.kind === 'undated')).toBe(false);
         expect(stop('1965')).toMatchObject({ kind: 'year', label: '1965', count: 1 });
         expect(stop('1965').layers.map(l => l.id)).toEqual(['ankara-resimli-eglenceli']);
         expect(STOPS[TODAY]).toMatchObject({ key: 'bugun', kind: 'today', label: 'Bugün', count: 0 });
-        expect(STOPS.map(s => s.label).slice(0, 5)).toEqual(['1924', '1928', '1929', '~1930', '1932']);
+        expect(STOPS.map(s => s.label).slice(0, 5)).toEqual(['1924', '1925', '1928', '1929', '~1930']);
+        expect(stop('1925').layers.map(l => l.id)).toEqual(['ankara-1924-orijinal']);
         expect(stop('1939').layers.map(l => l.id)).toEqual([
             'ibrahimsaricicek-havaUlus',
             'ibrahimsaricicek-havaYenisehir',
@@ -64,6 +67,23 @@ describe('stops', () => {
     it('finds the stop of a sheet', () => {
         expect(stopIndexOf(sheet('ankara-jansen-angora'))).toBe(stopIndexByKey('1928'));
         expect(stopIndexOf(null)).toBe(-1);
+    });
+});
+
+describe('listeAdi', () => {
+    const named = (ad, type = 'map') => ({ id: 'x', type, ad, year: 1960 });
+
+    it('keeps a name of the sheet\'s own', () => {
+        expect(listeAdi(named('Jansen Yenişehir', 'plan'))).toBe('Jansen Yenişehir');
+        expect(listeAdi(named('Resimli Ankara'))).toBe('Resimli Ankara');
+        expect(listeAdi(named('İnönü Ansiklopedisi planı'))).toBe('İnönü Ansiklopedisi planı');
+        expect(listeAdi(sheet('ibrahimsaricicek-1960'))).toBe('');
+    });
+
+    it('leaves out kind names, a bare year and the general "Ankara haritası" (r6, 6)', () => {
+        ['Harita', 'Plan', 'Hava fotoğrafı', '1960’lar', "1960'lar", '~1960', 'Ankara haritası', 'Ankara Haritası'].forEach(name => {
+            expect(listeAdi(named(name))).toBe('');
+        });
     });
 });
 
@@ -148,7 +168,8 @@ describe('drawOrder', () => {
 describe('seciciEylemi', () => {
     it('names what a year with several images offers', () => {
         expect(seciciEylemi('1939')).toBe('Bölge seç');
-        expect(seciciEylemi(1924)).toBe('Harita seç');
+        expect(seciciEylemi(1924)).toBeNull(); // r6: its Ottoman original went to 1925
+        expect(seciciEylemi(1925)).toBeNull();
         expect(seciciEylemi(stop('1928'))).toBe('Plan seç');
         expect(seciciEylemi('1960')).toBe('Harita seç');
     });

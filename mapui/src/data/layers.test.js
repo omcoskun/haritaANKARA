@@ -134,7 +134,8 @@ describe('layer catalog', () => {
         expect(byId['ankara-gazi-ciftlikleri'].displayName).toBe('1929 Gazi Merkez Çiftlikleri haritası');
         expect(byId['ankara-jansen-aoc'].displayName).toBe('1936 Jansen — Orman Çiftliği planı 1/2500');
         expect(byId['ankara-1960s'].displayName).toBe("1960'lar");
-        expect(byId['ankara-1924-orijinal'].displayName).toBe('1924 (orijinal)');
+        // r6: the Ottoman original of the 1924 map is shown as 1925.
+        expect(byId['ankara-1924-orijinal'].displayName).toBe('1925 (orijinal)');
     });
 
     test('formats approximate and missing years for labels', () => {

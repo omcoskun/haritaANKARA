@@ -1,8 +1,8 @@
 // What the interface says about a state: the words and rows that the presentational components
 // print. Pure functions from a state (durum.js) to props; no events, no map.
 import {
-    STOPS, documentTitle, groupNames, groupText, sameYearWord, sheetName, sheetSub, shortType, sideWord,
-    spokenYear, typeName, valueText, yearText
+    STOPS, documentTitle, groupNames, groupText, listeAdi, sameYearWord, sheetName, sheetSub, shortType,
+    sideWord, spokenYear, typeName, valueText, yearText
 } from './katalog';
 import { kapsam } from './kapsam';
 import {
@@ -399,22 +399,27 @@ export function araclarBilgisi(state) {
     return { sayi, etiket: sayi ? `Katmanlar, ${sayi} görüntü açık.` : 'Katmanlar' };
 }
 
-// The heading of the list and the line under it.
+// The heading of the list: the side being edited while comparing, and (r6) the limit of years,
+// said only once it is reached ('' otherwise; the list prints it by "Hepsini kapat").
 export function katmanBasligi(state) {
     const karsilastir = comparing(state);
     const duz = duzen(state);
     const taraf = karsilastir ? (sagda(state) ? 'Sağ taraf' : 'Sol taraf') : '';
     return {
         taraf,
-        alt: secimler(duz).length >= EN_COK
-            ? `En fazla ${EN_COK} yıl birlikte açılabilir.`
-            : 'Birden fazla görüntü açabilirsiniz.'
+        alt: secimler(duz).length >= EN_COK ? `En fazla ${EN_COK} yıl birlikte açılabilir.` : ''
     };
 }
 
-// The list of layers (Katmanlar.jsx): the three kinds as groups, one row per sheet by year, the
-// undated ones last. Rows belong to the side being edited; a sheet open on the other side says
-// so. Every row carries its own sheet's strength; etkin marks the topmost open image.
+/*
+ * The list of layers (Katmanlar.jsx): the three kinds as tabs, one row per sheet by date, the
+ * undated ones last. Rows belong to the side being edited; a sheet open on the other side says
+ * so. Every row carries its own sheet's strength; etkin marks the topmost open image.
+ *   row { id, yil, yilSesli, ad, tur, tarihsiz, secili, opak, index, etkin, digerTaraf }
+ * [r6] The date leads the row; ad is the sheet's own name or '' (katalog.js listeAdi), tur the
+ * kind in lower case, spoken where there is no name ("1960 harita"). Within one stop the exact
+ * dates come before the approximate ones, so a date reads as one block.
+ */
 export const PLAN_KISA = 'İmar planları önerilen düzenlemeyi gösterir, gerçekleşmiş kenti değil.';
 
 export function katmanGruplari(state) {
@@ -427,8 +432,11 @@ export function katmanGruplari(state) {
     const sagTaraf = sagda(state);
     const karsiIds = new Set(comparing(state) ? (sagTaraf ? sol : sag).flatMap(secim => secim.sheets) : []);
     const karsiMetni = sagTaraf ? 'Solda açık' : 'Sağda açık';
-    const rows = STOPS.flatMap((stop, index) => stop.layers.map(layer => ({ stop, index, layer })));
-    const undatedLast = (a, b) => (a.stop.kind === 'undated') - (b.stop.kind === 'undated') || a.index - b.index;
+    const rows = STOPS.flatMap((stop, index) => stop.layers.map((layer, sira) => ({ stop, index, layer, sira })));
+    const undatedLast = (a, b) => (a.stop.kind === 'undated') - (b.stop.kind === 'undated')
+        || a.index - b.index
+        || Boolean(a.layer.yearApproximate) - Boolean(b.layer.yearApproximate)
+        || a.sira - b.sira;
     return LAYER_CATEGORIES.map(category => ({
         id: category.id,
         ad: category.label,
@@ -436,15 +444,21 @@ export function katmanGruplari(state) {
         satirlar: rows
             .filter(row => row.layer.category === category.id)
             .sort(undatedLast)
-            .map(({ stop, index, layer }) => ({
-                id: layer.id,
-                yil: stop.kind === 'undated' ? null : yearText(stop, layer),
-                ad: stop.kind === 'undated' ? `${sheetName(layer)} (tarihsiz)` : sheetName(layer),
-                secili: Boolean(secimOf(layer.id)),
-                opak: opakOf(state, layer.id),
-                index,
-                etkin: layer.id === ustteki,
-                digerTaraf: karsiIds.has(layer.id) ? karsiMetni : null
-            }))
+            .map(({ stop, index, layer }) => {
+                const tarihsiz = stop.kind === 'undated';
+                return {
+                    id: layer.id,
+                    yil: tarihsiz ? null : yearText(stop, layer),
+                    yilSesli: tarihsiz ? null : spokenYear(stop, layer),
+                    ad: listeAdi(layer),
+                    tur: lower(typeName(layer)),
+                    tarihsiz,
+                    secili: Boolean(secimOf(layer.id)),
+                    opak: opakOf(state, layer.id),
+                    index,
+                    etkin: layer.id === ustteki,
+                    digerTaraf: karsiIds.has(layer.id) ? karsiMetni : null
+                };
+            })
     })).filter(group => group.satirlar.length);
 }

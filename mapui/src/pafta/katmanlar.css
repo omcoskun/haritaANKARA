@@ -1,0 +1,678 @@
+/* ==== [r6] the layers list (Katmanlar.jsx) ==================================================
+   Three kinds as tabs; one line per sheet with the date in front (20/600), its own name after it
+   when it has one, the small picture at the right end; under a ticked row a thin strength
+   slider. On a phone a sheet over the bottom of the map, 70% of its height; on a computer a panel
+   on the left, down to the band. Sizes: tasarim.md section 5. */
+
+/* ---- the container -------------------------------------------------------------------------- */
+
+.tumu {
+    position: absolute;
+    z-index: 20;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--kagit);
+}
+
+.tumu:not([hidden]) {
+    animation: kpanel-yandan var(--hiz-3) var(--egri);
+}
+
+@keyframes kpanel-yandan {
+    from {
+        opacity: 0;
+        transform: translateX(-16px);
+    }
+}
+
+@keyframes kpanel-alttan {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+/* The grip and the title: the part a finger drags on a phone. */
+.kpanel__tepe {
+    flex: none;
+}
+
+/* The grip: only on a phone, where the list is a sheet. */
+.kpanel__tutamac {
+    display: none;
+}
+
+.tumu__ust {
+    display: flex;
+    align-items: center;
+    height: 48px;
+    padding: 0 4px 0 16px;
+}
+
+.tumu__baslik {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0;
+    color: var(--murekkep);
+    white-space: nowrap;
+}
+
+/* "Katmanlar · Sol taraf" while comparing. */
+.kpanel__taraf {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--kiremit);
+}
+
+.kpanel__ayrim {
+    padding: 0 6px 0 8px;
+    color: var(--murekkep-3);
+}
+
+.kpanel__kapat-x {
+    position: relative;
+    z-index: 1;
+}
+
+.kpanel__kapat-x .ikon {
+    width: 20px;
+    height: 20px;
+}
+
+.kpanel__kapat-x:active {
+    background: var(--kagit-3);
+}
+
+/* ---- the tabs ------------------------------------------------------------------------------- */
+
+.ksekme {
+    flex: none;
+    display: flex;
+    height: 44px;
+    padding: 0 4px;
+    border-bottom: 1px solid var(--murekkep);
+}
+
+.ksekme__dugme {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 12px;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--murekkep-2);
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* The name keeps the width of its bold self, so choosing a tab moves none of the others. */
+.ksekme__ad {
+    display: inline-flex;
+    flex-direction: column;
+}
+
+.ksekme__ad::after {
+    content: attr(data-ad);
+    height: 0;
+    overflow: hidden;
+    font-weight: 500;
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+}
+
+.ksekme__dugme[aria-selected='true'] {
+    font-weight: 500;
+    color: var(--murekkep);
+}
+
+.ksekme__dugme[aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 0;
+    height: 2px;
+    background: var(--kiremit);
+}
+
+.ksekme__dugme:active {
+    background: var(--kagit-3);
+}
+
+.ksekme__dugme:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--murekkep);
+}
+
+/* An image of this kind is open: a kiremit dot at the top right of the name. */
+.ksekme__nokta {
+    flex: none;
+    width: 5px;
+    height: 5px;
+    margin: -9px 0 0 4px;
+    background: var(--kiremit);
+    border-radius: 50%;
+}
+
+@media (hover: hover) {
+    .ksekme__dugme:hover {
+        color: var(--murekkep);
+        background: var(--kagit-2);
+    }
+
+    .ksekme__dugme:active {
+        background: var(--kagit-3);
+    }
+}
+
+@media (max-width: 374.98px) {
+    .ksekme__dugme {
+        padding: 0 8px;
+    }
+
+    .ksekme__dugme[aria-selected='true']::after {
+        left: 8px;
+        right: 8px;
+    }
+}
+
+/* ---- the list ------------------------------------------------------------------------------- */
+
+.kpanel__liste {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.kgrup__not {
+    margin: 0;
+    padding: 10px 16px 9px;
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--murekkep-2);
+}
+
+.kgrup__liste {
+    margin: 0;
+    padding: 0 0 8px;
+    list-style: none;
+}
+
+/* ---- a row: box | DATE | name | picture ----------------------------------------------------- */
+
+.ksatir {
+    position: relative;
+}
+
+.ksatir--etkin {
+    scroll-margin: var(--b2) 0;
+}
+
+/* A thin line only where the date changes, from the date's edge to the row's end. */
+.ksatir--tarih-basi::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    left: 52px;
+    right: 16px;
+    top: 0;
+    height: 1px;
+    background: var(--kagit-3);
+    pointer-events: none;
+}
+
+/* The box itself stays in the keyboard order; the label draws it. */
+.ksatir__girdi {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.ksatir__ana {
+    display: grid;
+    grid-template-columns: 36px 76px minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 48px;
+    padding: 6px 16px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background var(--hiz-1) var(--egri);
+}
+
+.ksatir__ana:active {
+    background: var(--kagit-3);
+}
+
+.ksatir__girdi:focus-visible + .ksatir__ana {
+    box-shadow: inset 0 0 0 2px var(--murekkep);
+}
+
+@media (hover: hover) {
+    .ksatir__ana:hover {
+        background: var(--kagit-2);
+    }
+
+    .ksatir__ana:active {
+        background: var(--kagit-3);
+    }
+}
+
+.ksatir__kutu {
+    grid-column: 1;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    color: var(--kagit);
+    background: var(--beyaz);
+    border: 1.5px solid var(--murekkep);
+    border-radius: var(--yaricap);
+    transition: background var(--hiz-1) var(--egri);
+}
+
+.ksatir__kutu .ikon {
+    width: 16px;
+    height: 16px;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity var(--hiz-1) var(--egri), transform var(--hiz-2) var(--egri);
+}
+
+.ksatir__girdi:checked + .ksatir__ana .ksatir__kutu {
+    background: var(--murekkep);
+}
+
+.ksatir__girdi:checked + .ksatir__ana .ksatir__kutu .ikon {
+    opacity: 1;
+    transform: none;
+}
+
+/* The date: the largest, boldest word of the row, underlined in kiremit while open. */
+.ksatir__yil {
+    grid-column: 2;
+    justify-self: start;
+    padding: 2px 0 1px;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 24px;
+    letter-spacing: 0;
+    color: var(--murekkep);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    border-bottom: 2px solid transparent;
+}
+
+.ksatir__metin {
+    grid-column: 3;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding-right: 12px;
+}
+
+.ksatir__ad {
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.25;
+    color: var(--murekkep-2);
+    overflow-wrap: anywhere;
+}
+
+.ksatir__tarihsiz {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.25;
+    color: var(--murekkep-2);
+}
+
+/* Open on the other side while comparing: said in grey, not in kiremit (not open here). */
+.ksatir__diger-taraf {
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1.25;
+    color: var(--murekkep-3);
+}
+
+.ksatir--acik .ksatir__yil {
+    border-bottom-color: var(--kiremit);
+}
+
+.ksatir--acik .ksatir__ad {
+    font-weight: 500;
+    color: var(--murekkep);
+}
+
+/* The small picture, at the right end (Onizleme.jsx draws it). */
+.ksatir__ana .ksatir__resim {
+    grid-column: 4;
+    width: 36px;
+    height: 36px;
+    overflow: hidden;
+    background: var(--kagit-2);
+    border-radius: var(--yaricap);
+    box-shadow: 0 0 0 1px rgba(26, 33, 48, 0.22);
+}
+
+.ksatir__ana .ksatir__resim img {
+    transform: scale(1.14);
+}
+
+.ksatir__ana .ksatir__resim .onizleme__simge {
+    width: 16px;
+    height: 16px;
+}
+
+/* A picture that cannot be had: an empty square of paper. */
+.ksatir__ana .ksatir__resim.onizleme--yok {
+    background: var(--kagit-2);
+}
+
+/* ---- strength: "Görünürlük", a thin slider and the value ----------------------------------- */
+
+.ksatir__ayar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 44px;
+    padding: 0 16px 4px 52px;
+    animation: ksatir-ayar var(--hiz-2) var(--egri);
+}
+
+@keyframes ksatir-ayar {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+.ksatir__ayar-ad {
+    flex: none;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--murekkep-2);
+}
+
+/* --oran: 0 at 10%, 1 at 100%; the inked part of the track ends under the knob's middle. */
+.kaydir {
+    --oran: 1;
+    flex: 1;
+    min-width: 0;
+    height: var(--dokunma);
+    margin: 0;
+    background: none;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    touch-action: pan-y;
+}
+
+.kaydir::-webkit-slider-runnable-track {
+    height: 2px;
+    background: linear-gradient(to right, var(--murekkep) calc(10px + (100% - 20px) * var(--oran)), var(--kagit-3) 0);
+}
+
+.kaydir::-moz-range-track {
+    height: 2px;
+    background: var(--kagit-3);
+}
+
+.kaydir::-moz-range-progress {
+    height: 2px;
+    background: var(--murekkep);
+}
+
+.kaydir::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    margin-top: -9px;
+    background: var(--kagit);
+    border: 1.5px solid var(--murekkep);
+    border-radius: 50%;
+    box-shadow: none;
+}
+
+.kaydir::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    background: var(--kagit);
+    border: 1.5px solid var(--murekkep);
+    border-radius: 50%;
+    box-shadow: none;
+}
+
+.kaydir:active::-webkit-slider-thumb {
+    background: var(--kagit-2);
+}
+
+.kaydir:active::-moz-range-thumb {
+    background: var(--kagit-2);
+}
+
+.kaydir:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
+.kaydir:focus-visible::-webkit-slider-thumb {
+    box-shadow: var(--odak);
+}
+
+.kaydir:focus-visible::-moz-range-thumb {
+    box-shadow: var(--odak);
+}
+
+.ksatir__deger {
+    flex: none;
+    width: 38px;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: right;
+    color: var(--murekkep-2);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---- the bar: only with two or more images open -------------------------------------------- */
+
+.kpanel__alt {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 52px;
+    padding: 0 16px;
+    border-top: 1px solid var(--kagit-3);
+}
+
+.kpanel__kapat {
+    position: relative;
+    flex: none;
+    height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--murekkep);
+    white-space: nowrap;
+    background: var(--kagit);
+    border: 1px solid var(--murekkep);
+    border-radius: var(--yaricap);
+}
+
+/* A 46 px target for a 36 px frame. */
+.kpanel__kapat::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -5px;
+    bottom: -5px;
+}
+
+.kpanel__kapat:active {
+    background: var(--kagit-3);
+}
+
+.kpanel__kapat:focus-visible {
+    outline: none;
+    box-shadow: var(--odak);
+}
+
+@media (hover: hover) {
+    .kpanel__kapat:hover {
+        background: var(--kagit-2);
+    }
+
+    .kpanel__kapat:active {
+        background: var(--kagit-3);
+    }
+}
+
+.kpanel__sinir {
+    min-width: 0;
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1.3;
+    color: var(--murekkep-2);
+}
+
+/* ---- a phone: a sheet that rises from the bottom, 70% of the map's height ------------------
+   Its top drags down to put it away, up to give it the whole height. The height is fixed (not a
+   maximum), so the sheet keeps its size when another tab is chosen. */
+@media (max-width: 767px) {
+    .tumu.kpanel {
+        inset: auto 0 0 0;
+        height: 70%;
+        border-top: 1px solid var(--murekkep);
+        border-radius: 3px 3px 0 0;
+        box-shadow: 0 -12px 32px rgba(8, 12, 20, 0.32);
+        transition: transform var(--hiz-3) var(--egri), height var(--hiz-3) var(--egri);
+        will-change: transform;
+    }
+
+    .tumu.kpanel:not([hidden]) {
+        animation: kpanel-alttan var(--hiz-3) var(--egri);
+    }
+
+    .tumu.kpanel.kpanel--tam {
+        height: calc(100% - 12px);
+    }
+
+    .tumu.kpanel.kpanel--suruk {
+        transition: none;
+    }
+
+    .tumu.kpanel.kpanel--cikis {
+        transform: translateY(105%) !important;
+        transition-duration: 220ms;
+    }
+
+    .kpanel__tepe {
+        touch-action: none;
+        cursor: grab;
+    }
+
+    .kpanel--suruk .kpanel__tepe {
+        cursor: grabbing;
+    }
+
+    /* 14 px of grip in sight; the button is the whole width and 44 px tall, over the title. */
+    .kpanel__tutamac {
+        display: block;
+        position: relative;
+        width: 100%;
+        height: 44px;
+        margin-bottom: -30px;
+    }
+
+    .kpanel__tutamac::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 6px;
+        width: 36px;
+        height: 4px;
+        margin-left: -18px;
+        background: var(--kagit-3);
+        border-radius: 2px;
+        transition: background var(--hiz-1) var(--egri);
+    }
+
+    .kpanel--suruk .kpanel__tutamac::before {
+        background: var(--murekkep-3);
+    }
+
+    .kpanel__tutamac:focus-visible {
+        outline: none;
+    }
+
+    .kpanel__tutamac:focus-visible::before {
+        box-shadow: var(--odak);
+    }
+}
+
+@media (max-width: 767px) and (hover: hover) {
+    .kpanel__tutamac:hover::before {
+        background: var(--murekkep-3);
+    }
+}
+
+/* ---- a computer: a panel on the left, --cekmece wide (340, 380 from 1024 px) ---------------- */
+@media (min-width: 768px) {
+    .tumu {
+        inset: 0 auto 0 0;
+        width: var(--cekmece, 340px);
+        border-right: 2px solid var(--murekkep);
+    }
+
+    .tumu__ust {
+        height: 56px;
+        padding-top: 4px;
+    }
+}
+
+/* A phone held sideways keeps the narrower panel. */
+@media (max-height: 480px) and (min-width: 640px) {
+    .tumu {
+        width: 340px;
+    }
+}
+
+@media (forced-colors: active) {
+    .ksekme__dugme[aria-selected='true']::after,
+    .ksekme__nokta,
+    .ksatir--tarih-basi::before {
+        background: Highlight;
+        forced-color-adjust: none;
+    }
+
+    .ksatir--acik .ksatir__yil {
+        border-bottom-color: Highlight;
+    }
+
+    .ksatir__girdi:checked + .ksatir__ana .ksatir__kutu {
+        background: Highlight;
+        forced-color-adjust: none;
+    }
+}

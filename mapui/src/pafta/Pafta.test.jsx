@@ -13,6 +13,8 @@ vi.mock('../services/gazetteerService', () => ({ loadCorePlaces: vi.fn(), loadSt
 
 import Pafta from './Pafta';
 import { STOPS } from './katalog';
+import { AYARLAR } from './ayarlar';
+import { TUM_EN } from './Ayrac';
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -35,12 +37,25 @@ const ONLY_IN_PROTOTYPE = [
     // while it is open, for a year of several images.
     'yuva-sol', 'secici-baslik', 'secici-liste', 'secici-tumu',
     'yuva-sag', 'opak-kart', 'opak-baslik', 'opak-deger-2', 'opak-girdi-2', 'opak-uc-2',
-    'bilgi-kart', 'bilgi-baslik', 'bilgi-govde', 'tumu-sekme', 'opak-dugme', 'bilgi-dugme',
+    'bilgi-kart', 'bilgi-govde', 'tumu-sekme', 'opak-dugme', 'bilgi-dugme',
     // Ikon.jsx no longer renders the removed icons that only the old cards used.
     'i-opak', 'i-dis',
     // Karşılaştır shows only over an old sheet; the first render is today.
     'kiyas-dugme'
 ];
+// r6 (2026-12-17): the parts the settings in ayarlar.js leave out by default. Their code stays;
+// with every setting on (ESKI below) they are all drawn again.
+const ONLY_WITH_SETTINGS = [
+    // menuGorunur: the menu and the about dialog; the three lines open Katmanlar instead.
+    'menu-dugme', 'menu', 'm-tumu', 'm-tumu-sayi', 'm-konum', 'm-yakinlik', 'm-eksi', 'm-arti', 'm-hakkinda',
+    'hakkinda', 'hakkinda-baslik', 'hakkinda-kapat',
+    // bantKunye: the caption and the image picker of a year.
+    'kunye', 'secici',
+    // bantIpucu, bantKatmanlar: with neither, today draws no tools at all.
+    'araclar', 'ipucu', 'ipucu-ek', 'arac-grup'
+];
+// The "i" box (r6) names itself with a heading; the prototype's info card used the same id.
+const R6_ONLY = ['bilgi-baslik'];
 
 // Every id in the frozen prototype's index.html (design-base snapshot of 2026-12-15 17:37), kept here so the
 // test does not depend on a scratch folder. Update it together with the revised design.
@@ -59,6 +74,19 @@ const PROTOTYPE_IDS = [
     'hakkinda', 'hakkinda-baslik', 'hakkinda-kapat', 'bildirim'
 ];
 const RENDERED = renderToStaticMarkup(<Pafta />);
+// Every r6 setting on: the r5 frame again.
+const ESKI_AYARLAR = {
+    ...AYARLAR,
+    plakaYazi: true,
+    menuGorunur: true,
+    bantKatmanlar: true,
+    bantKunye: true,
+    bantIpucu: true,
+    oransalCetvel: true,
+    olcekGorunur: true
+};
+const ESKI = renderToStaticMarkup(<Pafta ayarlar={ESKI_AYARLAR} />);
+const ile = ayar => renderToStaticMarkup(<Pafta ayarlar={{ ...AYARLAR, ...ayar }} />);
 
 function idsIn(html) {
     return Array.from(html.matchAll(/\bid="([^"]+)"/g), match => match[1]);
@@ -76,50 +104,69 @@ function at(html, needle) {
     return index;
 }
 
+const bandOf = html => html.slice(html.indexOf('<footer class="bant'), html.indexOf('</footer>'));
+
 describe('Pafta', () => {
     it('renders every id of the frozen prototype, except the allow-list', () => {
         const renderedIds = new Set(idsIn(RENDERED));
-        const missing = PROTOTYPE_IDS.filter(id => !ONLY_IN_PROTOTYPE.includes(id) && !renderedIds.has(id));
+        const yok = [...ONLY_IN_PROTOTYPE, ...ONLY_WITH_SETTINGS];
+        const missing = PROTOTYPE_IDS.filter(id => !yok.includes(id) && !renderedIds.has(id));
         expect(missing).toEqual([]);
         // An allow-listed id must really be absent, so the list stays honest.
-        expect(ONLY_IN_PROTOTYPE.filter(id => renderedIds.has(id))).toEqual([]);
+        expect(yok.filter(id => renderedIds.has(id))).toEqual([]);
+    });
+
+    it('r6: with every setting on, draws the r5 frame again, id for id', () => {
+        const renderedIds = new Set(idsIn(ESKI));
+        const missing = PROTOTYPE_IDS.filter(id => !ONLY_IN_PROTOTYPE.includes(id) && !renderedIds.has(id));
+        expect(missing).toEqual([]);
+        // The ruler of r5 is drawn too (Cetvel.jsx, by class).
+        expect(ESKI).toContain('class="cetvel');
+        expect(ONLY_IN_PROTOTYPE.filter(id => !R6_ONLY.includes(id) && renderedIds.has(id))).toEqual([]);
     });
 
     it('never renders the same id twice', () => {
-        const ids = idsIn(RENDERED);
-        const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
-        expect(duplicates).toEqual([]);
+        for (const html of [RENDERED, ESKI, ile({ bantKatmanlar: true })]) {
+            const ids = idsIn(html);
+            const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+            expect(duplicates).toEqual([]);
+        }
     });
 
     it('keeps the landmark structure of the prototype in order', () => {
-        const pafta = at(RENDERED, '<div class="pafta" id="pafta"');
-        const sahne = at(RENDERED, '<main class="sahne" id="sahne"');
-        const ust = at(RENDERED, '<header class="ust" id="ust"');
-        const harita = at(RENDERED, '<div id="harita" class="harita"');
-        const haritaUst = at(RENDERED, '<div id="harita-ust" class="harita harita--ust" hidden=""');
-        const alt = at(RENDERED, '<div class="alt" id="alt"');
-        const altSol = at(RENDERED, '<div class="alt__sol"');
-        const altSag = at(RENDERED, '<div class="alt__sag"');
-        const tumu = at(RENDERED, '<aside class="tumu kpanel" id="tumu"');
-        const mainEnd = at(RENDERED, '</main>');
-        const bant = at(RENDERED, '<footer class="bant" id="bant"');
-        const dialog = at(RENDERED, '<dialog class="hakkinda" id="hakkinda"');
-        const bildirim = at(RENDERED, '<div class="bildirim" id="bildirim"');
+        for (const html of [RENDERED, ESKI]) {
+            const pafta = at(html, '<div class="pafta" id="pafta"');
+            const sahne = at(html, '<main class="sahne" id="sahne"');
+            const ust = at(html, '<header class="ust" id="ust"');
+            const harita = at(html, '<div id="harita" class="harita"');
+            const haritaUst = at(html, '<div id="harita-ust" class="harita harita--ust" hidden=""');
+            const alt = at(html, '<div class="alt" id="alt"');
+            const altSol = at(html, '<div class="alt__sol"');
+            const altSag = at(html, '<div class="alt__sag"');
+            const tumu = at(html, '<aside class="tumu kpanel" id="tumu"');
+            const mainEnd = at(html, '</main>');
+            const bant = at(html, '<footer class="bant');
+            const bildirim = at(html, '<div class="bildirim" id="bildirim"');
 
-        expect(pafta).toBeLessThan(sahne);
-        expect(sahne).toBeLessThan(ust);
-        expect(ust).toBeLessThan(harita);
-        expect(harita).toBeLessThan(haritaUst);
-        expect(haritaUst).toBeLessThan(alt);
-        expect(alt).toBeLessThan(altSol);
-        expect(altSol).toBeLessThan(altSag);
-        expect(altSag).toBeLessThan(tumu);
-        expect(tumu).toBeLessThan(mainEnd);
-        expect(mainEnd).toBeLessThan(bant);
-        // The dialog and the notification live after the root .pafta div.
-        expect(RENDERED).toContain('</footer></div><dialog');
-        expect(bant).toBeLessThan(dialog);
-        expect(dialog).toBeLessThan(bildirim);
+            expect(pafta).toBeLessThan(sahne);
+            expect(sahne).toBeLessThan(ust);
+            expect(ust).toBeLessThan(harita);
+            expect(harita).toBeLessThan(haritaUst);
+            expect(haritaUst).toBeLessThan(alt);
+            expect(alt).toBeLessThan(altSol);
+            expect(altSol).toBeLessThan(altSag);
+            expect(altSag).toBeLessThan(tumu);
+            expect(tumu).toBeLessThan(mainEnd);
+            expect(mainEnd).toBeLessThan(bant);
+            expect(bant).toBeLessThan(bildirim);
+        }
+        // r6: one row of years at every width, and no about dialog.
+        at(RENDERED, '<footer class="bant bant--serit bant--sade" id="bant"');
+        expect(RENDERED).not.toContain('<dialog');
+        // menuGorunur: the dialog lives after the root .pafta div, as in r5.
+        at(ESKI, '<footer class="bant" id="bant"');
+        expect(ESKI).toContain('</footer></div><dialog');
+        expect(at(ESKI, '<dialog class="hakkinda" id="hakkinda"')).toBeLessThan(at(ESKI, '<div class="bildirim" id="bildirim"'));
     });
 
     it('starts on today with the surface closed and no ready class', () => {
@@ -129,41 +176,113 @@ describe('Pafta', () => {
         expect(root).toContain('data-durum="bugun"');
         expect(root).toContain('data-yuzey=""');
         expect(root).toContain('data-uyari=""');
-        for (const id of ['menu', 'arama', 'tumu']) {
+        for (const id of ['arama', 'tumu']) {
             expect(tagFor(RENDERED, id)).toContain('hidden=""');
         }
+        expect(tagFor(ESKI, 'menu')).toContain('hidden=""');
         // data-durum="gecmis" and class "pafta hazir" need the store to change first; the browser QA covers them.
     });
 
+    it('r6: the three lines open Katmanlar; the plate has no words but the page keeps its <h1>', () => {
+        const dugme = tagFor(RENDERED, 'katman-dugme');
+        expect(dugme).toContain('class="plaka__ad plaka__ad--ikon"');
+        expect(dugme).toContain('aria-controls="tumu"');
+        expect(dugme).toContain('aria-expanded="false"');
+        expect(RENDERED.indexOf('id="katman-dugme"')).toBeLessThan(RENDERED.indexOf('id="ara-dugme"'));
+        expect(RENDERED).not.toContain('HARİTA ANKARA');
+        expect(RENDERED).toMatch(/<h1[^>]*>[^<]*Harita Ankara/);
+        // The scale bar is not drawn.
+        expect(RENDERED).not.toContain('class="olcek');
+    });
+
     it('renders the Turkish texts of the static frame', () => {
-        const texts = [
+        const texts = ['Bugün', 'Katmanlar', 'Yıllar', 'Hakkında ve kaynaklar', 'Ömer Mert Coşkun'];
+        for (const text of texts) expect(RENDERED).toContain(text);
+        // r6: no name on the plate, no ruler, no hint, no caption in the band.
+        for (const text of ['HARİTA ANKARA', 'Zaman cetveli', 'Bir yıl seçin, eski Ankara’yı görün.', 'Harita Ankara nedir?']) {
+            expect(RENDERED).not.toContain(text);
+        }
+        // With every setting on, the r5 texts come back.
+        const eski = [
             'HARİTA ANKARA',
             'Zaman cetveli',
             'Bugün',
             'Uydu görüntüsü',
             'Bir yıl seçin, eski Ankara’yı görün.',
             'Katmanlar',
-            'Birden fazla görüntü açabilirsiniz.',
             'Harita Ankara nedir?'
         ];
-        for (const text of texts) expect(RENDERED).toContain(text);
+        for (const text of eski) expect(ESKI).toContain(text);
         // r5: the caption is the name alone; no sub line, no large year in the band.
-        expect(RENDERED).not.toContain('Günümüz Ankara’sı');
-        expect(RENDERED).not.toContain('kunye__yil');
+        expect(ESKI).not.toContain('Günümüz Ankara’sı');
+        expect(ESKI).not.toContain('kunye__yil');
     });
 
-    it('r5: keeps the selector in the band, after the tools, so it grows the band over the map', () => {
-        const bant = RENDERED.slice(RENDERED.indexOf('<footer class="bant"'), RENDERED.indexOf('</footer>'));
+    it('r5: keeps the selector in the band, after the tools, so it grows the band over the map (bantKunye)', () => {
+        const bant = bandOf(ESKI);
         expect(bant).toContain('id="secici"');
         expect(bant.indexOf('id="araclar"')).toBeLessThan(bant.indexOf('id="secici"'));
-        const sahne = RENDERED.slice(RENDERED.indexOf('<main class="sahne"'), RENDERED.indexOf('</main>'));
+        const sahne = ESKI.slice(ESKI.indexOf('<main class="sahne"'), ESKI.indexOf('</main>'));
         expect(sahne).not.toContain('id="secici"');
     });
 
     it('omits the texts the owner removed', () => {
-        expect(RENDERED).not.toContain('<dt>Kaynak</dt>');
-        expect(RENDERED).not.toContain('Kapsam');
-        expect(RENDERED).not.toMatch(/×[^<]*km/);
+        for (const html of [RENDERED, ESKI]) {
+            expect(html).not.toContain('<dt>Kaynak</dt>');
+            expect(html).not.toContain('Kapsam');
+            expect(html).not.toMatch(/×[^<]*km/);
+        }
+    });
+});
+
+describe('r6: each setting brings its part back alone (ayarlar.js)', () => {
+    it('plakaYazi writes the name on the plate', () => {
+        expect(ile({ plakaYazi: true })).toContain('<span>HARİTA ANKARA</span>');
+    });
+
+    it('menuGorunur brings the menu and the about dialog back, and the band keeps "Katmanlar"', () => {
+        const html = ile({ menuGorunur: true });
+        expect(tagFor(html, 'menu-dugme')).toContain('aria-controls="menu"');
+        expect(html).toContain('id="menu"');
+        expect(html).toContain('<dialog class="hakkinda" id="hakkinda"');
+        expect(html).not.toContain('class="plaka__ad plaka__ad--ikon" id="katman-dugme"');
+    });
+
+    it('bantKatmanlar brings the band button back under its own id while the plate has #katman-dugme', () => {
+        const html = ile({ bantKatmanlar: true });
+        expect(bandOf(html)).toContain('id="katman-dugme-bant"');
+        expect(tagFor(html, 'katman-dugme')).toContain('plaka__ad--ikon');
+        expect(bandOf(ile({ bantKatmanlar: true, menuGorunur: true }))).toContain('id="katman-dugme"');
+        expect(bandOf(RENDERED)).not.toContain('katman-dugme');
+    });
+
+    it('bantKunye brings the caption and the image picker back into the band', () => {
+        const bant = bandOf(ile({ bantKunye: true }));
+        expect(bant).toContain('id="kunye"');
+        expect(bant).toContain('id="secici"');
+        expect(bandOf(RENDERED)).not.toContain('id="kunye"');
+    });
+
+    it('bantIpucu brings the hint back on today', () => {
+        expect(bandOf(ile({ bantIpucu: true }))).toContain('Bir yıl seçin, eski Ankara’yı görün.');
+    });
+
+    it('oransalCetvel brings the proportional ruler back (above 768 px, by CSS)', () => {
+        const html = ile({ oransalCetvel: true });
+        expect(html).toContain('<footer class="bant" id="bant"');
+        expect(bandOf(html)).toContain('class="cetvel');
+        expect(html).toContain('Zaman cetveli');
+        expect(bandOf(RENDERED)).not.toContain('class="cetvel');
+    });
+
+    it('olcekGorunur brings the scale bar back', () => {
+        const olcekli = ayar => {
+            const pafta = new Pafta({ ayarlar: { ...AYARLAR, ...ayar } });
+            pafta.state = { ...pafta.state, olcek: { width: 50, label: '500 m' } };
+            return renderToStaticMarkup(pafta.render());
+        };
+        expect(olcekli({ olcekGorunur: true })).toContain('aria-label="Ölçek: 500 m"');
+        expect(olcekli({})).not.toContain('Ölçek');
     });
 });
 
@@ -189,7 +308,7 @@ function fakeElement(extra = {}) {
     return el;
 }
 
-function makePafta({ width = 390, surface = null } = {}) {
+function makePafta({ width = 390, surface = null, ayarlar } = {}) {
     let viewport = width;
     const main = fakeElement();
     const overlay = fakeElement({ hidden: true });
@@ -220,7 +339,7 @@ function makePafta({ width = 390, surface = null } = {}) {
     });
     vi.stubGlobal('navigator', { geolocation: null, maxTouchPoints: 0 });
 
-    const a = new Pafta({});
+    const a = new Pafta(ayarlar ? { ayarlar } : {});
     a.setState = next => {
         const patch = typeof next === 'function' ? next(a.state) : next;
         a.state = { ...a.state, ...patch };
@@ -265,22 +384,34 @@ describe('the layer list', () => {
         ctx.a.yuzeyDegisti('tumu', null);
         expect(ctx.trigger.focus).toHaveBeenCalledWith({ preventScroll: true });
     });
+    // r6: the list has no "Görüntüye git" any more (Katmanlar.jsx), so Pafta no longer passes onGit.
+});
 
-    it('steps aside on a phone before going to a sheet', () => {
-        const ctx = makePafta({ width: 390, surface: 'tumu' });
-        ctx.a.denetim.showSheet = vi.fn();
-        ctx.a.katmanaGit('sheet-1');
+describe('r6: the three lines and the image picker', () => {
+    it('the three lines open Katmanlar and close it again, and the focus goes back to them', () => {
+        const ctx = makePafta({ width: 390 });
+        ctx.a.degistir('tumu');
+        expect(ctx.a.denetim.openSurface).toHaveBeenCalledWith('tumu');
+        ctx.a.store.set({ surface: 'tumu' });
+        ctx.a.degistir('tumu');
         expect(ctx.a.denetim.closeSurface).toHaveBeenCalledTimes(1);
-        expect(ctx.a.denetim.showSheet).toHaveBeenCalledWith('sheet-1');
+        ctx.a.yuzeyDegisti('tumu', null);
+        expect(ctx.trigger.focus).toHaveBeenCalledWith({ preventScroll: true });
     });
 
-    it('stays open on a desktop when going to a sheet', () => {
-        const ctx = makePafta({ width: 1024, surface: 'tumu' });
-        ctx.a.denetim.showSheet = vi.fn();
-        ctx.a.katmanaGit('sheet-1');
-        expect(ctx.a.denetim.closeSurface).not.toHaveBeenCalled();
-        expect(ctx.a.denetim.showSheet).toHaveBeenCalledWith('sheet-1');
-        expect(ctx.a.odakDonecek).toBe(false);
+    it('opens no image picker unless bantKunye is on', () => {
+        const stop = STOPS.findIndex(item => item.kind === 'year' && item.count > 1 && !item.together);
+        const secili = ctx => ctx.a.store.set({ index: stop, sheets: [STOPS[stop].layers[0].id] });
+        const yeni = makePafta({ width: 390 });
+        vi.stubGlobal('document', { ...document, activeElement: null, body: {} });
+        secili(yeni);
+        yeni.a.seciciDegistir();
+        expect(yeni.a.denetim.openSurface).not.toHaveBeenCalled();
+        const eski = makePafta({ width: 390, ayarlar: { ...AYARLAR, bantKunye: true } });
+        vi.stubGlobal('document', { ...document, activeElement: null, body: {} });
+        secili(eski);
+        eski.a.seciciDegistir();
+        expect(eski.a.denetim.openSurface).toHaveBeenCalledWith('secici');
     });
 });
 
@@ -341,7 +472,7 @@ describe('sharing from Pafta', () => {
     });
 });
 
-function mountPafta({ document: documentExtra = {}, documentElement: elementExtra = {} } = {}) {
+function mountPafta({ document: documentExtra = {}, documentElement: elementExtra = {}, hash = '', props = {} } = {}) {
     const listeners = new Map();
     const documentElement = {
         requestFullscreen: vi.fn(() => Promise.resolve()),
@@ -369,7 +500,7 @@ function mountPafta({ document: documentExtra = {}, documentElement: elementExtr
         matchMedia: vi.fn(() => ({ matches: false })),
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
-        location: { hash: '', pathname: '/haritaankara/', search: '', href: 'https://example.org/haritaankara/' },
+        location: { hash, pathname: '/haritaankara/', search: '', href: `https://example.org/haritaankara/${hash}` },
         history: { state: null, replaceState: vi.fn() }
     });
     vi.stubGlobal('document', doc);
@@ -379,7 +510,7 @@ function mountPafta({ document: documentExtra = {}, documentElement: elementExtr
         destroy: vi.fn()
     });
     mocks.createDenetim.mockReturnValue({ start: vi.fn(), destroy: vi.fn() });
-    const a = new Pafta({});
+    const a = new Pafta(props);
     a.sahne = { current: fakeElement() };
     a.harita = { current: fakeElement() };
     a.haritaUst = { current: fakeElement() };
@@ -606,5 +737,72 @@ describe('the filtered ruler and strip (design E.6)', () => {
         // A year without matches (today, the kept year) settles as always.
         pafta.noktaYili(b, { final: true });
         expect(pafta.denetim.commit).toHaveBeenLastCalledWith(b, { final: true });
+    });
+});
+
+describe('the site settings (ayarlar.js)', () => {
+    const KIYASLI = { ...AYARLAR, kiyasAcilista: true };
+    const KIYASSIZ = { ...AYARLAR, kiyasAcilista: false };
+    const SINIRLI = { ...AYARLAR, ayracSinirli: true };
+    const SERBEST = { ...AYARLAR, ayracSinirli: false };
+    const startedWith = a => a.denetim.start.mock.calls[0][0];
+    const SHARED = '#v=1&m=15/39.9405/32.855&l=1939-kizilay';
+
+    it('hands the settings to the controller', () => {
+        mountPafta();
+        expect(mocks.createDenetim.mock.calls[0][0].ayarlar).toBe(AYARLAR);
+        mocks.createDenetim.mockClear();
+        mountPafta({ props: { ayarlar: SINIRLI } });
+        expect(mocks.createDenetim.mock.calls[0][0].ayarlar).toBe(SINIRLI);
+    });
+
+    it('a plain visit opens 1924 over Ulus without the divider by default', () => {
+        expect(AYARLAR.kiyasAcilista).toBe(false);
+        for (const props of [{}, { ayarlar: KIYASSIZ }]) {
+            const { a } = mountPafta({ props });
+            const link = startedWith(a);
+            expect(link.sheets).toEqual(['ibrahimsaricicek-1924']);
+            expect(link.view.center).toEqual([32.855, 39.9405]);
+            expect(link.divider).toBeNull();
+        }
+    });
+
+    it('a plain visit opens compared when kiyasAcilista is on', () => {
+        const { a } = mountPafta({ props: { ayarlar: KIYASLI } });
+        const link = startedWith(a);
+        expect(link.sheets).toEqual(['ibrahimsaricicek-1924']);
+        expect(link.divider).toBe(50);
+    });
+
+    it('a shared link opens as it says, whatever kiyasAcilista says', () => {
+        for (const ayarlar of [KIYASLI, KIYASSIZ]) {
+            expect(startedWith(mountPafta({ hash: `${SHARED}&c=s30`, props: { ayarlar } }).a).divider).toBe(30);
+            expect(startedWith(mountPafta({ hash: SHARED, props: { ayarlar } }).a).divider).toBeNull();
+        }
+    });
+
+    const comparingPafta = ayarlar => {
+        const ctx = makePafta({ width: 390, ayarlar });
+        const stop = STOPS.findIndex(item => item.kind === 'year' && item.count === 1);
+        ctx.a.store.set({ index: stop, sheets: [STOPS[stop].layers[0].id], compare: true });
+        ctx.a.map.span.mockReturnValue([20, 60]);
+        return ctx;
+    };
+
+    it('bounds the divider to the open sheets when ayracSinirli is on', () => {
+        const { a } = comparingPafta(SINIRLI);
+        a.aralikOlc();
+        expect(a.map.span).toHaveBeenCalled();
+        expect(a.state.aralik).toEqual([20, 60]);
+    });
+
+    it('lets the divider go across the whole map by default', () => {
+        expect(AYARLAR.ayracSinirli).toBe(false);
+        for (const ayarlar of [undefined, SERBEST]) {
+            const { a } = comparingPafta(ayarlar);
+            a.aralikOlc();
+            expect(a.map.span).not.toHaveBeenCalled();
+            expect(a.state.aralik).toEqual(TUM_EN);
+        }
     });
 });

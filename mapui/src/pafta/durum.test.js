@@ -115,18 +115,18 @@ describe('one strength per image', () => {
     });
 
     it('lets two images of one year differ', () => {
-        const Y1924 = stopIndexByKey('1924');
-        const [turkce, osmanlica] = STOPS[Y1924].layers.map(layer => layer.id);
-        const state = { ...ILK_DURUM, index: Y1924, sheets: [osmanlica], altta: [], opak: { [turkce]: 35 } };
-        expect(saydamliklar(state)).toEqual({ [osmanlica]: 1 });
-        expect(saydamliklar({ ...state, sheets: [turkce] })).toEqual({ [turkce]: 0.35 });
+        const Y1937 = stopIndexByKey('1937');
+        const [ayrinti, genel] = STOPS[Y1937].layers.map(layer => layer.id);
+        const state = { ...ILK_DURUM, index: Y1937, sheets: [genel], altta: [], opak: { [ayrinti]: 35 } };
+        expect(saydamliklar(state)).toEqual({ [genel]: 1 });
+        expect(saydamliklar({ ...state, sheets: [ayrinti] })).toEqual({ [ayrinti]: 0.35 });
     });
 });
 
 describe('two sides of a comparison', () => {
-    const Y1924 = stopIndexByKey('1924');
-    const [turkce, osmanlica] = STOPS[Y1924].layers.map(layer => layer.id);
-    const base = { ...ILK_DURUM, index: Y1924, sheets: [turkce], compare: true, sag: { index: Y1924, sheets: [osmanlica] }, opak: { [osmanlica]: 70 } };
+    const Y1937 = stopIndexByKey('1937');
+    const [ayrinti, genel] = STOPS[Y1937].layers.map(layer => layer.id);
+    const base = { ...ILK_DURUM, index: Y1937, sheets: [ayrinti], compare: true, sag: { index: Y1937, sheets: [genel] }, opak: { [genel]: 70 } };
 
     it('compares an old right side even with nothing on the left', () => {
         expect(comparing({ ...base, index: TODAY, sheets: [] })).toBe(true);
@@ -135,18 +135,18 @@ describe('two sides of a comparison', () => {
     });
 
     it('draws the right side apart, with its own strengths', () => {
-        expect(sagdakiler(base).map(layer => layer.id)).toEqual([osmanlica]);
+        expect(sagdakiler(base).map(layer => layer.id)).toEqual([genel]);
         expect(sagdakiler({ ...base, compare: false })).toEqual([]);
-        expect(saydamliklar(base)).toEqual({ [turkce]: 1, [osmanlica]: 0.7 });
+        expect(saydamliklar(base)).toEqual({ [ayrinti]: 1, [genel]: 0.7 });
     });
 
     it('lets the ruler see the side it changes', () => {
         expect(sagda(base)).toBe(false);
         expect(duzen(base)).toBe(base);
-        const sag = { ...base, taraf: 'sag', sagPicks: { 1924: [osmanlica] }, altta: [{ index: 3, sheets: ['x'] }] };
+        const sag = { ...base, taraf: 'sag', sagPicks: { 1937: [genel] }, altta: [{ index: 3, sheets: ['x'] }] };
         expect(sagda(sag)).toBe(true);
-        expect(duzen(sag)).toMatchObject({ index: Y1924, sheets: [osmanlica], picks: { 1924: [osmanlica] }, altta: [] });
+        expect(duzen(sag)).toMatchObject({ index: Y1937, sheets: [genel], picks: { 1937: [genel] }, altta: [] });
         expect(duzen({ ...sag, sag: null })).toMatchObject({ index: TODAY, sheets: [] });
-        expect(acikGoruntuler(base)).toEqual([turkce, osmanlica]);
+        expect(acikGoruntuler(base)).toEqual([ayrinti, genel]);
     });
 });

@@ -6,6 +6,7 @@ import { createDenetim } from './denetim';
 import { cizilenler, comparing, createStore, duzen, layersOf, noticeOf, ordinalsOf, sagda, sagdakiler, secimler, stopOf } from './durum';
 import { okuBaglanti, yazBaglanti } from './baglanti';
 import { acilisBaglantisi } from './acilis';
+import { AYARLAR } from './ayarlar';
 import { isOffscreen, scaleBar } from './kamera';
 import { KATALOG, STOPS, hintText, seciciEylemi } from './katalog';
 import {
@@ -109,7 +110,7 @@ export default class Pafta extends React.Component {
 
     componentDidMount() {
         // A plain visit opens on the 1924 map over Ulus; a shared link keeps its own view.
-        const link = okuBaglanti(window.location.hash) || acilisBaglantisi(this.harita.current.clientWidth);
+        const link = okuBaglanti(window.location.hash) || acilisBaglantisi(this.harita.current.clientWidth, this.ayarlar());
         this.baglanti = createUrlSync({
             readHash: () => {
                 const { index, ...durum } = this.store.get();
@@ -143,7 +144,8 @@ export default class Pafta extends React.Component {
                 return shareOrCopyUrl(window.location.href);
             },
             geolocation: navigator.geolocation || null,
-            onLinkChange: () => this.baglanti.schedule()
+            onLinkChange: () => this.baglanti.schedule(),
+            ayarlar: this.ayarlar()
         });
         this.unsubscribe = this.store.subscribe(durum => this.setState({ durum }));
         this.noktaKur();
@@ -236,10 +238,16 @@ export default class Pafta extends React.Component {
         }
     };
 
-    // How far the divider may go: to the ends of the sheets, as they lie on the screen now.
+    // The site settings (ayarlar.js); a test may hand its own in as a prop.
+    ayarlar() {
+        return this.props.ayarlar || AYARLAR;
+    }
+
+    // How far the divider may go: to the ends of the sheets, as they lie on the screen now; the
+    // whole map when the divider is not bound to them (AYARLAR.ayracSinirli false).
     aralikOlc() {
         const durum = this.store.get();
-        const [from, to] = comparing(durum) ? this.map.span([...cizilenler(durum), ...sagdakiler(durum)]) : TUM_EN;
+        const [from, to] = comparing(durum) && this.ayarlar().ayracSinirli ? this.map.span([...cizilenler(durum), ...sagdakiler(durum)]) : TUM_EN;
         const { aralik } = this.state;
         if (from !== aralik[0] || to !== aralik[1]) this.setState({ aralik: [from, to] });
     }
@@ -360,12 +368,14 @@ export default class Pafta extends React.Component {
         else this.denetim.openSurface(name);
     };
 
-    // The picker opens from the ruler, the strip or the caption, and goes back to it.
+    // The picker opens from the ruler, the strip or the caption, and goes back to it. r6: only
+    // while the band shows the caption (AYARLAR.bantKunye); otherwise the list holds a year's images.
     seciciDegistir = () => {
         if (this.store.get().surface === 'secici') {
             this.kapat();
             return;
         }
+        if (!this.ayarlar().bantKunye) return;
         if (!seciciBilgisi(this.store.get())) return;
         const active = document.activeElement;
         this.seciciAcan = active && active !== document.body ? active : null;
@@ -559,12 +569,6 @@ export default class Pafta extends React.Component {
 
     // ---- actions that need more than the controller ----------------------------------------
 
-    // "Görüntüye git" by a ticked row. On a phone the list covers the map, so it steps aside.
-    katmanaGit = id => {
-        if (matches(PHONE)) this.kapat();
-        this.denetim.showSheet(id);
-    };
-
     uyariDugmesi = () => {
         if (noticeOf(this.store.get()) === 'hata') this.denetim.retry();
         else this.denetim.showSheets();
@@ -584,8 +588,17 @@ export default class Pafta extends React.Component {
         const araclar = araclarBilgisi(durum);
         const secici = seciciBilgisi(durum, { disarida: this.disarida });
         const kiyasta = comparing(durum);
-        let cetvelAdi = 'Zaman cetveli';
-        if (kiyasta) cetvelAdi += sagda(durum) ? ', sağ taraf' : ', sol taraf';
+        const ayar = this.ayarlar();
+        const tarafEki = kiyasta ? (sagda(durum) ? ', sağ taraf' : ', sol taraf') : '';
+        const cetvelAdi = `Zaman cetveli${tarafEki}`;
+        // r6: the band is the row of years alone (and Karşılaştır), unless a setting brings back
+        // the caption or the proportional ruler; their r5 grid then stays as it was.
+        const bantSinifi = [
+            'bant',
+            ayar.oransalCetvel ? '' : 'bant--serit',
+            ayar.oransalCetvel || ayar.bantKunye ? '' : 'bant--sade',
+            durum.loading ? 'yukleniyor' : ''
+        ].filter(Boolean).join(' ');
         const konum = sinirla(durum.divider, genislik, this.state.aralik);
         const nokta = durum.nokta ? noktaGruplari(durum.nokta.idler) : [];
         // E.6: the ruler's and the strip's own stops while a point filters them (null: all).
@@ -611,8 +624,14 @@ export default class Pafta extends React.Component {
                             <h1 className="gizli-baslik">Harita Ankara</h1>
                             <Plaka
                                 gizli={surface === 'arama'}
+                                menuGorunur={ayar.menuGorunur}
+                                plakaYazi={ayar.plakaYazi}
                                 menuAcik={surface === 'menu'}
                                 onMenu={() => this.degistir('menu')}
+                                katmanAcik={cekmece(surface)}
+                                acikSayi={araclar.sayi}
+                                katmanEtiketi={araclar.etiket}
+                                onKatman={() => this.degistir('tumu')}
                                 onAra={() => this.denetim.openSurface('arama')}
                             />
                             <NoktaFiltresi
@@ -630,6 +649,7 @@ export default class Pafta extends React.Component {
                                 onSec={place => this.denetim.choosePlace(place)}
                                 onKapat={this.kapat}
                             />
+                            {ayar.menuGorunur ? (
                             <Menu
                                 acik={surface === 'menu'}
                                 sayi={KATALOG.length}
@@ -643,6 +663,7 @@ export default class Pafta extends React.Component {
                                 onYakinlastir={yakinlastir}
                                 onHakkinda={this.hakkindaAc}
                             />
+                            ) : null}
                         </header>
 
                         <div className="kose">
@@ -677,7 +698,7 @@ export default class Pafta extends React.Component {
                                 <a className="mapbox-logo" id="mapbox-logo" href="https://www.mapbox.com/" target="_blank" rel="noopener noreferrer" aria-label="Mapbox"> </a>
                             </div>
                             <div className="alt__sag">
-                                <Olcek olcek={this.state.olcek} />
+                                {ayar.olcekGorunur ? <Olcek olcek={this.state.olcek} /> : null}
                                 <Kaynaklar acik={surface === 'kaynak'} onToggle={() => this.degistir('kaynak')} />
                             </div>
                         </div>
@@ -700,15 +721,15 @@ export default class Pafta extends React.Component {
                             baslik={katmanBasligi(durum)}
                             onDegistir={id => this.denetim.toggleSheet(id)}
                             onOpak={(id, value) => this.denetim.setOpacity(value, id)}
-                            onGit={this.katmanaGit}
                             onHepsiniKapat={() => this.denetim.clearSheets()}
                             onKapat={this.kapat}
                         />
                     </main>
 
-                    <footer className={durum.loading ? 'bant yukleniyor' : 'bant'} id="bant">
+                    <footer className={bantSinifi} id="bant">
                         <div className="bant__ilerleme" id="ilerleme" aria-hidden="true" />
-                        <Kunye {...kunyeOf(durum)} acik={surface === 'secici'} onAc={this.seciciDegistir} />
+                        {ayar.bantKunye ? <Kunye {...kunyeOf(durum)} acik={surface === 'secici'} onAc={this.seciciDegistir} /> : null}
+                        {ayar.oransalCetvel ? (
                         <Cetvel
                             key={cetvelBandi ? `nokta-${cetvelBandi.anahtar}` : 'tum'}
                             stops={cetvelBandi ? cetvelBandi.stops : STOPS}
@@ -723,13 +744,15 @@ export default class Pafta extends React.Component {
                             onCommit={(index, info) => this.noktaYili(cetvelBandi ? cetvelBandi.kuresel(index) : index, info)}
                             onEngage={() => this.denetim.prefetchAll()}
                         />
+                        ) : null}
                         <YilSeridi
                             stops={seritBandi ? seritBandi.stops : STOPS}
                             index={seritBandi ? seritBandi.yerel(duz.index) : duz.index}
                             alttakiler={yerelAltlar(seritBandi).map(alt => alt.index)}
+                            ad={`Yıllar${tarafEki}`}
                             secici={surface === 'secici'}
                             onSec={index => this.noktaYili(seritBandi ? seritBandi.kuresel(index) : index, { final: true })}
-                            onAc={this.seciciDegistir}
+                            onAc={ayar.bantKunye ? this.seciciDegistir : undefined}
                             onEngage={() => this.denetim.prefetchAll()}
                         />
                         <Araclar
@@ -741,8 +764,12 @@ export default class Pafta extends React.Component {
                             katmanEtiketi={araclar.etiket}
                             onKiyas={() => this.denetim.toggleCompare()}
                             onKatman={() => this.degistir('tumu')}
+                            bantKatmanlar={ayar.bantKatmanlar}
+                            bantIpucu={ayar.bantIpucu}
+                            katmanKimlik={ayar.menuGorunur ? 'katman-dugme' : 'katman-dugme-bant'}
                         />
                         {/* r5: the selector grows the band upwards; the ruler stays at the bottom. */}
+                        {ayar.bantKunye ? (
                         <Secici
                             acik={surface === 'secici'}
                             bilgi={secici}
@@ -761,14 +788,17 @@ export default class Pafta extends React.Component {
                             onVurgu={id => this.denetim.vurgula(id)}
                             onOrtu={ortu => this.denetim.seciciOrtusu(ortu)}
                         />
+                        ) : null}
                     </footer>
                 </div>
 
-                <Hakkinda
-                    kutu={this.hakkinda}
-                    onKapat={() => this.hakkinda.current.close()}
-                    onKapandi={() => odaklan(byId(YUZEYLER.menu.trigger))}
-                />
+                {ayar.menuGorunur ? (
+                    <Hakkinda
+                        kutu={this.hakkinda}
+                        onKapat={() => this.hakkinda.current.close()}
+                        onKapandi={() => odaklan(byId(YUZEYLER.menu.trigger))}
+                    />
+                ) : null}
                 <Bildirim {...durum.toast} />
             </>
         );

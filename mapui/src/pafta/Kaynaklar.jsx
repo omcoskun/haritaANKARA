@@ -4,16 +4,30 @@ export const KAYNAKLAR = [
     { href: 'https://www.mapbox.com/about/maps', metin: '© Mapbox' },
     { href: 'https://www.openstreetmap.org/copyright/', metin: '© OpenStreetMap' },
     { href: 'https://www.maxar.com/', metin: '© Maxar' },
-    { href: 'https://www.mapbox.com/contribute/', metin: 'Haritayı düzelt' },
-    { href: 'https://www.linkedin.com/in/ibrahimsaricicek/', metin: 'İbrahim SARIÇİÇEK' },
     { href: 'https://maplibre.org/', metin: 'MapLibre' },
+    { href: 'https://www.mapbox.com/contribute/', metin: 'Haritayı düzelt' },
 ];
 
-// The map licences ask for the credits to be seen at first; after that they may fold behind the ©.
+// The two people behind the site, last in the box: nearest to the button.
+export const KISILER = [
+    { href: 'https://www.linkedin.com/in/ibrahimsaricicek/', ad: 'İbrahim Sarıçiçek' },
+    { href: 'https://www.linkedin.com/in/mertc6', ad: 'Ömer Mert Coşkun' },
+];
+
+export const TANITIM = 'Ankara’nın eski haritaları, planları ve hava fotoğrafları, bugünün uydu görüntüsünün üzerinde. '
+    + 'Görüntüler internetten derlendi ve tek tek koordinatlandırıldı.';
+
+// The map licences ask for the credits to be seen at first; after that they may fold behind the "i".
 export const ILK_SURE = 5000;
 
-// On roomy mouse screens the credits stand in full for the first seconds, or until the map is
-// touched. Elsewhere (see the CSS) only the © button is shown, with everything in its panel.
+const YENI_SEKME = { target: '_blank', rel: 'noopener noreferrer' };
+
+/*
+ * The "i" at the bottom right (r6) and the small box it opens above itself, not modal: what the
+ * site is, the credits of the map and the two people behind it. It closes on the button, on a
+ * press outside or on Escape (the "kaynak" surface). On roomy mouse screens the credits alone
+ * stand beside the button for the first seconds, or until the map is touched.
+ */
 export default class Kaynaklar extends React.Component {
     state = { ilk: true };
 
@@ -54,12 +68,39 @@ export default class Kaynaklar extends React.Component {
         const sinif = ['kaynak', this.state.ilk && 'ilk', acik && 'acik'].filter(Boolean).join(' ');
         return (
             <div className={sinif} id="kaynak" ref={this.kok}>
-                <button type="button" className="kaynak__dugme" id="kaynak-dugme" aria-expanded={acik ? 'true' : 'false'} aria-controls="kaynak-metin" aria-label="Kaynaklar" onClick={onToggle}>©</button>
-                <p className="kaynak__metin" id="kaynak-metin">
-                    {KAYNAKLAR.map(kaynak => (
-                        <a key={kaynak.href} href={kaynak.href} target="_blank" rel="noopener noreferrer">{kaynak.metin}</a>
-                    ))}
-                </p>
+                <button
+                    type="button"
+                    className="kaynak__dugme"
+                    id="kaynak-dugme"
+                    aria-expanded={acik ? 'true' : 'false'}
+                    aria-controls="kaynak-metin"
+                    aria-label="Hakkında ve kaynaklar"
+                    title="Hakkında ve kaynaklar"
+                    onClick={onToggle}
+                >
+                    <span className="kaynak__harf" aria-hidden="true">i</span>
+                </button>
+                <div className="kaynak__metin" id="kaynak-metin" role="region" aria-labelledby="bilgi-baslik">
+                    <div className="bilgi__ust">
+                        <h2 className="bilgi__baslik" id="bilgi-baslik">Harita Ankara</h2>
+                        <p className="bilgi__metin">{TANITIM}</p>
+                    </div>
+                    <p className="bilgi__kaynak">
+                        {KAYNAKLAR.map(kaynak => (
+                            <a key={kaynak.href} href={kaynak.href} {...YENI_SEKME}>{kaynak.metin}</a>
+                        ))}
+                    </p>
+                    <ul className="bilgi__kisiler">
+                        {KISILER.map(kisi => (
+                            <li key={kisi.href}>
+                                <a className="bilgi__kisi" href={kisi.href} {...YENI_SEKME}>
+                                    <span className="bilgi__ad">{kisi.ad}</span>
+                                    <span className="bilgi__bag">LinkedIn</span>
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             </div>
         );
     }

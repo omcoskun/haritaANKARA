@@ -1,0 +1,26 @@
+// Sitenin davranışını değiştiren tek yer. Bir ayarı değiştirmek için yalnız buradaki değeri
+// değiştirin; kodun geri kalanı bu nesneyi okur. Testler ayarı parametre olarak verir.
+
+export const AYARLAR = Object.freeze({
+    // İlk açılışta (adres çubuğunda bağlantı yokken) karşılaştırma açık mı başlasın.
+    // Paylaşılmış bağlantılar (c=...) her durumda kendi söylediği gibi açılır.
+    kiyasAcilista: false,
+    // Karşılaştırma ayracı açık görüntünün kenarında dursun mu (false: tüm ekran boyunca gider).
+    ayracSinirli: false,
+    // Aşağıdakilerin kodu silinmedi: true yapılınca o parça eski hâliyle geri gelir.
+    // Sol üst plakada "HARİTA ANKARA" yazısı görünsün mü (false: yalnız iki düğme).
+    plakaYazi: false,
+    // false: üç çizgi düğmesi doğrudan Katmanlar'ı açar; Menü ve Hakkında penceresi çizilmez.
+    // true: üç çizgi eski menüyü açar.
+    menuGorunur: false,
+    // Alt bantta "Katmanlar" düğmesi görünsün mü.
+    bantKatmanlar: false,
+    // Alt bantta künye ("Harita seç" dahil) ve bir yılın görüntülerini seçen kart görünsün mü.
+    bantKunye: false,
+    // "Bugün"deyken bantta "Bir yıl seçin, eski Ankara’yı görün." ipucu görünsün mü.
+    bantIpucu: false,
+    // false: her genişlikte yıl şeridi. true: 768 px ve üstünde eski oransal zaman cetveli.
+    oransalCetvel: false,
+    // Sağ alttaki ölçek çubuğu ("500 m") görünsün mü.
+    olcekGorunur: false,
+});

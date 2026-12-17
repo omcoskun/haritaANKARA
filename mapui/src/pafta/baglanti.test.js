@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { okuBaglanti, yazBaglanti } from './baglanti';
 import { adOf, kimlikOf } from './baglantiAdi';
-import { KATALOG, STOPS, TODAY, stopIndexByKey, stopIndexOf } from './katalog';
+import { KATALOG, STOPS, TODAY, layerById, stopIndexByKey, stopIndexOf } from './katalog';
 
 // The per-sheet strengths have tests of their own (below); these check the older fields.
 const sansOpak = ({ opak, ...rest }) => rest;
@@ -228,6 +228,26 @@ describe('short names', () => {
         });
     });
 
+    // r6: the Ottoman original of 1924 is shown as 1925 and its link name moved with it.
+    it('writes the Ottoman original as 1925 and still opens the links shared as 1924-2', () => {
+        expect(STOPS[stopIndexOf(layerById('ankara-1924-orijinal'))].key).toBe('1925');
+        expect(adOf('ankara-1924-orijinal')).toBe('1925');
+        expect(kimlikOf('1925')).toBe('ankara-1924-orijinal');
+        expect(kimlikOf('1924-2')).toBe('ankara-1924-orijinal');
+        ['1925', '1924-2', 'ankara-1924-orijinal'].forEach(token => {
+            const result = okuBaglanti(`#v=1&m=14/39.93/32.85&l=${token}*75`);
+            expect(STOPS[result.stop].key, token).toBe('1925');
+            expect(result.sheets, token).toEqual(['ankara-1924-orijinal']);
+            expect(result.opacity, token).toBe(75);
+        });
+        const yazilan = yazBaglanti({ view: { center: [32.85, 39.93], zoom: 14 }, stop: stopIndexByKey('1925'), sheets: ['ankara-1924-orijinal'] });
+        expect(yazilan).toBe('#v=1&m=14/39.93/32.85&l=1925');
+        // An old link with both 1924 maps on one side opens them as two years, the original on top.
+        const eski = okuBaglanti('#v=1&m=14/39.93/32.85&l=1924,1924-2*75');
+        expect(eski).toMatchObject({ stop: stopIndexByKey('1925'), sheets: ['ankara-1924-orijinal'], opacity: 75 });
+        expect(eski.altta).toEqual([{ index: stopIndexByKey('1924'), sheets: ['ibrahimsaricicek-1924'], opacity: 100 }]);
+    });
+
     it('counts a sheet once when a link holds both of its names', () => {
         expect(okuBaglanti('#v=1&m=14/39.93/32.85&l=1940,ibrahimsaricicek-1940').sheets).toEqual(['ibrahimsaricicek-1940']);
     });
@@ -372,9 +392,9 @@ describe('several years in a link', () => {
     });
 
     it('takes the last occurrence of a repeated stop', () => {
-        const result = okuBaglanti('#v=1&m=14/39.93/32.85&l=1924,1940,1924-2*75');
-        expect(result.stop).toBe(stopIndexByKey('1924'));
-        expect(result.sheets).toEqual(['ibrahimsaricicek-1924', 'ankara-1924-orijinal']);
+        const result = okuBaglanti('#v=1&m=14/39.93/32.85&l=1937-ayrinti,1940,1937-genel*75');
+        expect(result.stop).toBe(stopIndexByKey('1937'));
+        expect(result.sheets).toEqual(['ibrahimsaricicek-jansen2k', 'ibrahimsaricicek-jansen10k']);
         expect(result.opacity).toBe(75);
         expect(result.altta).toEqual([
             { index: stopIndexByKey('1940'), sheets: ['ibrahimsaricicek-1940'], opacity: 100 }
@@ -626,36 +646,36 @@ describe('multi-sheet links', () => {
 
 describe('R3: per-image strengths and both sides of a comparison', () => {
     const view = { center: [32.85, 39.93], zoom: 14, bearing: 30, pitch: 20 };
-    const I1924 = stopIndexByKey('1924');
-    const [turkce, osmanlica] = STOPS[I1924].layers.map(layer => layer.id);
+    const I1937 = stopIndexByKey('1937');
+    const [ayrinti, genel] = STOPS[I1937].layers.map(layer => layer.id);
     const I1939 = stopIndexByKey('1939');
     const ids1939 = STOPS[I1939].layers.map(layer => layer.id);
 
-    it('keeps two 1924 maps at 35 and 100 on the same side', () => {
-        const hash = yazBaglanti({ view, stop: I1924, sheets: [turkce, osmanlica], opak: { [turkce]: 35 } });
-        expect(hash).toContain(`l=${adOf(turkce)}*35,${adOf(osmanlica)}`);
+    it('keeps two 1937 plans at 35 and 100 on the same side', () => {
+        const hash = yazBaglanti({ view, stop: I1937, sheets: [ayrinti, genel], opak: { [ayrinti]: 35 } });
+        expect(hash).toContain(`l=${adOf(ayrinti)}*35,${adOf(genel)}`);
         const link = okuBaglanti(hash);
-        expect(link).toMatchObject({ stop: I1924, sheets: [turkce, osmanlica], view });
-        expect(link.opak[turkce]).toBe(35);
-        expect(link.opak[osmanlica] === undefined || link.opak[osmanlica] === 100).toBe(true);
+        expect(link).toMatchObject({ stop: I1937, sheets: [ayrinti, genel], view });
+        expect(link.opak[ayrinti]).toBe(35);
+        expect(link.opak[genel] === undefined || link.opak[genel] === 100).toBe(true);
     });
 
     it('writes the right side in r and reads both sides, their strengths and the divider back', () => {
         const hash = yazBaglanti({
-            view, stop: I1924, sheets: [turkce], opak: { [turkce]: 35 }, compare: true, divider: 42,
-            sag: { index: I1924, sheets: [osmanlica] }
+            view, stop: I1937, sheets: [ayrinti], opak: { [ayrinti]: 35 }, compare: true, divider: 42,
+            sag: { index: I1937, sheets: [genel] }
         });
         expect(hash).toMatch(/c=s42/);
-        expect(hash).toMatch(new RegExp(`&r=${adOf(osmanlica)}$`));
+        expect(hash).toMatch(new RegExp(`&r=${adOf(genel)}$`));
         const link = okuBaglanti(hash);
-        expect(link).toMatchObject({ stop: I1924, sheets: [turkce], divider: 42, sag: { index: I1924, sheets: [osmanlica] } });
-        expect(link.opak[turkce]).toBe(35);
+        expect(link).toMatchObject({ stop: I1937, sheets: [ayrinti], divider: 42, sag: { index: I1937, sheets: [genel] } });
+        expect(link.opak[ayrinti]).toBe(35);
     });
 
     it('drops r without a divider and leaves the right side at today without r', () => {
-        const plain = yazBaglanti({ view, stop: I1924, sheets: [turkce], compare: false, sag: { index: I1924, sheets: [osmanlica] } });
+        const plain = yazBaglanti({ view, stop: I1937, sheets: [ayrinti], compare: false, sag: { index: I1937, sheets: [genel] } });
         expect(plain).not.toContain('r=');
-        const today = yazBaglanti({ view, stop: I1924, sheets: [turkce], compare: true, divider: 50, sag: null });
+        const today = yazBaglanti({ view, stop: I1937, sheets: [ayrinti], compare: true, divider: 50, sag: null });
         expect(today).not.toContain('r=');
         expect(okuBaglanti(today).sag).toBeUndefined();
     });
@@ -669,9 +689,9 @@ describe('R3: per-image strengths and both sides of a comparison', () => {
 
     it('writes a whole together year as its year only while all its strengths are equal', () => {
         const all = STOPS[I1939].pile.map(layer => layer.id);
-        const even = yazBaglanti({ view, stop: I1939, sheets: all, opak: Object.fromEntries(all.map(id => [id, 60])), altta: [{ index: I1924, sheets: [turkce] }] });
+        const even = yazBaglanti({ view, stop: I1939, sheets: all, opak: Object.fromEntries(all.map(id => [id, 60])), altta: [{ index: I1937, sheets: [ayrinti] }] });
         expect(even).toContain('yil-1939*60');
-        const uneven = yazBaglanti({ view, stop: I1939, sheets: all, opak: { [all[0]]: 60 }, altta: [{ index: I1924, sheets: [turkce] }] });
+        const uneven = yazBaglanti({ view, stop: I1939, sheets: all, opak: { [all[0]]: 60 }, altta: [{ index: I1937, sheets: [ayrinti] }] });
         expect(uneven).not.toContain('yil-1939');
         const link = okuBaglanti(uneven);
         expect(link.opak[all[0]]).toBe(60);

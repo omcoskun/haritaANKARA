@@ -76,6 +76,28 @@ export const sheetName = layer => ownName(layer) || typeName(layer);
 // The line under the name: the type, but only when the name above is not the type already.
 export const sheetSub = layer => (ownName(layer) ? typeName(layer) : '');
 
+// [r6] Words that only say what a sheet is and where: "Ankara haritası", "Plan", "Hava
+// fotoğrafı" name nothing in a list that is already sorted by kind.
+const GENEL_SOZCUKLER = new Set([
+    'ankara', 'ankara’nın', 'harita', 'haritası', 'haritaları', 'plan', 'planı', 'planları',
+    'hava', 'fotoğraf', 'fotoğrafı', 'fotoğrafları'
+]);
+
+const yalnizYil = name => /^~?\s*\d{4}(’|')?(lar|ler|lı|li|lu|lü)?$/i.test(name);
+const genelAd = name => name
+    .toLocaleLowerCase('tr-TR')
+    .split(/\s+/)
+    .every(word => GENEL_SOZCUKLER.has(word));
+
+// [r6] The name a row of the layers list prints after the date: the sheet's own name, or ''
+// when its name only repeats the year ("1960’lar") or says the kind and the city ("Ankara
+// haritası"). The type is never printed as a name; the list's tabs already say it.
+export function listeAdi(layer) {
+    const name = ownName(layer).trim();
+    if (!name || yalnizYil(name) || genelAd(name)) return '';
+    return name;
+}
+
 export function yearText(stop, layer) {
     if (stop.kind === 'today') return 'Bugün';
     if (stop.kind === 'undated') return 'Tarihsiz';

@@ -45,8 +45,9 @@ describe('caption', () => {
         const view = kunyeBilgisi(showing(of1939[1]));
         expect(view).toMatchObject({ yil: '1939', ad: 'Yenişehir', secilebilir: true, taraf: '' });
         expect(view.etiket).toBe('1939, Yenişehir. 5 görüntüden 1’i açık. Görüntü seç.');
+        // B (r6): the Ottoman original is its own stop (1925), so 1924 is a single sheet.
         expect(kunyeBilgisi(showing(stopByKey('1924').layers[0])).etiket)
-            .toBe('1924, Ankara Şehir Haritası. 2 görüntüden 1’i açık. Görüntü seç.');
+            .toBe('1924, Ankara Şehir Haritası.');
     });
 
     it('[R2] a year together: composition, names and how many are open', () => {
@@ -145,7 +146,7 @@ describe('several years: caption and ruler', () => {
         expect(cetvelMetni(ILK_DURUM)).toBe('Bugün, uydu görüntüsü');
         expect(cetvelMetni(ucYil())).toBe('1940, Harita: İnönü Ansiklopedisi planı. Altta 1939 ve 1924.');
         expect(cetvelMetni({ ...ILK_DURUM, ...secim('1924', 100), altta: [secim('1939', 60, of1939)] }))
-            .toBe('1924, Ankara Şehir Haritası. 2 görüntüden 1’i açık. Altta 1939.');
+            .toBe('1924, Harita: Ankara Şehir Haritası. Altta 1939.'); // B (r6): 1924 is single now
         expect(cetvelMetni({ ...ILK_DURUM, ...secim('1939', 60, of1939), altta: [secim('1940', 50)] }))
             .toBe('1939, 5 hava fotoğrafı. 5 görüntüden 5’i açık. Altta 1940.');
         expect(cetvelMetni({ ...ILK_DURUM, ...secim('1940', 50), altta: [secim('1930', 40)] }))
@@ -245,7 +246,9 @@ describe('single selection stays exactly as before', () => {
         // titles and year texts are unchanged.
         expect(snapshot.s1939one.baslikMetni).toBe('1939 · Kızılay — Harita Ankara');
         expect(snapshot.s1930.kunyeBilgisi.etiket).toBe('yaklaşık 1930, Umumi İnşaat Planı.');
-        expect(frozen).toBe('761f2ca4b8a196d2533ed68eeb44454db4c5af18aa2e46c4556a2f58bf77589e');
+        // B (r6): only s1924 changed (a single sheet now, 1925 holds the Ottoman original).
+        expect(snapshot.s1924.kunyeBilgisi).toMatchObject({ secilebilir: false, etiket: '1924, Ankara Şehir Haritası.' });
+        expect(frozen).toBe('1cbf69df0c0654660f3a0191cd4e5f97513a23d37869f6b91afd3b495819893e');
     });
 });
 
@@ -272,10 +275,45 @@ describe('layer groups', () => {
             expect(indexes).toEqual(indexes.slice().sort((a, b) => a - b));
             const undated = group.satirlar.findIndex(row => !row.yil);
             if (undated !== -1) {
-                expect(group.satirlar.slice(undated).every(row => !row.yil)).toBe(true);
-                expect(group.satirlar[undated].ad).toMatch(/\(tarihsiz\)$/);
+                expect(group.satirlar.slice(undated).every(row => !row.yil && row.tarihsiz)).toBe(true);
             }
         });
+    });
+
+    it('writes a name only where the sheet has one of its own, in the order of the design (r6, 6)', () => {
+        const groups = katmanGruplari(ILK_DURUM);
+        const satirlar = id => groups.find(group => group.id === id).satirlar;
+        const metin = row => [row.yil, row.ad].filter(Boolean).join(' ');
+        // The Ottoman original comes with its year from the data (1924 until it is moved).
+        const osmanlica = satirlar('map').find(row => row.ad === 'Osmanlıca aslı');
+        expect(osmanlica.yil).toMatch(/^\d{4}$/);
+        expect(satirlar('map').map(metin)).toEqual([
+            '1924 Ankara Şehir Haritası', `${osmanlica.yil} Osmanlıca aslı`, '1929 Gazi Çiftlikleri',
+            '1934 Ankara Civarının Planı', '1940 İnönü Ansiklopedisi planı', '1960', '~1960', '1965 Resimli Ankara',
+            '1967', '1972', '1982', '1998', '2000'
+        ]);
+        expect(satirlar('plan').map(metin)).toEqual([
+            '1928 Jansen Yenişehir', '1928 Jansen Angora bölgeleme', '1928 Jansen bölgeleme şeması',
+            '~1928 Jansen genel imar planı', '~1928 Jansen genel plan', '~1930 Umumi İnşaat Planı',
+            '1936 Jansen Orman Çiftliği', '1936 Jansen Kale', '1937 Jansen ayrıntı planı', '1937 Jansen genel planı',
+            '1938 Jansen Eski Pazar', '1950', '1957 Uybadin - Yücel'
+        ]);
+        expect(satirlar('aerialPhoto').map(metin)).toEqual([
+            '1932', '1934 Kızılay', '1939 Ulus', '1939 Yenişehir', '1939 Kızılay', '1939 Gar', '1939 Kale',
+            '1957', '~1975 Hacettepe', '2011', '2018'
+        ]);
+    });
+
+    it('gives a nameless row its kind and an approximate date its spoken form', () => {
+        const rows = all(katmanGruplari(ILK_DURUM));
+        const nameless = rows.filter(row => !row.ad);
+        expect(nameless.length).toBeGreaterThan(0);
+        expect(nameless.every(row => ['harita', 'plan', 'hava fotoğrafı'].includes(row.tur))).toBe(true);
+        const yaklasik = rows.find(row => row.yil === '~1960');
+        expect(yaklasik.yilSesli).toMatch(/^yaklaşık 1960/);
+        const kesin = rows.find(row => row.yil === '1967');
+        expect(kesin.yilSesli).toBe('1967');
+        expect(kesin.ad).toBe('');
     });
 
     it('ticks the sheets on the map, each with its own strength', () => {
@@ -296,8 +334,9 @@ describe('layer groups', () => {
 });
 
 describe('R3: counts, selector, the two sides', () => {
-    const Y1924 = stopByKey('1924');
-    const I1924 = stopIndexByKey('1924');
+    // B (r6): 1924's Ottoman original moved to its own stop, 1925; the two-map year is now 1960.
+    const Y1924 = stopByKey('1960');
+    const I1924 = stopIndexByKey('1960');
     const [turkce, osmanlica] = Y1924.layers;
     const kiyas = (sol, sag, taraf = 'sol') => ({
         ...ILK_DURUM,
@@ -326,11 +365,11 @@ describe('R3: counts, selector, the two sides', () => {
     it('lists the two 1924 maps with their short names and the selected one', () => {
         const bilgi = seciciBilgisi(showing(turkce));
         expect(bilgi).toMatchObject({
-            index: I1924, tur: 'kart', baslik: '1924 · Ankara Şehir Haritası', baslikYil: '1924',
-            baslikAd: 'Ankara Şehir Haritası', sayac: '2 görüntüden 1’i açık', tumu: null, tumuAc: false, bugun: false
+            index: I1924, tur: 'kart', baslik: '1960 · Haritalar', baslikYil: '1960',
+            baslikAd: 'Haritalar', sayac: '2 görüntüden 1’i açık', tumu: null, tumuAc: false, bugun: false
         });
         expect(bilgi.satirlar.map(row => [row.ad, row.kart, row.secili])).toEqual([
-            ['Ankara Şehir Haritası', 'Türkçe', true], ['Osmanlıca aslı', 'Osmanlıca aslı', false]
+            ['Harita', 'Harita', true], ['1960’lar', '1960’lar', false]
         ]);
         expect(bilgi.kiyas).toEqual({ metin: 'İki haritayı karşılaştır', id: osmanlica.id });
         expect(bilgi.satirlar[1].kiyas).toEqual({ metin: 'Karşılaştır', pasif: false });
@@ -406,15 +445,19 @@ describe('R3: counts, selector, the two sides', () => {
     });
 
     it('names the same year on both sides by language', () => {
+        // B (r6): no same-year pair has languages any more; 1924 and its Ottoman original (1925) are named by year.
+        const ceviri = kiyas([stopByKey('1924').layers[0]], [stopByKey('1925').layers[0]]);
+        expect(ayracBilgisi(ceviri).degerMetni(35)).toBe('Sol 1924 yüzde 35, sağ 1925 yüzde 65');
+        expect(baslikMetni(ceviri)).toBe('1924 ↔ 1925 — Harita Ankara');
         const state = kiyas([turkce], [osmanlica]);
         const bilgi = ayracBilgisi(state);
-        expect(bilgi.sol.kisa).toBe(`${Y1924.label} · Türkçe`);
-        expect(bilgi.sag.kisa).toBe(`${Y1924.label} · Osmanlıca`);
+        expect(bilgi.sol.kisa).toBe(`${Y1924.label} · Harita 1`);
+        expect(bilgi.sag.kisa).toBe('~1960 · 1960’lar');
         expect(bilgi.sag.bugun).toBe(false);
         expect(bilgi.taraf).toBe('sol');
-        expect(bilgi.degerMetni(35)).toBe('Sol 1924 Türkçe yüzde 35, sağ 1924 Osmanlıca yüzde 65');
-        expect(bilgi.sol.etiket).toMatch(/^Sol taraf, 1924, Ankara Şehir Haritası\. Cetvel bu tarafı değiştiriyor\.$/);
-        expect(baslikMetni(state)).toBe('1924 Türkçe ↔ 1924 Osmanlıca — Harita Ankara');
+        expect(bilgi.degerMetni(35)).toBe('Sol 1960 Harita 1 yüzde 35, sağ yaklaşık 1960 1960’lar yüzde 65');
+        expect(bilgi.sol.etiket).toMatch(/^Sol taraf, 1960, Harita\. Cetvel bu tarafı değiştiriyor\.$/);
+        expect(baslikMetni(state)).toBe('1960 Harita 1 ↔ ~1960 1960’lar — Harita Ankara');
     });
 
     it('[r5] labels a whole year by its year alone, with no count', () => {
@@ -432,7 +475,7 @@ describe('R3: counts, selector, the two sides', () => {
     it('marks the images open on the other side in the selector and the list', () => {
         const state = kiyas([turkce], [osmanlica], 'sag');
         const bilgi = seciciBilgisi(state);
-        expect(bilgi.baslik).toBe(`${Y1924.label} · Ankara Şehir Haritası`);
+        expect(bilgi.baslik).toBe(`${Y1924.label} · Haritalar`);
         // Already side by side: no "İki haritayı karşılaştır".
         expect(bilgi.kiyas).toBe(null);
         expect(bilgi.bugun).toBe(true);
@@ -442,7 +485,7 @@ describe('R3: counts, selector, the two sides', () => {
         const rows = katmanGruplari(state).flatMap(group => group.satirlar);
         expect(rows.find(row => row.id === osmanlica.id).secili).toBe(true);
         expect(rows.find(row => row.id === turkce.id)).toMatchObject({ secili: false });
-        expect(kunyeBilgisi(state)).toMatchObject({ taraf: 'Sağ', ad: 'Osmanlıca aslı' });
+        expect(kunyeBilgisi(state)).toMatchObject({ taraf: 'Sağ', ad: '1960’lar' });
     });
 
     it('counts the images of both sides on the layers button', () => {
@@ -454,7 +497,8 @@ describe('R3: counts, selector, the two sides', () => {
     });
 
     it('says when the three-year limit is reached', () => {
-        expect(katmanBasligi(showing(turkce))).toEqual({ taraf: '', alt: 'Birden fazla görüntü açabilirsiniz.' });
+        // r6: nothing is said until the limit is reached.
+        expect(katmanBasligi(showing(turkce))).toEqual({ taraf: '', alt: '' });
         expect(katmanBasligi(ucYil()).alt).toBe('En fazla 3 yıl birlikte açılabilir.');
     });
 });

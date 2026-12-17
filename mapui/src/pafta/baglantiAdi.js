@@ -3,7 +3,7 @@
 // were shared with them keep opening. A name in use is never changed or given to another sheet.
 const ADLAR = {
     'ibrahimsaricicek-1924': '1924',
-    'ankara-1924-orijinal': '1924-2',
+    'ankara-1924-orijinal': '1925',
     'ankara-jansen-22584': '1928-yenisehir',
     'ankara-jansen-4000': '1928-imar',
     'ankara-jansen-angora': '1928-angora',
@@ -42,7 +42,8 @@ const ADLAR = {
 };
 
 // Names a sheet went by before it got its year; links shared with them keep opening.
-const ESKI_ADLAR = { resimli: 'ankara-resimli-eglenceli' };
+// '1924-2': the Ottoman original while it stood in 1924, before it was shown as 1925 (r6).
+const ESKI_ADLAR = { resimli: 'ankara-resimli-eglenceli', '1924-2': 'ankara-1924-orijinal' };
 
 const KIMLIKLER = new Map([...Object.entries(ESKI_ADLAR), ...Object.entries(ADLAR).map(([id, ad]) => [ad, id])]);
 

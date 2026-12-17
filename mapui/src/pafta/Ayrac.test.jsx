@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, it, expect, vi } from 'vitest';
-import Ayrac, { sinirla, tusKonumu, darKenarlar, ustSira, menuKonumu } from './Ayrac';
+import Ayrac, { TUM_EN, sinirla, tusKonumu, darKenarlar, ustSira, menuKonumu } from './Ayrac';
 
 function kur(props = {}) {
     const tamProps = {
@@ -187,7 +187,7 @@ describe('Ayrac sürükleme', () => {
     });
 });
 
-describe('Ayrac ve paftanın uçları', () => {
+describe('Ayrac ve paftanın uçları (ayracSinirli true)', () => {
     it('sürükleme ve klavye paftanın ucunu geçmez', () => {
         const a = kur({ aralik: [20, 60], konum: 59 });
         a.onPointerDown(olay());
@@ -203,6 +203,31 @@ describe('Ayrac ve paftanın uçları', () => {
         const html = renderToStaticMarkup(<Ayrac acik konum={40} genislik={1000} aralik={[20, 60]} sol="1940" onKonum={vi.fn()} onBitti={vi.fn()} />);
         expect(html).toContain('aria-valuemin="20"');
         expect(html).toContain('aria-valuemax="60"');
+    });
+});
+
+// AYARLAR.ayracSinirli false: Pafta hands the whole map (TUM_EN) as the range; only the knob's
+// own room at the edge of the screen is kept.
+describe('Ayrac serbest (TUM_EN, ayracSinirli false)', () => {
+    const pay = 100 * 30 / 390;
+
+    it('sürükleme ve klavye paftanın dışına, ekranın kenarına kadar gider', () => {
+        const a = kur({ aralik: TUM_EN, genislik: 390, konum: 59 });
+        a.onPointerDown(olay());
+        a.onPointerMove({ clientX: 499 });
+        expect(a.props.onKonum.mock.calls.at(-1)[0]).toBeCloseTo(100 - pay, 6);
+        a.onPointerMove({ clientX: 101 });
+        expect(a.props.onKonum.mock.calls.at(-1)[0]).toBeCloseTo(pay, 6);
+        a.onKeyDown({ key: 'End', preventDefault: vi.fn() });
+        expect(a.props.onKonum.mock.calls.at(-1)[0]).toBeCloseTo(100 - pay, 6);
+        a.onKeyDown({ key: 'Home', preventDefault: vi.fn() });
+        expect(a.props.onKonum.mock.calls.at(-1)[0]).toBeCloseTo(pay, 6);
+    });
+
+    it('ekran okuyucuya ekranın uçlarını söyler', () => {
+        const html = renderToStaticMarkup(<Ayrac acik konum={40} genislik={390} aralik={TUM_EN} sol="1940" onKonum={vi.fn()} onBitti={vi.fn()} />);
+        expect(html).toContain(`aria-valuemin="${Math.round(pay)}"`);
+        expect(html).toContain(`aria-valuemax="${Math.round(100 - pay)}"`);
     });
 });
 

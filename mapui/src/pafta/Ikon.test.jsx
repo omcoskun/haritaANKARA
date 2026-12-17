@@ -28,6 +28,14 @@ describe('Ikon', () => {
         expect(bilgi).toContain('class="kalin"');
     });
 
+    it('r6: draws "paylaş" as the filled curved arrow, on its own 24 grid', () => {
+        const markup = renderToStaticMarkup(<IkonTanimlari />);
+        const paylas = markup.match(/<symbol id="i-paylas"[\s\S]*?<\/symbol>/)[0];
+        expect(paylas).toContain('viewBox="0 0 24 24"');
+        expect(paylas).toContain('d="M13.6 8.7V5.2l7 6.8-7 6.8v-3.6c-4.6 0-7.9 1.4-10.1 4.7.8-5 3.9-9.9 10.1-11.2z"');
+        expect(paylas).toContain('fill="currentColor"');
+    });
+
     it('renders an icon with the default class', () => {
         expect(renderToStaticMarkup(<Ikon ad="kapat" />)).toBe('<svg class="ikon" aria-hidden="true" focusable="false"><use href="#i-kapat"></use></svg>');
     });

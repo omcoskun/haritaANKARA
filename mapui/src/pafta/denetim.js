@@ -12,6 +12,7 @@ import {
 } from './durum';
 import { preparePlaces, searchPrepared, zoomForPlace } from '../services/searchService';
 import { SHARE_RESULT } from '../services/shareService';
+import { AYARLAR } from './ayarlar';
 
 export const TOAST_MS = 2600;
 export const PREFETCH_DELAY_MS = 400;
@@ -27,8 +28,11 @@ const MAX_RESULTS = 8;
  *   shareCurrentView () => Promise<SHARE_RESULT>, shares or copies the current view
  *   geolocation   navigator.geolocation, or null
  *   onLinkChange  something the link carries has changed
+ *   ayarlar       the site settings (ayarlar.js); tests pass their own
  */
-export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCurrentView, geolocation, onLinkChange = () => {} }) {
+export function createDenetim({
+    store, harita, loadPlaces, loadStreets, shareCurrentView, geolocation, onLinkChange = () => {}, ayarlar = AYARLAR
+}) {
     let places = null;
     let streets = null;
     let prepared = null;
@@ -135,8 +139,10 @@ export function createDenetim({ store, harita, loadPlaces, loadStreets, shareCur
     }
 
     // Where the divider cuts the sheets: where it was strictly inside them, otherwise the middle.
-    // An empty span (no width yet) has nothing to say and leaves the preference alone.
+    // An empty span (no width yet) has nothing to say and leaves the preference alone. When the
+    // divider is not bound to the sheets (AYARLAR.ayracSinirli false) it stays where it is.
     function dividerInSheets(preference = store.get().divider) {
+        if (!ayarlar.ayracSinirli) return preference;
         const [from, to] = harita.span([...drawn(), ...drawnRight()]);
         if (!(to > from)) return null;
         return preference > from && preference < to ? preference : (from + to) / 2;
