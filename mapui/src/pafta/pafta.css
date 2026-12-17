@@ -834,7 +834,8 @@ symbol .kalin {
     line-height: 1.2;
 }
 
-.bilgi__kaynak a {
+.bilgi__kaynak a,
+.bilgi__hakkinda {
     display: inline-flex;
     align-items: center;
     min-height: var(--dokunma);
@@ -874,7 +875,8 @@ symbol .kalin {
 }
 
 @media (hover: hover) {
-    .bilgi__kaynak a:hover {
+    .bilgi__kaynak a:hover,
+    .bilgi__hakkinda:hover {
         text-decoration: underline;
         text-underline-offset: 3px;
     }
@@ -1898,9 +1900,45 @@ symbol .kalin {
 .hakkinda__alt {
     display: flex;
     flex: none;
+    flex-direction: column;
     gap: var(--b2);
     padding: var(--b3) var(--b5);
     border-top: 1px solid var(--murekkep);
+}
+
+/* One row per person: the name, then their buttons; on a narrow phone the buttons go under it. */
+.hakkinda__kisi {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--b2);
+}
+
+.hakkinda__ad {
+    flex: 1 0 auto;
+    font-weight: 500;
+}
+
+/* A phone has no room for a name and three buttons: the name sits on its own line above them. */
+@media (max-width: 559px) {
+    .hakkinda__alt {
+        gap: var(--b3);
+    }
+
+    .hakkinda__kisi {
+        row-gap: var(--b1);
+    }
+
+    .hakkinda__ad {
+        flex-basis: 100%;
+    }
+}
+
+/* The smallest phones: narrower buttons keep İbrahim Sarıçiçek's three on one line. */
+@media (max-width: 359px) {
+    .hakkinda__alt .hakkinda__kisi a {
+        padding: 0 10px;
+    }
 }
 
 .hakkinda__alt a {

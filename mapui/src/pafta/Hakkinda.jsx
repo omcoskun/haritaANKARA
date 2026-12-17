@@ -2,7 +2,8 @@ import React from 'react';
 import Ikon from './Ikon';
 
 // The parent opens and closes the dialog through `kutu`, a ref (showModal, close); onKapandi
-// follows every way of closing it, Escape included.
+// follows every way of closing it, Escape included. It opens from the menu or from "Hakkında"
+// in the "i" box; the footer names the two people behind the site, each with their links.
 export default function Hakkinda({ kutu, onKapat, onKapandi }) {
     return (
         <dialog
@@ -36,9 +37,16 @@ export default function Hakkinda({ kutu, onKapat, onKapandi }) {
                     <p>Her konuda bana ulaşın. Özellikle “işte o benim! Benim eski bir haritam var” diyenler. “Şunu da yapsanaaaa yaaaa” değil de “benim de yapacaklarım var” diyenlerin daha sık ulaşmasını bekliyorum.</p>
                 </div>
                 <footer className="hakkinda__alt">
-                    <a href="mailto:ibrahimsaricicek@gmail.com">E-posta</a>
-                    <a href="https://www.linkedin.com/in/ibrahimsaricicek/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-                    <a href="https://github.com/saricicekibrahim/haritaANKARA" target="_blank" rel="noopener noreferrer">GitHub</a>
+                    <div className="hakkinda__kisi">
+                        <span className="hakkinda__ad">İbrahim Sarıçiçek</span>
+                        <a href="mailto:ibrahimsaricicek@gmail.com">E-posta</a>
+                        <a href="https://www.linkedin.com/in/ibrahimsaricicek/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                        <a href="https://github.com/saricicekibrahim/haritaANKARA" target="_blank" rel="noopener noreferrer">GitHub</a>
+                    </div>
+                    <div className="hakkinda__kisi">
+                        <span className="hakkinda__ad">Ömer Mert Coşkun</span>
+                        <a href="https://www.linkedin.com/in/mertc6" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                    </div>
                 </footer>
             </div>
         </dialog>

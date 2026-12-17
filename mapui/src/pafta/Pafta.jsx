@@ -578,7 +578,10 @@ export default class Pafta extends React.Component {
         else this.denetim.showSheets();
     };
 
+    // Opened from the menu or from the "i" box: the focus goes back to the button it came from.
     hakkindaAc = () => {
+        const { surface } = this.store.get();
+        this.hakkindaDonus = YUZEYLER[surface === 'kaynak' ? 'kaynak' : 'menu'].trigger;
         this.denetim.closeSurface();
         this.hakkinda.current.showModal();
     };
@@ -703,7 +706,7 @@ export default class Pafta extends React.Component {
                             </div>
                             <div className="alt__sag">
                                 {ayar.olcekGorunur ? <Olcek olcek={this.state.olcek} /> : null}
-                                <Kaynaklar acik={surface === 'kaynak'} onToggle={() => this.degistir('kaynak')} />
+                                <Kaynaklar acik={surface === 'kaynak'} onToggle={() => this.degistir('kaynak')} onHakkinda={this.hakkindaAc} />
                             </div>
                         </div>
 
@@ -796,13 +799,11 @@ export default class Pafta extends React.Component {
                     </footer>
                 </div>
 
-                {ayar.menuGorunur ? (
-                    <Hakkinda
-                        kutu={this.hakkinda}
-                        onKapat={() => this.hakkinda.current.close()}
-                        onKapandi={() => odaklan(byId(YUZEYLER.menu.trigger))}
-                    />
-                ) : null}
+                <Hakkinda
+                    kutu={this.hakkinda}
+                    onKapat={() => this.hakkinda.current.close()}
+                    onKapandi={() => odaklan(byId(this.hakkindaDonus || YUZEYLER.menu.trigger))}
+                />
                 <Bildirim {...durum.toast} />
             </>
         );

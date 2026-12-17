@@ -28,6 +28,11 @@ describe('Hakkinda', () => {
         expect(html).toContain('href="mailto:ibrahimsaricicek@gmail.com"');
         expect(html).toContain('href="https://www.linkedin.com/in/ibrahimsaricicek/"');
         expect(html).toContain('href="https://github.com/saricicekibrahim/haritaANKARA"');
+        // r8: the footer names both people; Ömer Mert Coşkun comes after İbrahim Sarıçiçek.
+        const alt = html.slice(html.indexOf('<footer class="hakkinda__alt">'));
+        expect(alt.indexOf('İbrahim Sarıçiçek')).toBeGreaterThan(-1);
+        expect(alt.indexOf('Ömer Mert Coşkun')).toBeGreaterThan(alt.indexOf('href="https://github.com/saricicekibrahim/haritaANKARA"'));
+        expect(alt).toContain('href="https://www.linkedin.com/in/mertc6"');
         expect(html).toContain('aria-label="Kapat"');
         expect(html).toContain('id="hakkinda-kapat"');
     });

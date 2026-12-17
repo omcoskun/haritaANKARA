@@ -1,6 +1,6 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import Kaynaklar, { KAYNAKLAR, KISILER, TANITIM } from './Kaynaklar';
 
 describe('Kaynaklar', () => {
@@ -60,6 +60,26 @@ describe('Kaynaklar', () => {
         expect(panel.indexOf('İbrahim Sarıçiçek')).toBeGreaterThan(panel.indexOf('Haritayı düzelt'));
         expect(panel.match(/target="_blank"/g)).toHaveLength(7);
         expect(panel.match(/rel="noopener noreferrer"/g)).toHaveLength(7);
+    });
+
+    it('r8: "Hakkında" kaynaklarin sonunda bir dugme, eski aciklama kutusunu acar', () => {
+        const yok = renderToStaticMarkup(<Kaynaklar acik={false} onToggle={() => {}} />);
+        expect(yok).not.toContain('kaynak-hakkinda');
+        const onHakkinda = vi.fn();
+        const html = renderToStaticMarkup(<Kaynaklar acik onToggle={() => {}} onHakkinda={onHakkinda} />);
+        const satir = html.slice(html.indexOf('class="bilgi__kaynak"'), html.indexOf('class="bilgi__kisiler"'));
+        expect(satir).toContain('<button type="button" class="bilgi__hakkinda" id="kaynak-hakkinda" aria-haspopup="dialog">Hakkında</button>');
+        expect(satir.indexOf('Hakkında')).toBeGreaterThan(satir.indexOf('Haritayı düzelt'));
+        const bul = dugum => {
+            if (!dugum || typeof dugum !== 'object') return null;
+            if (dugum.props && dugum.props.id === 'kaynak-hakkinda') return dugum;
+            let sonuc = null;
+            React.Children.forEach(dugum.props && dugum.props.children, cocuk => { if (!sonuc) sonuc = bul(cocuk); });
+            return sonuc;
+        };
+        const dugme = bul(new Kaynaklar({ acik: true, onToggle() {}, onHakkinda }).render());
+        dugme.props.onClick();
+        expect(onHakkinda).toHaveBeenCalledTimes(1);
     });
 
     it('dugmede yalnizca "i" harfi gorunur, adi sozle verilir', () => {

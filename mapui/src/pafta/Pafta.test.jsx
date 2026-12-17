@@ -46,16 +46,16 @@ const ONLY_IN_PROTOTYPE = [
 // r6 (2026-12-17): the parts the settings in ayarlar.js leave out by default. Their code stays;
 // with every setting on (ESKI below) they are all drawn again.
 const ONLY_WITH_SETTINGS = [
-    // menuGorunur: the menu and the about dialog; the three lines open Katmanlar instead.
+    // menuGorunur: the menu; the three lines open Katmanlar instead. The about dialog stays (r8):
+    // "Hakkında" in the "i" box opens it.
     'menu-dugme', 'menu', 'm-tumu', 'm-tumu-sayi', 'm-konum', 'm-yakinlik', 'm-eksi', 'm-arti', 'm-hakkinda',
-    'hakkinda', 'hakkinda-baslik', 'hakkinda-kapat',
     // bantKunye: the caption and the image picker of a year.
     'kunye', 'secici',
     // bantIpucu, bantKatmanlar: with neither, today draws no tools at all.
     'araclar', 'ipucu', 'ipucu-ek', 'arac-grup'
 ];
 // The "i" box (r6) names itself with a heading; the prototype's info card used the same id.
-const R6_ONLY = ['bilgi-baslik'];
+const R6_ONLY = ['bilgi-baslik', 'kaynak-hakkinda'];
 
 // Every id in the frozen prototype's index.html (design-base snapshot of 2026-12-15 17:37), kept here so the
 // test does not depend on a scratch folder. Update it together with the revised design.
@@ -160,10 +160,10 @@ describe('Pafta', () => {
             expect(mainEnd).toBeLessThan(bant);
             expect(bant).toBeLessThan(bildirim);
         }
-        // r6: one row of years at every width, and no about dialog.
+        // r6: one row of years at every width. r8: the about dialog is there without the menu too,
+        // after the root .pafta div as in r5.
         at(RENDERED, '<footer class="bant bant--serit bant--sade" id="bant"');
-        expect(RENDERED).not.toContain('<dialog');
-        // menuGorunur: the dialog lives after the root .pafta div, as in r5.
+        expect(RENDERED).toContain('</footer></div><dialog');
         at(ESKI, '<footer class="bant" id="bant"');
         expect(ESKI).toContain('</footer></div><dialog');
         expect(at(ESKI, '<dialog class="hakkinda" id="hakkinda"')).toBeLessThan(at(ESKI, '<div class="bildirim" id="bildirim"'));
@@ -196,10 +196,10 @@ describe('Pafta', () => {
     });
 
     it('renders the Turkish texts of the static frame', () => {
-        const texts = ['Bugün', 'Katmanlar', 'Yıllar', 'Hakkında ve kaynaklar', 'Ömer Mert Coşkun'];
+        const texts = ['Bugün', 'Katmanlar', 'Yıllar', 'Hakkında ve kaynaklar', 'Ömer Mert Coşkun', 'Harita Ankara nedir?'];
         for (const text of texts) expect(RENDERED).toContain(text);
         // r6: no name on the plate, no ruler, no hint, no caption in the band.
-        for (const text of ['HARİTA ANKARA', 'Zaman cetveli', 'Bir yıl seçin, eski Ankara’yı görün.', 'Harita Ankara nedir?']) {
+        for (const text of ['HARİTA ANKARA', 'Zaman cetveli', 'Bir yıl seçin, eski Ankara’yı görün.']) {
             expect(RENDERED).not.toContain(text);
         }
         // With every setting on, the r5 texts come back.
