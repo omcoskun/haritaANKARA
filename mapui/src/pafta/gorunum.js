@@ -122,7 +122,7 @@ function kisaEtiket(side, other) {
     return word ? `${secimYili(top)} · ${word}` : secimYili(top);
 }
 
-// A side in the window title: "1924 Türkçe", "1939 · 4 hava fotoğrafı", "1924 + 1939".
+// A side as the ruler reads it out: "1924 Türkçe", "1939 · 4 hava fotoğrafı", "1924 + 1939".
 function baslikParcasi(side, other) {
     if (!side.length) return 'Bugün';
     if (side.length > 1) return side.map(secimYili).join(' + ');
@@ -170,13 +170,16 @@ export function ayracBilgisi(state) {
 
 // ---- title, ruler, caption -----------------------------------------------------------------
 
+// A side in the tab title is its year only: "1924", "1924 + 1939", "Bugün".
+const baslikYili = side => (side.length ? side.map(secimYili).join(' + ') : 'Bugün');
+
 export function baslikMetni(state) {
     if (comparing(state)) {
         const { sol, sag } = taraflar(state);
-        return `${baslikParcasi(sol, sag)} ↔ ${baslikParcasi(sag, sol)} — Harita Ankara`;
+        return `${baslikYili(sol)} ↔ ${baslikYili(sag)} · Harita ANKARA`;
     }
     if (!coklu(state)) return documentTitle(stopOf(state), layersOf(state));
-    return `${secimler(state).map(secimYili).join(' + ')} — Harita Ankara`;
+    return `${secimler(state).map(secimYili).join(' + ')} · Harita ANKARA`;
 }
 
 // The spoken value of the ruler for the side it changes, with the lower years as a closing

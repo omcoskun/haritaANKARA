@@ -142,9 +142,9 @@ export function valueText(stop, sheets) {
 }
 
 export function documentTitle(stop, sheets) {
-    if (stop.kind === 'today' || !sheets || !sheets.length) return 'Harita Ankara';
-    if (isGroup(sheets)) return `${stop.label} · ${groupText(sheets)} — Harita Ankara`;
-    return `${yearText(stop, sheets[0])} · ${sheetName(sheets[0])} — Harita Ankara`;
+    if (stop.kind === 'today' || !sheets || !sheets.length) return 'Harita ANKARA';
+    // Only the year changes in the tab: "1957 · Harita ANKARA".
+    return `${isGroup(sheets) ? stop.label : yearText(stop, sheets[0])} · Harita ANKARA`;
 }
 
 // "37 görüntü, en eskisi 1924." Some sheets have no date, so no range

@@ -38,7 +38,7 @@ describe('caption', () => {
             yil: 'Bugün', ad: 'Uydu görüntüsü', alt: 'Günümüz Ankara’sı', secilebilir: false, taraf: '', etiket: ''
         });
         expect(yilMetni(ILK_DURUM)).toBe('');
-        expect(baslikMetni(ILK_DURUM)).toBe('Harita Ankara');
+        expect(baslikMetni(ILK_DURUM)).toBe('Harita ANKARA');
     });
 
     it('names one sheet and its place in the year', () => {
@@ -82,8 +82,8 @@ describe('caption', () => {
     });
 
     it('titles a single sheet and counts two 1939 sheets', () => {
-        expect(baslikMetni(showing(of1939[0]))).toBe('1939 · Ulus — Harita Ankara');
-        expect(baslikMetni(showing(...of1939))).toBe('1939 · 5 hava fotoğrafı — Harita Ankara');
+        expect(baslikMetni(showing(of1939[0]))).toBe('1939 · Harita ANKARA');
+        expect(baslikMetni(showing(...of1939))).toBe('1939 · Harita ANKARA');
     });
 
     it('captions Resimli Ankara on its year, 1965', () => {
@@ -156,9 +156,9 @@ describe('several years: caption and ruler', () => {
     });
 
     it('joins the years of all visible selections bottom first in the document title', () => {
-        expect(baslikMetni(ucYil())).toBe('1924 + 1939 + 1940 — Harita Ankara');
+        expect(baslikMetni(ucYil())).toBe('1924 + 1939 + 1940 · Harita ANKARA');
         expect(baslikMetni({ ...ILK_DURUM, ...secim('1940', 50), altta: [secim('1924', 100), secim('1930', 100)] }))
-            .toBe('1924 + ~1930 + 1940 — Harita Ankara');
+            .toBe('1924 + ~1930 + 1940 · Harita ANKARA');
     });
 
     it('tags the divider as the past when several years lie on the map', () => {
@@ -244,11 +244,12 @@ describe('single selection stays exactly as before', () => {
         const frozen = createHash('sha256').update(stable(snapshot)).digest('hex');
         // R3: the caption lost the "2/5" chip and speaks "5 görüntüden 1’i açık" instead;
         // titles and year texts are unchanged.
-        expect(snapshot.s1939one.baslikMetni).toBe('1939 · Kızılay — Harita Ankara');
+        expect(snapshot.s1939one.baslikMetni).toBe('1939 · Harita ANKARA');
         expect(snapshot.s1930.kunyeBilgisi.etiket).toBe('yaklaşık 1930, Umumi İnşaat Planı.');
         // B (r6): only s1924 changed (a single sheet now, 1925 holds the Ottoman original).
         expect(snapshot.s1924.kunyeBilgisi).toMatchObject({ secilebilir: false, etiket: '1924, Şehir Haritası (Türkçe).' });
-        expect(frozen).toBe('ca8f904e2bde4ada2b262a528b6b77a08677aa6b0ad8feb525c6c696d050294b');
+        // r8d: the tab title is the year only ("1939 · Harita ANKARA"); nothing else changed.
+        expect(frozen).toBe('25661e6b913a4fe5e20768bf476573bb516f3bf968379ed32f2153ef10517ede');
     });
 });
 
@@ -448,7 +449,7 @@ describe('R3: counts, selector, the two sides', () => {
         // B (r6): no same-year pair has languages any more; 1924 and its Ottoman original (1925) are named by year.
         const ceviri = kiyas([stopByKey('1924').layers[0]], [stopByKey('1925').layers[0]]);
         expect(ayracBilgisi(ceviri).degerMetni(35)).toBe('Sol 1924 yüzde 35, sağ 1925 yüzde 65');
-        expect(baslikMetni(ceviri)).toBe('1924 ↔ 1925 — Harita Ankara');
+        expect(baslikMetni(ceviri)).toBe('1924 ↔ 1925 · Harita ANKARA');
         const state = kiyas([turkce], [osmanlica]);
         const bilgi = ayracBilgisi(state);
         expect(bilgi.sol.kisa).toBe(`${Y1924.label} · Harita 1`);
@@ -457,7 +458,7 @@ describe('R3: counts, selector, the two sides', () => {
         expect(bilgi.taraf).toBe('sol');
         expect(bilgi.degerMetni(35)).toBe('Sol 1960 Harita 1 yüzde 35, sağ yaklaşık 1960 1960’lar yüzde 65');
         expect(bilgi.sol.etiket).toMatch(/^Sol taraf, 1960, Harita\. Cetvel bu tarafı değiştiriyor\.$/);
-        expect(baslikMetni(state)).toBe('1960 Harita 1 ↔ ~1960 1960’lar — Harita Ankara');
+        expect(baslikMetni(state)).toBe('1960 ↔ ~1960 · Harita ANKARA');
     });
 
     it('[r5] labels a whole year by its year alone, with no count', () => {

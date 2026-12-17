@@ -131,14 +131,14 @@ describe('words', () => {
     });
 
     it('titles the document', () => {
-        expect(documentTitle(STOPS[TODAY], [])).toBe('Harita Ankara');
-        expect(documentTitle(stop('1940'), [sheet('ibrahimsaricicek-1940')])).toBe('1940 · İnönü Ansiklopedisi — Harita Ankara');
-        expect(documentTitle(stop('1939'), stop('1939').pile)).toBe('1939 · 5 hava fotoğrafı — Harita Ankara');
+        expect(documentTitle(STOPS[TODAY], [])).toBe('Harita ANKARA');
+        expect(documentTitle(stop('1940'), [sheet('ibrahimsaricicek-1940')])).toBe('1940 · Harita ANKARA');
+        expect(documentTitle(stop('1939'), stop('1939').pile)).toBe('1939 · Harita ANKARA');
     });
 
     it('titles the undated stop', () => {
         expect(documentTitle(UNDATED_STOP, [UNDATED]))
-            .toBe('Tarihsiz · Resimli Ankara — Harita Ankara');
+            .toBe('Tarihsiz · Harita ANKARA');
     });
 
     it('builds the first-visit hint from the catalog', () => {
