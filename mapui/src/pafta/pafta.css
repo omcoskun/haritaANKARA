@@ -1772,6 +1772,35 @@ symbol .kalin {
     cursor: ew-resize;
 }
 
+/* r18 (AYARLAR.cetvelYilSatiri): the row names the years alone and the maps of a year are the
+   ticks under its name. The kiremit bar lies under the active year, under all its ticks
+   (cetvelCizimi.js gives it its place and width); the needle is the arrow alone and points at
+   the map; the tick it stands on is in ink. */
+.cetvel__cubuk {
+    position: absolute;
+    top: calc(var(--taban) - 2.5px);
+    left: 0;
+    height: 3px;
+    background: var(--kiremit);
+    pointer-events: none;
+    will-change: transform;
+}
+
+.cetvel--yil .cetvel__igne {
+    background: none;
+}
+
+.cetvel--yil .cetvel__durak.etkin .cetvel__centik {
+    stroke: var(--murekkep);
+    stroke-opacity: 1;
+}
+
+/* A year with a map laid under the active one, as .cetvel__durak.altta above. */
+.cetvel__etiket.altta {
+    font-weight: 500;
+    fill: var(--murekkep);
+}
+
 /* The handle: the active year itself, in its place in the row of years (r12): larger than
    the others (--etkin) and 600 in ink, on the same line of writing. cetvelCizimi.js leaves
    every year this much room, so it never covers a neighbour.
@@ -1810,6 +1839,10 @@ symbol .kalin {
 .cetvel__igne.yerlesiyor,
 .cetvel__tutamak.yerlesiyor {
     transition: transform var(--hiz-2) var(--egri);
+}
+
+.cetvel__cubuk.yerlesiyor {
+    transition: transform var(--hiz-2) var(--egri), width var(--hiz-2) var(--egri);
 }
 
 /* Keyboard focus: an ink frame drawn close round the active year, between its neighbours
@@ -2955,6 +2988,7 @@ symbol .kalin {
     }
 
     .cetvel__igne,
+    .cetvel__cubuk,
     .serit::after,
     .serit__yil.secili::after,
     .arac[aria-pressed='true']::after,

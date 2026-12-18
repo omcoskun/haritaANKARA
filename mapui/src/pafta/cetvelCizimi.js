@@ -6,6 +6,9 @@
 //   tick   what the scale prints under the stop when it differs from the label ("?")
 // Options:
 //   index                       the stop the needle starts on (default: the last, "Bugün")
+//   yilSatiri                   the row names the years alone and the maps of a year are the
+//                               ticks under its name (r18, cetvelYilSatiri.js; default: the
+//                               site's AYARLAR.cetvelYilSatiri)
 // Callbacks:
 //   onPreview(index)            the needle is over another stop (fires while dragging)
 //   onCommit(index, { final })  the visitor has settled on a stop
@@ -16,10 +19,13 @@
 import { titret } from './titresim';
 import { ROMEN, adParcalari } from './romen';
 import { AYARLAR } from './ayarlar';
+import { PAD, BREAK, fitPositions, tightPositions } from './cetvelYerleri';
+import { yilObekleri, yilYerlesimi } from './cetvelYilSatiri';
+
+export { stopPositions, fitPositions, tightPositions } from './cetvelYerleri';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
-const PAD = 16; // the first and last stop keep this distance from the ends of the track
 // r10: every year keeps its name on the scale. The ruler tries these sizes in turn and takes
 // the first at which all the years stand side by side; the last ones write 1936 as ’36 (the
 // first year stays whole, so the century is never in doubt). A track too narrow for even that
@@ -63,11 +69,15 @@ const EK_TIERS = [
 const ACTIVE_WEIGHT = 600;
 const RISE = 9; // the years stand this far over the baseline, clear of the 5 px ticks
 const BELOW = 19; // the baseline sits this far over the bottom: the row is centred in the band
-const BREAK = 24; // least gap that sets the undated pile apart from the scale
 const HAIR = 0.01; // px: what rounding may take from a gap
 // Two numerals side by side ("II III") stand at least this far apart: nearer, they read as one.
 const EK_APART = 5;
 const STEP = 10; // the least distance between two ticks when one of them has lost its name
+const HANDLE_PAD = 4; // the handle's padding beside its writing (.cetvel__tutamak in pafta.css)
+// r18: in the row of years the kiremit bar lies under the active year, from its first tick to
+// its last and BAR_OVER past both, never narrower than the bar of a year with one map (BAR).
+const BAR = 30;
+const BAR_OVER = 6;
 const DWELL_MS = 140;
 const KEY_COMMIT_MS = 220;
 const DRAG_PX = 5; // movement that turns a handle press into a drag
@@ -130,89 +140,6 @@ export function wheelTurn(turn, deltaMode, delta, time) {
     return { turn: { px: notch ? 0 : sum - Math.sign(sum) * need, time, notch }, step: Math.sign(sum) };
 }
 
-// Stop positions: every gap gets a guaranteed minimum (so each stop can be hit), and what is
-// left of the width is shared out in proportion to the years that passed between two stops.
-export function stopPositions(stops, width, thisYear, breakGap = BREAK) {
-    const count = stops.length;
-    if (count === 0) return [];
-    const usable = Math.max(1, width - PAD * 2);
-    if (count === 1) return [PAD + usable / 2];
-    const gaps = count - 1;
-    // The undated pile sits apart from the scale: a fixed break, no elapsed time.
-    const isBreak = i => stops[i].kind === 'undated' || stops[i + 1].kind === 'undated';
-    let breaks = 0;
-    for (let i = 0; i < gaps; i++) if (isBreak(i)) breaks += 1;
-    const timed = gaps - breaks;
-    if (timed === 0) return stops.map((stop, i) => PAD + (usable * i) / gaps);
-    const breakWidth = Math.min(breakGap, usable / gaps + 16);
-    const scale = usable - breakWidth * breaks;
-    const even = scale / timed;
-    // Narrow rulers stay close to even spacing; wide ones show the real passage of time.
-    const share = even <= 16 ? 0.85 : even >= 32 ? 0.55 : 0.85 - ((even - 16) / 16) * 0.3;
-    const minimum = even * share;
-    const yearOf = stop => (stop.kind === 'today' ? thisYear : stop.year);
-    const weights = [];
-    for (let i = 0; i < gaps; i++) {
-        weights.push(isBreak(i) ? 0 : Math.max(0, yearOf(stops[i + 1]) - yearOf(stops[i])));
-    }
-    const total = weights.reduce((sum, value) => sum + value, 0) || 1;
-    const spare = scale - minimum * timed;
-    const positions = [PAD];
-    for (let i = 0; i < gaps; i++) {
-        const gap = isBreak(i) ? breakWidth : minimum + (spare * weights[i]) / total;
-        positions.push(positions[i] + gap);
-    }
-    return positions;
-}
-
-// Stop positions that leave every label room of its own: gap i is at least room[i] (half of
-// each neighbouring label plus the space between them), and only what is left over follows the
-// years that passed. Returns null when the labels do not fit side by side at all.
-export function fitPositions(stops, width, thisYear, room, breakGap = BREAK) {
-    const count = stops.length;
-    if (count < 2) return stopPositions(stops, width, thisYear, breakGap);
-    const usable = Math.max(1, width - PAD * 2);
-    const gaps = count - 1;
-    const isBreak = i => stops[i].kind === 'undated' || stops[i + 1].kind === 'undated';
-    const yearOf = stop => (stop.kind === 'today' ? thisYear : stop.year);
-    const least = [];
-    const weights = [];
-    for (let i = 0; i < gaps; i++) {
-        least.push(isBreak(i) ? Math.max(breakGap, room[i]) : room[i]);
-        weights.push(isBreak(i) ? 0 : Math.max(0, yearOf(stops[i + 1]) - yearOf(stops[i])));
-    }
-    const spare = usable - least.reduce((sum, value) => sum + value, 0);
-    if (spare < 0) return null;
-    const total = weights.reduce((sum, value) => sum + value, 0);
-    const positions = [PAD];
-    for (let i = 0; i < gaps; i++) {
-        const share = total ? (spare * weights[i]) / total : spare / gaps;
-        positions.push(positions[i] + least[i] + share);
-    }
-    return positions;
-}
-
-// Stop positions for a track that fitPositions has no room on (r15): every gap still gets what
-// its two names need (`room`) as far as the track goes. The widest gaps give way first, all of
-// them down to one width, so the names that are short of room are as few as can be.
-export function tightPositions(room, width) {
-    const usable = Math.max(1, width - PAD * 2);
-    const sorted = room.slice().sort((a, b) => a - b);
-    let left = usable;
-    let cap = Infinity;
-    for (let k = 0; k < sorted.length; k++) {
-        const rest = sorted.length - k;
-        if (sorted[k] * rest >= left) {
-            cap = left / rest;
-            break;
-        }
-        left -= sorted[k];
-    }
-    const positions = [PAD];
-    room.forEach((least, i) => positions.push(positions[i] + Math.min(least, cap)));
-    return positions;
-}
-
 // 1936 -> ’36, ~1930 -> ~’30, 1924 II -> ’24 II; "Bugün" and "?" stay as they are.
 export const shortYear = text => String(text).replace(/^(~?)\d{2}(\d{2})( [IVXLCDM]+)?$/, '$1’$2$3');
 
@@ -238,7 +165,9 @@ export const kisaltmali = (list, kisalt = AYARLAR.yilKisaltma) => (kisalt ? list
 // A year with several images: its handle names how many and opens the selector when tapped.
 export const secilebilir = stop => Boolean(stop) && stop.count > 1;
 
-export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpen, thisYear, index: startIndex }) {
+export function createCetvel(root, {
+    stops, onPreview, onCommit, onEngage, onOpen, thisYear, index: startIndex, yilSatiri = AYARLAR.cetvelYilSatiri
+}) {
     const track = root.querySelector('.cetvel__iz');
     const input = root.querySelector('.cetvel__girdi');
     const drawing = root.querySelector('.cetvel__cizim');
@@ -261,6 +190,14 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
     handleEk.hidden = true;
     handle.appendChild(handleEk);
     track.appendChild(handle);
+    // r18: in the row of years the bar and the arrow part. The bar stays under the active year,
+    // under all its ticks; the arrow (the needle) points at the map and follows the hand.
+    const bar = yilSatiri ? document.createElement('div') : null;
+    if (bar) {
+        bar.className = 'cetvel__cubuk';
+        bar.setAttribute('aria-hidden', 'true');
+        track.insertBefore(bar, needle);
+    }
 
     let width = 0;
     let height = 0;
@@ -287,6 +224,13 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
     let apart = tier.gap; // the least space between two names of the row
     let planned = null; // the stops the layout has set the row to name (null: whichever fit)
     let allNamed = false; // every year has its label on the scale, beside the active one too
+    let taban = 0; // the baseline of the scale, from the top of the track
+    // r18: the row of years. Every year is one name over the ticks of its maps (obekler); the
+    // layout keeps where each stands (yillar: null in the rows that name every stop).
+    const obekler = yilSatiri ? yilObekleri(stops) : [];
+    const obegi = stops.map((stop, i) => obekler.findIndex(o => i >= o.ilk && i <= o.son));
+    let yillar = null; // { merkezler, adli, boxes, texts }
+    root.classList.toggle('cetvel--yil', Boolean(yilSatiri));
     const measure = document.createElement('canvas').getContext('2d');
     const firstYearIndex = stops.findIndex(stop => stop.kind === 'year');
     const tiers = kisaltmali(stops.some(stop => stop.sira > 1) ? EK_TIERS : LABEL_TIERS);
@@ -419,8 +363,22 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         return { left: centre - w / 2, right: centre + w / 2, centre };
     }
 
+    // r18: where the active name is written in the row of years. Its year stands where the
+    // row had it, over the middle of its ticks, and the numeral of a next map after it: the
+    // year stays in its place while the needle goes through its maps. Never past the ends.
+    function yilEtkinKutu(i) {
+        const full = activeWidth(i);
+        const yil = nameWidth([activeParts(i)[0], ''], tier.active, ACTIVE_WEIGHT, ROMEN.koyu);
+        const left = Math.min(Math.max(yillar.merkezler[obegi[i]] - yil / 2, 1), Math.max(1, width - 1 - full));
+        return { left, right: left + full, centre: left + full / 2 };
+    }
+
     // Where the handle sits for a needle at x: centred, but never past the ends of the track.
     function handleBox(i, x) {
+        if (yillar) {
+            const box = yilEtkinKutu(i);
+            return { left: box.left - HANDLE_PAD, right: box.right + HANDLE_PAD, centre: box.centre };
+        }
         const w = handleWidths[i] || 56;
         const centre = Math.min(Math.max(x, w / 2 - 3), width - w / 2 + 3);
         return { left: centre - w / 2, right: centre + w / 2, centre };
@@ -498,9 +456,30 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         if (rect.width < 10) return;
         width = rect.width;
         height = rect.height;
-        const fit = fitLabels();
+        const fit = yilSatiri ? null : fitLabels();
         allNamed = Boolean(fit);
-        if (fit) {
+        if (yilSatiri) {
+            const yer = yilYerlesimi({
+                stops,
+                obekler,
+                width,
+                thisYear,
+                olc: {
+                    satir: (text, t) => nameWidth([text, ''], t.size, 400, ROMEN.agirlik),
+                    etkin: (parts, t) => nameWidth(parts, t.active, ACTIVE_WEIGHT, ROMEN.koyu)
+                }
+            });
+            tier = yer.tier;
+            xs = yer.xs;
+            apart = tier.gap;
+            planned = null;
+            const boxes = obekler.map((o, u) => {
+                const w = nameWidth([o.ad, ''], tier.size, 400, ROMEN.agirlik);
+                const centre = Math.min(Math.max(yer.merkezler[u], w / 2 + 1), width - w / 2 - 1);
+                return { left: centre - w / 2, right: centre + w / 2, centre };
+            });
+            yillar = { merkezler: yer.merkezler, adli: yer.adli, boxes, texts: [] };
+        } else if (fit) {
             tier = fit.tier;
             xs = fit.positions;
             apart = tier.gap;
@@ -518,10 +497,14 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         root.style.setProperty('--etkin', `${tier.active}px`);
         root.style.setProperty('--ek', `${ekBoyu(tier.size)}px`);
         root.style.setProperty('--etkin-ek', `${ekBoyu(tier.active)}px`);
-        chooseLabels();
-        measureHandles();
+        // The row of years reckons the handle's place itself (yilEtkinKutu).
+        if (!yillar) {
+            chooseLabels();
+            measureHandles();
+        }
 
         const base = Math.round(height - BELOW) + 0.5;
+        taban = base;
         let narrowest = Infinity;
         for (let i = 1; i < xs.length; i++) narrowest = Math.min(narrowest, xs[i] - xs[i - 1]);
         // The mark of a year laid under the active one: a short line under the baseline, as
@@ -564,6 +547,10 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
                 group.appendChild(sheet);
                 sheets.push(sheet);
             }
+            if (yillar) {
+                drawing.appendChild(group);
+                return { group, sheets, text: null };
+            }
             // The year stands just over its tick. A name with a numeral is set from its left
             // edge: the space after its last letter (letter-spacing) is then no part of its place.
             const [ad, ek] = rowParts(i, tier);
@@ -584,8 +571,55 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
             drawing.appendChild(group);
             return { group, sheets, text };
         });
+        // r18: the years, each once, over the middle of its ticks.
+        if (yillar) {
+            yillar.texts = obekler.map((o, u) => {
+                const text = svg('text', {
+                    x: yillar.boxes[u].centre,
+                    y: base - RISE,
+                    'text-anchor': 'middle',
+                    class: 'cetvel__etiket'
+                });
+                text.textContent = o.ad;
+                drawing.appendChild(text);
+                return text;
+            });
+        }
         paint();
         placeCursor(false);
+    }
+
+    // r18: the row of years. The active year's name is the handle's; the others keep theirs
+    // unless the active name (a numeral that has no room of its own on a narrow track) lies
+    // over them. A year the track has no room to name (yilYerlesimi) is named only while one
+    // of its maps lies under the active one.
+    function paintYears() {
+        const here = obegi[index];
+        const active = yilEtkinKutu(index);
+        const under = new Set([...altta.keys()].filter(i => i !== index).map(i => obegi[i]));
+        const shown = [];
+        const fits = u => u !== here && !shown.includes(u) && !clash(yillar.boxes[u], active, tier.near)
+            && !shown.some(v => clash(yillar.boxes[u], yillar.boxes[v], apart));
+        under.forEach(u => {
+            if (fits(u)) shown.push(u);
+        });
+        yillar.adli.forEach(u => {
+            if (fits(u)) shown.push(u);
+        });
+        yillar.texts.forEach((text, u) => {
+            text.classList.toggle('gizli', !shown.includes(u));
+            text.classList.toggle('altta', u !== here && under.has(u));
+        });
+        nodes.forEach((node, i) => {
+            const isActive = i === index;
+            const below = !isActive && altta.get(i);
+            node.group.classList.toggle('etkin', isActive);
+            node.group.classList.toggle('altta', Boolean(below));
+            node.sheets.forEach(sheet => {
+                sheet.classList.toggle('secili', isActive && picks[i].length > 0);
+                sheet.classList.toggle('altta', Boolean(below) && below.length > 0);
+            });
+        });
     }
 
     function paint() {
@@ -593,6 +627,10 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         handleContent(stops[index]);
         handle.classList.toggle('ilk', index === 0);
         handle.classList.toggle('son', index === stops.length - 1);
+        if (yillar) {
+            paintYears();
+            return;
+        }
         // r12: the handle prints the active year in the row, in the place of its own small
         // label; the layout has left it room, so it covers no other year. When the years do not
         // all fit (a very narrow track), the scale names the ones that do: those under the
@@ -639,11 +677,21 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
 
     function placeCursor(animate) {
         if (!xs.length) return;
-        const x = dragging && dragX !== null ? dragX : xs[index];
+        // r18: at rest the arrow stands on the very pixels of its tick.
+        const rest = yillar ? Math.round(xs[index]) + 0.5 : xs[index];
+        const x = dragging && dragX !== null ? dragX : rest;
         // The needle follows the hand; the year stays in its place in the row.
         const box = handleBox(index, xs[index]);
         needle.classList.toggle('yerlesiyor', Boolean(animate));
         handle.classList.toggle('yerlesiyor', Boolean(animate));
+        if (yillar) {
+            const o = obekler[obegi[index]];
+            const over = Math.round(Math.max(BAR_OVER, (BAR - (xs[o.son] - xs[o.ilk])) / 2));
+            const left = Math.round(xs[o.ilk]) - over;
+            bar.classList.toggle('yerlesiyor', Boolean(animate));
+            bar.style.transform = `translate3d(${left}px, 0, 0)`;
+            bar.style.width = `${Math.round(xs[o.son]) + 1 + over - left}px`;
+        }
         needle.style.transform = `translate3d(${x}px, 0, 0)`;
         handle.style.transform = `translate3d(${box.left}px, 0, 0)`;
     }
@@ -735,7 +783,11 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         event.preventDefault();
         const handleRect = handle.getBoundingClientRect();
         const repeated = canRepeat(lastTap, event.clientX, event.clientY, event.timeStamp);
-        const onHandle = repeated || hitHandle(event.clientX, event.clientY, handleRect);
+        // r18: the ticks of the active year lie under its name. A press on them is a press on
+        // the scale: it takes the needle to the map under it.
+        const onTicks = Boolean(yillar) && obekler[obegi[index]].adet > 1
+            && event.clientY >= track.getBoundingClientRect().top + taban - RISE;
+        const onHandle = repeated || (!onTicks && hitHandle(event.clientX, event.clientY, handleRect));
         const direction = repeated ? lastTap.direction : onHandle ? handleDirection(event.clientX, handleRect) : 0;
         if (!repeated) lastTap = null;
         byKeyboard = false;
@@ -952,6 +1004,8 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
             if (observer) observer.disconnect();
             needle.remove();
             handle.remove();
+            if (bar) bar.remove();
+            root.classList.remove('cetvel--yil');
             while (drawing.firstChild) drawing.removeChild(drawing.firstChild);
         }
     };

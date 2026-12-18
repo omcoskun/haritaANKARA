@@ -193,7 +193,8 @@ function mountRuler({
     onPreview,
     onCommit,
     onEngage,
-    onOpen
+    onOpen,
+    yilSatiri
 } = {}) {
     const root = makeElement('div');
     const track = makeElement('div');
@@ -220,9 +221,10 @@ function mountRuler({
         createElementNS: (namespace, tag) => makeElement(tag)
     };
     vi.stubGlobal('document', document);
-    const api = createCetvel(root, { stops, thisYear: 2026, index, onPreview, onCommit, onEngage, onOpen });
+    const api = createCetvel(root, { stops, thisYear: 2026, index, onPreview, onCommit, onEngage, onOpen, yilSatiri });
     const handle = track.children.find(child => child.classList.contains('cetvel__tutamak'));
     const needle = track.children.find(child => child.classList.contains('cetvel__igne'));
+    const bar = track.children.find(child => child.classList.contains('cetvel__cubuk'));
     const handleText = handle.children.find(child => child.classList.contains('cetvel__tutamak-yazi'));
     const handleEk = handle.children.find(child => child.classList.contains('cetvel__tutamak-ek'));
     const setHandleRect = ({ left, right, top, bottom }) => {
@@ -242,7 +244,7 @@ function mountRuler({
             preventDefault: vi.fn()
         });
     };
-    return { root, track, input, drawing, handle, needle, handleText, handleEk, api, stops, setHandleRect, setTrackLeft, send };
+    return { root, track, input, drawing, handle, needle, bar, handleText, handleEk, api, stops, setHandleRect, setTrackLeft, send };
 }
 
 // r13 stops as katalog.js builds them, every map a stop of its own: sayili([1924, 2], [1929, 1])
@@ -1141,6 +1143,219 @@ describe('R3: a year with several images', () => {
             env.track.dispatch('wheel', { deltaX: -12, deltaY: 1, deltaMode: 0, timeStamp: 3000 + i * 16, preventDefault: vi.fn() });
         }
         expect(env.api.index).toBe(2); // 120 px sideways the other way
+    });
+});
+
+// r18: the row of years. The older suites above run with it off (testAyarlari.js); here the
+// ruler is mounted with it on, as the site has it.
+describe('r18: the row of years (AYARLAR.cetvelYilSatiri)', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.stubGlobal('window', globalThis);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    });
+
+    // 1924, 1924 II, 1928, 1928 II … V, 1929, 1933, Bugün: ten stops, five names.
+    const HARITALAR = [[1924, 2], [1928, 5], [1929, 1], [1933, 1]];
+    const mount = (options = {}) => mountRuler({ stops: sayili(...HARITALAR), index: 4, width: 600, yilSatiri: true, ...options });
+    // The catalogue of 2026: 23 years, 37 maps, and Bugün.
+    const KATALOG = [
+        [1924, 2], [1928, 5], [1929, 1], [1932, 1], [1933, 1], [1934, 2], [1936, 2], [1937, 2], [1938, 1], [1939, 5],
+        [1940, 1], [1950, 2], [1957, 2], [1960, 1], [1965, 1], [1967, 1], [1972, 1], [1975, 1], [1982, 1], [1998, 1],
+        [2000, 1], [2011, 1], [2018, 1]
+    ];
+    // The names of the row: one text for a year, drawn after the stops.
+    const yillar = env => env.drawing.children.filter(child => child.tag === 'text');
+    const gorunen = env => yillar(env).filter(text => !text.classList.contains('gizli')).map(text => text.textContent);
+    const duraklar = env => env.drawing.children.filter(child => child.tag === 'g');
+    const kayma = node => Number(/translate3d\((-?[\d.]+)px/.exec(node.style.transform)[1]);
+    const olcu = (env, name) => env.root.style.setProperty.mock.calls.filter(call => call[0] === name).pop()[1];
+    // The letters of the active name on the handle, from the handle's place and its padding.
+    const etkinKutu = (env, px) => {
+        const left = kayma(env.handle) + 4;
+        const ek = env.handleEk.hidden ? '' : env.handleEk.textContent;
+        const kucuk = ekBoyu(px);
+        return { left, right: left + genislik(env.handleText.textContent, px) + (ek ? ROMEN.ara * kucuk + ekGenislik(ek, kucuk) : 0) };
+    };
+    const yilKutu = (text, px) => {
+        const half = genislik(text.textContent, px) / 2;
+        return { left: Number(text.attributes.x) - half, right: Number(text.attributes.x) + half };
+    };
+
+    it('names every year once and whole, and draws a tick for every map', () => {
+        const env = mount();
+        expect(env.root.classList.contains('cetvel--yil')).toBe(true);
+        expect(yillar(env).map(text => text.textContent)).toEqual(['1924', '1928', '1929', '1933', 'Bugün']);
+        expect(duraklar(env)).toHaveLength(10);
+        duraklar(env).forEach(group => {
+            expect(group.children.some(child => child.tag === 'text')).toBe(false);
+            expect(group.children.filter(child => child.attributes.class === 'cetvel__centik')).toHaveLength(1);
+        });
+        // The maps of a year stand one step apart under its name: 13 px in the widest row.
+        const xs = env.api.positions();
+        expect(olcu(env, '--etiket')).toBe('15px');
+        expect(olcu(env, '--etkin')).toBe('20px');
+        [3, 4, 5, 6].forEach(i => expect(xs[i] - xs[i - 1]).toBeCloseTo(13, 6));
+        expect(xs[1] - xs[0]).toBeCloseTo(13, 6);
+    });
+
+    it('writes the active map whole on the handle, 1928 III, in the place of its year', () => {
+        const env = mount();
+        expect(env.handleText.textContent).toBe('1928');
+        expect(env.handleEk.textContent).toBe('III');
+        expect(env.handleEk.hidden).toBe(false);
+        expect(gorunen(env)).toEqual(['1924', '1929', '1933', 'Bugün']);
+        expect(duraklar(env).map(group => group.classList.contains('etkin'))).toEqual([false, false, false, false, true, false, false, false, false, false]);
+        env.api.set(7);
+        expect(env.handleText.textContent).toBe('1929');
+        expect(env.handleEk.hidden).toBe(true);
+        expect(gorunen(env)).toEqual(['1924', '1928', '1933', 'Bugün']);
+        env.api.set(9);
+        expect(env.handleText.textContent).toBe('Bugün');
+        expect(gorunen(env)).toEqual(['1924', '1928', '1929', '1933']);
+    });
+
+    it('keeps the year where the row had it while the needle goes through its maps', () => {
+        const env = mount();
+        const xs = env.api.positions();
+        const orta = (xs[2] + xs[6]) / 2;
+        // The row's own name stands over the middle of its ticks …
+        expect(Number(yillar(env)[1].attributes.x)).toBeCloseTo(orta, 6);
+        // … and so does the year of the active name, whichever of its maps is on: I to V.
+        [2, 3, 4, 5, 6].forEach(i => {
+            env.api.set(i);
+            expect(kayma(env.handle) + 4 + genislik('1928', 20) / 2).toBeCloseTo(orta, 6);
+        });
+        expect(env.handleEk.textContent).toBe('V');
+    });
+
+    it('lays the bar under all the ticks of the active year and stands the arrow on its map', () => {
+        const env = mount();
+        const xs = env.api.positions();
+        expect(env.track.children.indexOf(env.bar)).toBeLessThan(env.track.children.indexOf(env.needle));
+        const left = Math.round(xs[2]) - 6;
+        expect(kayma(env.bar)).toBe(left);
+        expect(env.bar.style.width).toBe(`${Math.round(xs[6]) + 1 + 6 - left}px`);
+        expect(kayma(env.needle)).toBe(Math.round(xs[4]) + 0.5);
+        // Another map of the year: the arrow goes, the bar stays.
+        env.api.set(6);
+        expect(kayma(env.bar)).toBe(left);
+        expect(kayma(env.needle)).toBe(Math.round(xs[6]) + 0.5);
+        // A year with one map: the 30 px bar of r5 about its tick (31 with the tick's own pixel).
+        env.api.set(7);
+        expect(kayma(env.bar)).toBe(Math.round(xs[7]) - 15);
+        expect(env.bar.style.width).toBe('31px');
+    });
+
+    it('takes a press on a tick of the active year for that map, and one on its name for a step', () => {
+        const onCommit = vi.fn();
+        const env = mount({ onCommit });
+        const xs = env.api.positions();
+        // The handle lies over its name and reaches down over the ticks (track 100 px high: the
+        // baseline at 81.5, the names 9 px over it).
+        env.setHandleRect({ left: xs[2] - 20, right: xs[6] + 40, top: 50, bottom: 95 });
+        env.send('pointerdown', { x: xs[6] + 1, y: 80, time: 1000 });
+        env.send('pointerup', { x: xs[6] + 1, y: 80, time: 1000 });
+        expect(env.api.index).toBe(6);
+        expect(onCommit).toHaveBeenLastCalledWith(6, { final: true });
+        env.send('pointerdown', { x: xs[2], y: 78, time: 3000 });
+        env.send('pointerup', { x: xs[2], y: 78, time: 3000 });
+        expect(env.api.index).toBe(2);
+        // On the name the handle steps as ever: its left half back, its right half on.
+        env.send('pointerdown', { x: xs[6] + 30, y: 60, time: 6000 });
+        env.send('pointerup', { x: xs[6] + 30, y: 60, time: 6000 });
+        expect(env.api.index).toBe(3);
+        env.send('pointerdown', { x: xs[2] - 10, y: 60, time: 9000 });
+        env.send('pointerup', { x: xs[2] - 10, y: 60, time: 9000 });
+        expect(env.api.index).toBe(2);
+    });
+
+    it('keeps the whole handle of a year with one map for stepping', () => {
+        const env = mount({ index: 7 });
+        const xs = env.api.positions();
+        env.setHandleRect({ left: xs[7] - 25, right: xs[7] + 25, top: 50, bottom: 95 });
+        env.send('pointerdown', { x: xs[7] + 10, y: 80, time: 1000 });
+        env.send('pointerup', { x: xs[7] + 10, y: 80, time: 1000 });
+        expect(env.api.index).toBe(8);
+    });
+
+    it('marks the year of a map laid under the active one', () => {
+        const env = mount({ index: 9 });
+        env.api.setAltta([{ index: 3, picks: [0] }]);
+        expect(yillar(env).map(text => text.classList.contains('altta'))).toEqual([false, true, false, false, false]);
+        expect(duraklar(env)[3].classList.contains('altta')).toBe(true);
+        // Its own year on the handle: the name is the handle's, in ink already.
+        env.api.set(4);
+        expect(yillar(env)[1].classList.contains('altta')).toBe(false);
+        expect(yillar(env)[1].classList.contains('gizli')).toBe(true);
+        expect(duraklar(env)[3].classList.contains('altta')).toBe(true);
+    });
+
+    it('names all 23 years of the catalogue and Bugün where the track has the room, nothing ever covered', () => {
+        const stops = sayili(...KATALOG);
+        const env = mountRuler({ stops, index: 0, width: 1169, yilSatiri: true });
+        const size = parseFloat(olcu(env, '--etiket'));
+        const active = parseFloat(olcu(env, '--etkin'));
+        expect(size).toBeGreaterThanOrEqual(14);
+        expect(active).toBeGreaterThanOrEqual(18);
+        expect(yillar(env)).toHaveLength(24);
+        stops.forEach((stop, i) => {
+            env.api.set(i);
+            expect(gorunen(env)).toHaveLength(23);
+            const etkin = etkinKutu(env, active);
+            yillar(env).filter(text => !text.classList.contains('gizli')).forEach(text => {
+                const kutu = yilKutu(text, size);
+                expect(kutu.right <= etkin.left - 3 || kutu.left >= etkin.right + 3).toBe(true);
+            });
+        });
+    });
+
+    it('on a narrow track lets whole years go without a name, never a tick, and no name meets another', () => {
+        const stops = sayili(...KATALOG);
+        const env = mountRuler({ stops, index: 0, width: 520, yilSatiri: true });
+        const size = parseFloat(olcu(env, '--etiket'));
+        const active = parseFloat(olcu(env, '--etkin'));
+        // The last size, never smaller.
+        expect([size, active]).toEqual([12, 15]);
+        const xs = env.api.positions();
+        expect(duraklar(env)).toHaveLength(38);
+        for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1]).toBeGreaterThanOrEqual(8 - 1e-6);
+        env.api.set(37);
+        const rest = gorunen(env);
+        expect(rest.length).toBeLessThan(23);
+        expect(rest.length).toBeGreaterThanOrEqual(10);
+        expect(rest).toEqual(expect.arrayContaining(['1924', '1928', '1939']));
+        stops.forEach((stop, i) => {
+            env.api.set(i);
+            const etkin = etkinKutu(env, active);
+            const kutular = yillar(env).filter(text => !text.classList.contains('gizli')).map(text => yilKutu(text, size));
+            kutular.forEach((kutu, k) => {
+                expect(kutu.right <= etkin.left || kutu.left >= etkin.right).toBe(true);
+                if (k) expect(kutu.left - kutular[k - 1].right).toBeGreaterThanOrEqual(6 - 1e-6);
+            });
+            // A name is a year, whole, or Bugün: no numeral stands in the row.
+            gorunen(env).forEach(ad => expect(ad).toMatch(/^(\d{4}|Bugün)$/));
+        });
+    });
+
+    it('takes the bar and its class with it when destroyed', () => {
+        const env = mount();
+        env.api.destroy();
+        expect(env.track.children.some(child => child.classList.contains('cetvel__cubuk'))).toBe(false);
+        expect(env.root.classList.contains('cetvel--yil')).toBe(false);
+        expect(env.drawing.children).toHaveLength(0);
+    });
+
+    it('is off in the older rows: every stop has its own name there and the needle its bar', () => {
+        const env = mountRuler({ stops: sayili(...HARITALAR), index: 4, width: 600, yilSatiri: false });
+        expect(env.root.classList.contains('cetvel--yil')).toBe(false);
+        expect(env.bar).toBeUndefined();
+        expect(yillar(env)).toHaveLength(0);
+        expect(rowTexts(env).filter(Boolean)).toHaveLength(10);
     });
 });
 

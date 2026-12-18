@@ -8,5 +8,11 @@ vi.mock('./pafta/ayarlar', async importOriginal => {
     const asil = await importOriginal();
     // yilKisaltma, ekYalniz: the ruler suites were written when narrow rows wrote ’36 and II; the whole-year
     // setting is tested in pafta/cetvelCizimi.test.js (kisaltmali).
-    return { AYARLAR: Object.freeze({ ...asil.AYARLAR, haritaBasinaDurak: false, yilKisaltma: true, ekYalniz: true }) };
+    // cetvelYilSatiri (r18): they describe the row that names every stop; the row of years is
+    // tested in pafta/cetvelYilSatiri.test.js and, drawn, in pafta/cetvelCizimi.test.js.
+    return {
+        AYARLAR: Object.freeze({
+            ...asil.AYARLAR, haritaBasinaDurak: false, yilKisaltma: true, ekYalniz: true, cetvelYilSatiri: false
+        })
+    };
 });

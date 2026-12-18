@@ -33,6 +33,13 @@ export const AYARLAR = Object.freeze({
     // Zaman cetvelinde bir yılın sonraki haritaları yalnız numarasıyla mı yazılsın ("1950 II"
     // yerine "II"). false: telefondaki gibi hep tam ad yazılır, sığmayan etiketler gizlenir.
     ekYalniz: false,
+    // true: zaman cetvelinin satırında yalnız yıllar yazar, her yıl bir kez ve tam ("1939");
+    // bir yılın haritaları adının altında yan yana çentiklerdir, her çentik yine bir duraktır.
+    // Seçili durağın tam adı ("1939 III") iğnenin üstünde büyük ve koyu yazar. Yer darken
+    // yazı küçülür, en son bazı yılların adı gizlenir (çentikleri kalır). false: satır her
+    // durağın adını ayrı yazar (1939, 1939 II, 1939 III …); yilKisaltma ve ekYalniz yalnız
+    // o durumda geçerlidir.
+    cetvelYilSatiri: true,
     // Sağ üstteki + ve − (yakınlaştır, uzaklaştır) düğmeleri görünsün mü. Kapalıyken harita
     // parmakla, tekerle ve klavyedeki + / − tuşlarıyla yine yakınlaşır.
     yakinlikDugmeleri: false,
