@@ -15,6 +15,7 @@
 //                               a dwell or a key step never opens it.
 import { titret } from './titresim';
 import { ROMEN, adParcalari } from './romen';
+import { AYARLAR } from './ayarlar';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -230,6 +231,10 @@ export function satirParcalari(stop, t, ilk = false, ardil = stop.sira > 1) {
     return [t.short && !ilk ? shortYear(text) : text, ek];
 }
 
+// The sizes the ruler tries. With AYARLAR.yilKisaltma off every size writes the years whole
+// (1936, never ’36): the row only grows smaller, and past the last size names give way.
+export const kisaltmali = (list, kisalt = AYARLAR.yilKisaltma) => (kisalt ? list : list.map(t => (t.short ? { ...t, short: false } : t)));
+
 // A year with several images: its handle names how many and opens the selector when tapped.
 export const secilebilir = stop => Boolean(stop) && stop.count > 1;
 
@@ -284,7 +289,7 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
     let allNamed = false; // every year has its label on the scale, beside the active one too
     const measure = document.createElement('canvas').getContext('2d');
     const firstYearIndex = stops.findIndex(stop => stop.kind === 'year');
-    const tiers = stops.some(stop => stop.sira > 1) ? EK_TIERS : LABEL_TIERS;
+    const tiers = kisaltmali(stops.some(stop => stop.sira > 1) ? EK_TIERS : LABEL_TIERS);
     // A stop that is the next map of its year: its name ends in a numeral.
     const sonraki = i => stops[i].sira > 1;
     // One that follows a map of its own year: the row writes it by its numeral alone.

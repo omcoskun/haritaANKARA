@@ -27,6 +27,9 @@ export const AYARLAR = Object.freeze({
     // (romen.js; paylaşım bağlantısında 1924-2, 1924-3 olarak kalır). false: bir yılın
     // haritaları tek durakta toplanır, birden çoksa kartla seçilir.
     haritaBasinaDurak: true,
+    // Zaman cetvelinde yer darken yıllar kısaltılsın mı (1936 yerine ’36). false: yıllar hep
+    // tam yazılır; sığmayan olursa yazı küçülür, en son bazı etiketler gizlenir.
+    yilKisaltma: false,
     // Sağ üstteki + ve − (yakınlaştır, uzaklaştır) düğmeleri görünsün mü. Kapalıyken harita
     // parmakla, tekerle ve klavyedeki + / − tuşlarıyla yine yakınlaşır.
     yakinlikDugmeleri: false,

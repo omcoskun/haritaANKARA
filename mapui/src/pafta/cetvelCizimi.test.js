@@ -11,7 +11,8 @@ import {
     canRepeat,
     isDragMove,
     dragPosition,
-    wheelTurn
+    wheelTurn,
+    kisaltmali
 } from './cetvelCizimi';
 import { STOPS } from './katalog';
 import { ROMEN, siraliAd } from './romen';
@@ -1169,5 +1170,19 @@ describe('wheelTurn', () => {
         expect(r.turn).toEqual({ px: -10, time: 2000, notch: false });
         // A fast stream stays a trackpad's: only how a turn starts tells them apart.
         expect(wheelTurn({ px: 0, time: 0, notch: false }, 0, 80, 16)).toEqual({ turn: { px: 20, time: 16, notch: false }, step: 1 });
+    });
+});
+
+describe('kisaltmali (AYARLAR.yilKisaltma)', () => {
+    const list = [{ size: 14, short: false }, { size: 12, short: true }];
+    it('keeps the short sizes when shortening is on', () => {
+        expect(kisaltmali(list, true)).toBe(list);
+    });
+    it('writes every year whole when it is off, keeping the sizes', () => {
+        expect(kisaltmali(list, false)).toEqual([{ size: 14, short: false }, { size: 12, short: false }]);
+    });
+    it('is off on the site', async () => {
+        const { AYARLAR } = await vi.importActual('./ayarlar');
+        expect(AYARLAR.yilKisaltma).toBe(false);
     });
 });
