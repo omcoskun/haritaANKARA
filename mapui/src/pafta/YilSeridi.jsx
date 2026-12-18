@@ -1,5 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { titret } from './titresim';
+import DurakAdi from './DurakAdi';
+import { ekYazisi, sesliAd } from './romen';
 
 const KAYMA_PX = 8; // the belt scrolled this far under the finger: that was a swipe, not a tap
 const SATIR_PX = 16; // a wheel that counts in lines: about one line of text per line
@@ -590,12 +592,13 @@ export default function YilSeridi({
                         secili ? 'secili' : '',
                         altta.has(i) ? 'altta' : ''
                     ].filter(Boolean).join(' ');
-                    const adlar = [stop.label.replace(/^~\s*/, 'yaklaşık ')];
+                    // r15: "1939 III" is read out as "1939, 3. harita".
+                    const adlar = [sesliAd(stop)];
                     if (coklu) adlar.push(`${stop.count} görüntü`);
                     if (altta.has(i)) adlar.push('altta açık');
                     const acilir = Boolean(onAc) && secili && coklu;
                     return (
-                        <li key={stop.key} className={secili ? 'secili' : undefined}>
+                        <li key={stop.key} className={[secili ? 'secili' : '', ekYazisi(stop) ? 'sayili' : ''].filter(Boolean).join(' ') || undefined}>
                             <button
                                 type="button"
                                 className={sinif}
@@ -617,7 +620,7 @@ export default function YilSeridi({
                                     }
                                 }}
                             >
-                                <span className="serit__etiket">{stop.label}</span>
+                                <span className="serit__etiket"><DurakAdi stop={stop} /></span>
                             </button>
                         </li>
                     );

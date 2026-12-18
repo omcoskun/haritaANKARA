@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     stopPositions,
     fitPositions,
+    tightPositions,
     shortYear,
+    ekBoyu,
     createCetvel,
     hitHandle,
     handleDirection,
@@ -12,6 +14,7 @@ import {
     wheelTurn
 } from './cetvelCizimi';
 import { STOPS } from './katalog';
+import { ROMEN, siraliAd } from './romen';
 
 describe('stopPositions', () => {
     it('keeps the ends inside the track and every gap wide enough to hit', () => {
@@ -37,6 +40,15 @@ describe('stopPositions', () => {
         expect(pos[2]).toBeCloseTo(216, 6);
         expect(pos[1] - pos[0]).toBeCloseTo(40 + 120 / 40, 6);
         expect(fitPositions(stops, 90, 2026, [40, 40])).toBeNull();
+    });
+
+    it('tightPositions gives every gap its room as far as the track goes, the widest giving way first', () => {
+        // 50 px for 10 + 30 + 30: the narrow gap keeps its 10, the two wide ones share the rest.
+        expect(tightPositions([10, 30, 30], 82)).toEqual([16, 26, 46, 66]);
+        // Not even the narrowest fits: all the gaps come down to one width.
+        expect(tightPositions([20, 30, 40], 62)).toEqual([16, 26, 36, 46]);
+        // Room to spare is not shared out: that is fitPositions' work.
+        expect(tightPositions([10, 12], 200)).toEqual([16, 26, 38]);
     });
 
     it('shortYear writes the last two digits', () => {
@@ -211,6 +223,7 @@ function mountRuler({
     const handle = track.children.find(child => child.classList.contains('cetvel__tutamak'));
     const needle = track.children.find(child => child.classList.contains('cetvel__igne'));
     const handleText = handle.children.find(child => child.classList.contains('cetvel__tutamak-yazi'));
+    const handleEk = handle.children.find(child => child.classList.contains('cetvel__tutamak-ek'));
     const setHandleRect = ({ left, right, top, bottom }) => {
         handle._rect = { left, right, top, bottom, width: right - left, height: bottom - top };
     };
@@ -228,8 +241,55 @@ function mountRuler({
             preventDefault: vi.fn()
         });
     };
-    return { root, track, input, drawing, handle, needle, handleText, api, stops, setHandleRect, setTrackLeft, send };
+    return { root, track, input, drawing, handle, needle, handleText, handleEk, api, stops, setHandleRect, setTrackLeft, send };
 }
+
+// r13 stops as katalog.js builds them, every map a stop of its own: sayili([1924, 2], [1929, 1])
+// is 1924, 1924 II, 1929 and Bugün. The key counts on with a hyphen, the label in Roman (r15).
+function sayili(...years) {
+    const stops = [];
+    years.forEach(([year, maps]) => {
+        for (let n = 1; n <= maps; n++) {
+            stops.push({
+                key: n === 1 ? String(year) : `${year}-${n}`,
+                kind: 'year',
+                label: siraliAd(year, n),
+                year,
+                count: 1,
+                ...(maps > 1 ? { sira: n } : {})
+            });
+        }
+    });
+    stops.push({ key: 'bugun', kind: 'today', label: 'Bugün', year: null, count: 0 });
+    return stops;
+}
+
+const rowTexts = env => env.drawing.children.filter(child => child.tag === 'g')
+    .map(g => g.children.find(child => child.tag === 'text'));
+
+// What the canvas of mountRuler measures: 7 px a character at 15 px. The letters of a numeral
+// stand ROMEN.aralik apart on top of that.
+const genislik = (text, px) => (text.length * 7 * px) / 15;
+const ekGenislik = (text, px) => genislik(text, px) + (text.length - 1) * ROMEN.aralik * px;
+
+// The numeral a name of the row ends in where it is written after its year ("’28 III"): a tspan.
+const rowEk = text => text.children.find(child => child.tag === 'tspan');
+// What the row reads at every stop: "1928", "III", "’28 III".
+const rowNames = env => rowTexts(env).map(text => (rowEk(text) ? `${text.textContent} ${rowEk(text).textContent}` : text.textContent));
+
+// Where every name of the row stands, read from the drawing: a year about its middle at `size`,
+// a numeral from its left edge at the small capital of that size, and a year with its numeral
+// from its left edge too, a thin space between the two.
+const boxes = (env, size) => rowTexts(env).map(text => {
+    const x = Number(text.attributes.x);
+    const kucuk = ekBoyu(size);
+    if (rowEk(text)) {
+        return { left: x, right: x + genislik(text.textContent, size) + ROMEN.ara * kucuk + ekGenislik(rowEk(text).textContent, kucuk) };
+    }
+    if (text.attributes.class.includes('cetvel__etiket--ek')) return { left: x, right: x + ekGenislik(text.textContent, kucuk) };
+    const half = genislik(text.textContent, size) / 2;
+    return { left: x - half, right: x + half };
+});
 
 describe('ruler pointer interaction', () => {
     beforeEach(() => {
@@ -692,32 +752,212 @@ describe('ruler pointer interaction', () => {
         expect(env.handleText.textContent).toBe('Tarihsiz');
     });
 
-    it('r14: writes the next maps of a year as small numbers, and leaves them their room', () => {
-        const year = (label, sira) => ({
-            key: label, kind: 'year', label, year: Number(label.slice(0, 4)), count: 1, ...(sira ? { sira } : {})
-        });
-        const stops = [
-            year('1924', 1), year('1924-2', 2), year('1928', 1), year('1928-2', 2), year('1928-3', 3), year('1929'),
-            { key: 'today', kind: 'today', label: 'Bugün', year: 2026, count: 0 }
-        ];
-        const env = mountRuler({ stops, index: 4, width: 300 });
-        const texts = env.drawing.children.filter(child => child.tag === 'g')
-            .map(g => g.children.find(child => child.tag === 'text'));
-        expect(texts.map(text => text.textContent)).toEqual(['1924', '2', '1928', '2', '3', '1929', 'Bugün']);
-        expect(texts.map(text => text.attributes.class.includes('cetvel__etiket--ek')))
-            .toEqual([false, true, false, true, true, false, false]);
-        expect(env.root.style.setProperty).toHaveBeenCalledWith('--etiket', '14px');
-        expect(env.root.style.setProperty).toHaveBeenCalledWith('--ek', '11px');
-        // The active one is written whole by the handle, and only its small number gives way.
-        expect(env.handleText.textContent).toBe('1928-3');
-        texts.forEach((text, i) => expect(text.classList.contains('gizli')).toBe(i === 4));
-        // No two names of the row meet: each is measured at the size it is printed at.
+    // r15. The stops of these tests: 1924 II, 1928 II III IV V, 1929, 1933, Bugün (index 4 is 1928 III).
+    const HARITALAR = [[1924, 2], [1928, 5], [1929, 1], [1933, 1]];
+    const hidden = env => rowTexts(env).map(text => text.classList.contains('gizli'));
+    const hiddenAt = (env, at) => {
+        env.api.set(at);
+        return hidden(env).map((gizli, i) => (gizli ? i : -1)).filter(i => i !== -1);
+    };
+    // A handle about as wide as the name it prints, as the browser lays it out (4 px on either
+    // side), not the 64 px of the fake element.
+    const narrowHandle = (env, px = 34) => {
+        env.setHandleRect({ left: 0, right: px, top: 40, bottom: 64 });
+        env.api.layout();
+    };
+
+    it('r15: writes the next maps of a year as small Roman numerals, and leaves them their room', () => {
+        const env = mountRuler({ stops: sayili(...HARITALAR), index: 4, width: 440 });
+        const texts = rowTexts(env);
+        expect(texts.map(text => text.textContent)).toEqual(['1924', 'II', '1928', 'II', 'III', 'IV', 'V', '1929', '1933', 'Bugün']);
+        const ek = [false, true, false, true, true, true, true, false, false, false];
+        expect(texts.map(text => text.attributes.class.includes('cetvel__etiket--ek'))).toEqual(ek);
+        // A numeral is set from its left edge, so the space after its last letter is not its own.
+        expect(texts.map(text => text.attributes['text-anchor'])).toEqual(ek.map(e => (e ? 'start' : 'middle')));
+        expect(env.root.style.setProperty).toHaveBeenCalledWith('--etiket', '15px');
+        expect(env.root.style.setProperty).toHaveBeenCalledWith('--etkin', '20px');
+        expect(env.root.style.setProperty).toHaveBeenCalledWith('--ek', `${ekBoyu(15)}px`);
+        expect(env.root.style.setProperty).toHaveBeenCalledWith('--etkin-ek', `${ekBoyu(20)}px`);
+        // The handle writes the active one with its year, the numeral in its own span; only its
+        // small numeral in the row gives way.
+        expect(env.handleText.textContent).toBe('1928');
+        expect(env.handleEk.textContent).toBe('III');
+        expect(env.handleEk.hidden).toBe(false);
+        expect(hidden(env)).toEqual(ek.map((e, i) => i === 4));
+        // No two names of the row meet: each is measured at the size it is printed at, a
+        // numeral with the space between its letters.
         const xs = env.api.positions();
-        const half = (text, i) => (text.textContent.length * 7 * (stops[i].sira > 1 ? 11 : 14)) / 15 / 2;
-        for (let i = 1; i < xs.length; i++) {
-            const space = xs[i] - half(texts[i], i) - (xs[i - 1] + half(texts[i - 1], i - 1));
-            expect(space).toBeGreaterThanOrEqual(6 - 1e-6);
+        const kutular = boxes(env, 15);
+        expect(kutular[4].left).toBeCloseTo(xs[4] - ekGenislik('III', 11) / 2, 6);
+        for (let i = 1; i < kutular.length; i++) {
+            expect(kutular[i].left - kutular[i - 1].right).toBeGreaterThanOrEqual(8 - 1e-6);
         }
+        // And "1928 III" has room where its III stands: the year at 20 px, a thin space, the
+        // numeral at its small capital.
+        const half = (genislik('1928', 20) + ROMEN.ara * ekBoyu(20) + ekGenislik('III', ekBoyu(20))) / 2;
+        expect(xs[4] - half - kutular[3].right).toBeGreaterThanOrEqual(6 - 1e-6);
+        expect(kutular[5].left - (xs[4] + half)).toBeGreaterThanOrEqual(6 - 1e-6);
+        // A year's first map has no numeral.
+        env.api.set(2);
+        expect(env.handleText.textContent).toBe('1928');
+        expect(env.handleEk.textContent).toBe('');
+        expect(env.handleEk.hidden).toBe(true);
+    });
+
+    it('r15: writes ’28 III where the row is short, and names every stop down to its tightest size', () => {
+        const env = mountRuler({ stops: sayili(...HARITALAR), index: 4, width: 300 });
+        expect(rowTexts(env).map(text => text.textContent)).toEqual(['1924', 'II', '’28', 'II', 'III', 'IV', 'V', '’29', '’33', 'Bugün']);
+        expect(env.root.style.setProperty).toHaveBeenCalledWith('--etiket', '12px');
+        // No numeral goes under 10 px.
+        expect(env.root.style.setProperty).toHaveBeenCalledWith('--ek', '10px');
+        expect([env.handleText.textContent, env.handleEk.textContent]).toEqual(['’28', 'III']);
+        env.api.set(5);
+        expect([env.handleText.textContent, env.handleEk.textContent]).toEqual(['’28', 'IV']);
+        env.api.set(0);
+        expect([env.handleText.textContent, env.handleEk.hidden]).toEqual(['1924', true]);
+        vi.unstubAllGlobals();
+        vi.stubGlobal('window', globalThis);
+
+        const tight = mountRuler({ stops: sayili(...HARITALAR), index: 4, width: 240 });
+        expect(tight.root.style.setProperty).toHaveBeenCalledWith('--etiket', '11px');
+        expect(tight.root.style.setProperty).toHaveBeenCalledWith('--etkin', '12px');
+        tight.stops.forEach((stop, at) => expect(hiddenAt(tight, at), stop.label).toEqual([at]));
+    });
+
+    it('r15: sets a track too narrow for that for the names at rest, the active one no larger than they', () => {
+        const env = mountRuler({ stops: sayili(...HARITALAR), index: 9, width: 200 });
+        narrowHandle(env);
+        expect(env.root.style.setProperty).toHaveBeenCalledWith('--etiket', '11px');
+        // The active year is told by its weight and ink alone: it takes no room from the others.
+        expect(env.root.style.setProperty).toHaveBeenCalledWith('--etkin', '11px');
+        expect(env.root.style.setProperty).toHaveBeenCalledWith('--etkin-ek', '10px');
+        expect(env.root.style.setProperty).not.toHaveBeenCalledWith('--etkin', '12px');
+        expect(rowTexts(env).map(text => text.textContent)).toEqual(['1924', 'II', '’28', 'II', 'III', 'IV', 'V', '’29', '’33', 'Bugün']);
+        // The names stand 3 px apart at the least, two numerals 5: nearer, II III reads as IIIII.
+        const kutular = boxes(env, 11);
+        const numerals = i => env.stops[i].sira > 1 && env.stops[i - 1].sira > 1;
+        for (let i = 1; i < kutular.length; i++) {
+            expect(kutular[i].left - kutular[i - 1].right, i).toBeGreaterThanOrEqual((numerals(i) ? 5 : 3) - 0.011);
+        }
+        // A year on the handle stands where it stood: every other stop keeps its name. A next
+        // map is written with its year ("’28 III"), far wider than its numeral: it takes the
+        // names beside it, and nothing else.
+        [0, 2, 7, 8, 9].forEach(at => expect(hiddenAt(env, at), env.stops[at].label).toEqual([at]));
+        expect(hiddenAt(env, 4)).toEqual([3, 4, 5]);
+        expect(hiddenAt(env, 5)).toEqual([4, 5, 6]);
+        expect(hiddenAt(env, 6)).toEqual([5, 6, 7]);
+        // The scale does not move with the needle.
+        expect(env.api.positions().map(x => Math.round(x))).toEqual(boxes(env, 11).map((box, i) => (
+            env.stops[i].sira > 1 ? Math.round(box.left + ekGenislik(rowTexts(env)[i].textContent, 10) / 2) : Math.round((box.left + box.right) / 2)
+        )));
+    });
+
+    it('r15: a numeral stands only by a year that has its name, in the row or on the handle', () => {
+        const env = mountRuler({ stops: sayili(...HARITALAR), index: 9, width: 200 });
+        narrowHandle(env);
+        // 1924 II covers 1924 and ’28: the II III IV V after it would read as maps of 1924.
+        expect(hiddenAt(env, 1)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+        expect([env.handleText.textContent, env.handleEk.textContent]).toEqual(['’24', 'II']);
+        // ’28 itself, or one of its maps, on the handle: the others keep their numerals.
+        expect(hiddenAt(env, 2)).toEqual([2]);
+        expect(hiddenAt(env, 3)).toEqual([2, 3, 4]);
+        // A map that lies under the active one keeps its name whatever happens.
+        env.api.setAltta([{ index: 5, picks: [0] }]);
+        expect(hiddenAt(env, 1)).toEqual([0, 1, 2, 3, 4, 6]);
+        // Whatever the width and the stop: no numeral without its year.
+        [150, 160, 170, 180, 200, 240].forEach(width => {
+            vi.unstubAllGlobals();
+            vi.stubGlobal('window', globalThis);
+            const dar = mountRuler({ stops: sayili(...HARITALAR), index: 9, width });
+            narrowHandle(dar);
+            dar.stops.forEach((stop, at) => {
+                const gizli = hiddenAt(dar, at);
+                dar.stops.forEach((other, i) => {
+                    if (!(other.sira > 1) || gizli.includes(i)) return;
+                    const yil = dar.stops.findIndex(s => s.year === other.year);
+                    expect(!gizli.includes(yil) || stop.year === other.year, `${width}: ${other.label} beside ${stop.label}`).toBe(true);
+                });
+            });
+        });
+    });
+
+    it('r15: where the row has no room for all, the numerals give way, the highest first', () => {
+        const names = env => rowTexts(env).map((text, i) => (hidden(env)[i] ? '' : text.textContent));
+        // V and IV at 170 px, III too at 160: their ticks stay, 10 px from the next.
+        const env = mountRuler({ stops: sayili(...HARITALAR), index: 9, width: 170 });
+        narrowHandle(env);
+        expect(names(env)).toEqual(['1924', 'II', '’28', 'II', 'III', '', '', '’29', '’33', '']);
+        const xs = env.api.positions();
+        for (let i = 5; i <= 7; i++) expect(xs[i] - xs[i - 1]).toBeGreaterThanOrEqual(10 - 1e-6);
+        expect(xs[9]).toBeCloseTo(170 - 16, 6);
+        // The handle still names the map the needle is on …
+        env.api.set(6);
+        expect([env.handleText.textContent, env.handleEk.textContent]).toEqual(['’28', 'V']);
+        // … and a numeral that has no room at rest is not brought in beside it.
+        expect(hidden(env)[5]).toBe(true);
+        env.api.set(8);
+        expect(names(env)).toEqual(['1924', 'II', '’28', 'II', 'III', '', '', '’29', '', 'Bugün']);
+        vi.unstubAllGlobals();
+        vi.stubGlobal('window', globalThis);
+
+        const dar = mountRuler({ stops: sayili(...HARITALAR), index: 9, width: 160 });
+        narrowHandle(dar);
+        expect(names(dar)).toEqual(['1924', 'II', '’28', 'II', '', '', '', '’29', '’33', '']);
+        vi.unstubAllGlobals();
+        vi.stubGlobal('window', globalThis);
+
+        // Narrower still, as many years as fit, and a numeral only after the one before it.
+        const dip = mountRuler({ stops: sayili(...HARITALAR), index: 9, width: 150 });
+        narrowHandle(dip);
+        dip.stops.forEach((stop, at) => {
+            const gizli = hiddenAt(dip, at);
+            expect(gizli.length, stop.label).toBeLessThan(dip.stops.length);
+            dip.stops.forEach((other, i) => {
+                if (other.sira > 2 && !gizli.includes(i)) expect(gizli.includes(i - 1) && i - 1 !== at, other.label).toBe(false);
+            });
+        });
+    });
+
+    it('r15: a next map with no map of its year before it is written with its year', () => {
+        // The ruler of one point's maps (NoktaSorgu.js) keeps only the stops that cover it:
+        // here 1924 II, 1928, 1928 III, 1928 V, 1933 and Bugün.
+        const stops = sayili(...HARITALAR).filter((stop, i) => [1, 2, 4, 6, 8, 9].includes(i));
+        const env = mountRuler({ stops, index: 5, width: 440 });
+        expect(rowNames(env)).toEqual(['1924 II', '1928', 'III', 'V', '1933', 'Bugün']);
+        const texts = rowTexts(env);
+        // The year in the hand of the years, its numeral after it in the hand of the numerals.
+        expect(texts[0].textContent).toBe('1924');
+        expect(texts[0].attributes.class).toBe('cetvel__etiket');
+        expect(texts[0].attributes['text-anchor']).toBe('start');
+        expect(rowEk(texts[0]).attributes.class).toBe('cetvel__etiket--ek');
+        expect(Number(rowEk(texts[0]).attributes.dx)).toBeCloseTo(ROMEN.ara * ekBoyu(15), 6);
+        // III and V follow a map of their own year, 1928 itself: the numeral alone, as ever.
+        expect(texts.map(text => text.attributes.class.includes('cetvel__etiket--ek'))).toEqual([false, false, true, true, false, false]);
+        expect(texts.map(text => Boolean(rowEk(text)))).toEqual([true, false, false, false, false, false]);
+        // The whole name has its room: nothing meets, at rest or beside the active one.
+        const kutular = boxes(env, 15);
+        expect(kutular[0].left).toBeCloseTo(1, 6);
+        expect(kutular[0].right - kutular[0].left).toBeCloseTo(genislik('1924', 15) + ROMEN.ara * 11 + ekGenislik('II', 11), 6);
+        for (let i = 1; i < kutular.length; i++) {
+            expect(kutular[i].left - kutular[i - 1].right, i).toBeGreaterThanOrEqual(8 - 1e-6);
+        }
+        stops.forEach((stop, at) => expect(hiddenAt(env, at), stop.label).toEqual([at]));
+        env.api.set(0);
+        expect([env.handleText.textContent, env.handleEk.textContent]).toEqual(['1924', 'II']);
+        vi.unstubAllGlobals();
+        vi.stubGlobal('window', globalThis);
+
+        // A year that begins at its third map, in a short row: ’28 III, and V after it.
+        const dar = mountRuler({ stops: sayili([1924, 1], ...HARITALAR.slice(1)).filter((stop, i) => [0, 3, 5, 6, 7, 8].includes(i)), index: 5, width: 200 });
+        expect(dar.root.style.setProperty).toHaveBeenCalledWith('--etiket', '12px');
+        expect(rowNames(dar)).toEqual(['1924', '’28 III', 'V', '’29', '’33', 'Bugün']);
+        const dizi = boxes(dar, 12);
+        // The two numerals keep the space of numerals, the others that of the row.
+        expect(dizi[2].left - dizi[1].right).toBeGreaterThanOrEqual(5 - 1e-6);
+        for (let i = 1; i < dizi.length; i++) expect(dizi[i].left - dizi[i - 1].right, i).toBeGreaterThanOrEqual(4 - 1e-6);
+        dar.stops.forEach((stop, at) => expect(hiddenAt(dar, at), stop.label).toEqual([at]));
+        dar.api.set(2);
+        expect([dar.handleText.textContent, dar.handleEk.textContent]).toEqual(['’28', 'V']);
     });
 
     it('r12: leaves every year room to be the active one, in the row, larger', () => {
@@ -833,8 +1073,11 @@ describe('R3: a year with several images', () => {
 
     it('r5: the handle prints only the year, never a count or an arrow', () => {
         const env = mountRuler({ stops: multiStops(), index: 3 });
-        expect(env.handle.children).toHaveLength(1);
+        // The year, and the place of a next map's numeral (r15): empty and hidden here.
+        expect(env.handle.children).toEqual([env.handleText, env.handleEk]);
         expect(env.handleText.textContent).toBe(env.stops[3].label);
+        expect(env.handleEk.textContent).toBe('');
+        expect(env.handleEk.hidden).toBe(true);
         expect(env.handle.children.some(child => /sayi|secici-ok/.test(child.className || ''))).toBe(false);
     });
 

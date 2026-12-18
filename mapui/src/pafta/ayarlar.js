@@ -23,7 +23,8 @@ export const AYARLAR = Object.freeze({
     // imleci izler), telefonda kaydırılan yıl kayışı. false: her genişlikte yıl kayışı.
     oransalCetvel: true,
     // true: zaman cetvelinde (ve telefondaki yıl kayışında) her harita kendi durağında olur;
-    // aynı yılın ikinci haritası 1924-2, üçüncüsü 1924-3 diye yazılır. false: bir yılın
+    // aynı yılın ikinci haritası 1924 II, üçüncüsü 1924 III diye Romen rakamıyla yazılır
+    // (romen.js; paylaşım bağlantısında 1924-2, 1924-3 olarak kalır). false: bir yılın
     // haritaları tek durakta toplanır, birden çoksa kartla seçilir.
     haritaBasinaDurak: true,
     // Sağ üstteki + ve − (yakınlaştır, uzaklaştır) düğmeleri görünsün mü. Kapalıyken harita

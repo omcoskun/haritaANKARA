@@ -1,5 +1,6 @@
 // r13: AYARLAR.haritaBasinaDurak true, the site's own setting: every map is a stop of its own,
-// the next maps of a year counted on (1924-2). The other suites run with it off (testAyarlari.js).
+// the next maps of a year counted on: the key and the link say 1924-2, the visitor reads
+// 1924 II (r15). The other suites run with it off (testAyarlari.js).
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('./ayarlar', async importOriginal => {
@@ -10,7 +11,8 @@ vi.mock('./ayarlar', async importOriginal => {
 const { AYARLAR } = await import('./ayarlar');
 const { KATALOG, STOPS, TODAY, buildStops, stopIndexByKey, stopIndexOf, layerById } = await import('./katalog');
 const { okuBaglanti, yazBaglanti } = await import('./baglanti');
-const { shortYear, satirYazisi, yaziBoyu, secilebilir } = await import('./cetvelCizimi');
+const { shortYear, satirParcalari, ekBoyu, secilebilir } = await import('./cetvelCizimi');
+const { ROMEN, adParcalari, sesliAd } = await import('./romen');
 
 const stop = key => STOPS[stopIndexByKey(key)];
 const ids = key => stop(key).layers.map(layer => layer.id);
@@ -32,9 +34,18 @@ describe('every map a stop of its own (r13)', () => {
             expect(s.pile).toEqual(s.layers);
             expect(secilebilir(s)).toBe(false);
         });
-        expect(STOPS.map(s => s.label).slice(0, 8)).toEqual(['1924', '1924-2', '1928', '1928-2', '1928-3', '1928-4', '1928-5', '1929']);
-        expect(STOPS.filter(s => s.year === 1939).map(s => s.label)).toEqual(['1939', '1939-2', '1939-3', '1939-4', '1939-5']);
+        expect(STOPS.map(s => s.label).slice(0, 8)).toEqual(['1924', '1924 II', '1928', '1928 II', '1928 III', '1928 IV', '1928 V', '1929']);
+        expect(STOPS.filter(s => s.year === 1939).map(s => s.label)).toEqual(['1939', '1939 II', '1939 III', '1939 IV', '1939 V']);
         expect(new Set(STOPS.map(s => s.key)).size).toBe(STOPS.length);
+    });
+
+    it('counts in Roman numerals for the visitor only: the keys stay as the links have them (r15)', () => {
+        expect(STOPS.map(s => s.key).slice(0, 8)).toEqual(['1924', '1924-2', '1928', '1928-2', '1928-3', '1928-4', '1928-5', '1929']);
+        expect(STOPS.filter(s => s.year === 1939).map(s => s.key)).toEqual(['1939', '1939-2', '1939-3', '1939-4', '1939-5']);
+        STOPS.forEach(s => expect(s.key, s.label).not.toMatch(/[IVX]/));
+        expect(sesliAd(stop('1939-3'))).toBe('1939, 3. harita');
+        expect(sesliAd(stop('1939'))).toBe('1939');
+        expect(adParcalari(stop('1928-4'))).toEqual(['1928', 'IV']);
     });
 
     it('keeps the catalog order within a year, the 1924 city map before its Ottoman original', () => {
@@ -49,7 +60,8 @@ describe('every map a stop of its own (r13)', () => {
     it('marks a map whose year is an estimate on its own stop', () => {
         const kesin = { id: 'a', year: 1930, category: KATALOG[0].category };
         const tahmini = { id: 'b', year: 1930, yearApproximate: true, category: KATALOG[0].category };
-        expect(buildStops([kesin, tahmini], true).map(s => s.label)).toEqual(['1930', '~1930-2', 'Bugün']);
+        expect(buildStops([kesin, tahmini], true).map(s => s.label)).toEqual(['1930', '~1930 II', 'Bugün']);
+        expect(buildStops([kesin, tahmini], true).map(s => s.key)).toEqual(['1930', '1930-2', 'bugun']);
         expect(buildStops([kesin, tahmini], false).map(s => s.label)).toEqual(['1930', 'Bugün']);
     });
 
@@ -81,32 +93,46 @@ describe('every map a stop of its own (r13)', () => {
 
 describe('the row of the ruler with every map on it (r13)', () => {
     const TAM = { size: 15, short: false };
-    const EK = { size: 14, short: false, ek: 11 };
-    const KISA_EK = { size: 13, short: true, ek: 10 };
+    const ORTA = { size: 14, short: false };
+    const KISA = { size: 13, short: true };
 
-    it('writes the next maps of a year whole, by their number alone, or short', () => {
-        expect(satirYazisi(stop('1928-3'), TAM)).toBe('1928-3');
-        expect(satirYazisi(stop('1928-3'), EK)).toBe('3');
-        expect(satirYazisi(stop('1928'), EK)).toBe('1928');
-        expect(satirYazisi(stop('1928'), KISA_EK)).toBe('’28');
-        expect(satirYazisi(stop('1924'), KISA_EK, true)).toBe('1924');
-        expect(satirYazisi(stop('1928-3'), KISA_EK)).toBe('3');
-        expect(satirYazisi(STOPS[TODAY], KISA_EK)).toBe('Bugün');
+    it('writes the next maps of a year by their numeral alone, the years whole or short (r15)', () => {
+        expect(satirParcalari(stop('1928-3'), TAM)).toEqual(['', 'III']);
+        expect(satirParcalari(stop('1928-3'), ORTA)).toEqual(['', 'III']);
+        expect(satirParcalari(stop('1928-3'), KISA)).toEqual(['', 'III']);
+        expect(satirParcalari(stop('1939-4'), KISA)).toEqual(['', 'IV']);
+        expect(satirParcalari(stop('1928'), ORTA)).toEqual(['1928', '']);
+        expect(satirParcalari(stop('1928'), KISA)).toEqual(['’28', '']);
+        expect(satirParcalari(stop('1924'), KISA, true)).toEqual(['1924', '']);
+        expect(satirParcalari(STOPS[TODAY], KISA)).toEqual(['Bugün', '']);
     });
 
-    it('prints the number of a next map smaller than the years (r14)', () => {
-        expect(yaziBoyu(stop('1928'), EK)).toBe(14);
-        expect(yaziBoyu(stop('1928-3'), EK)).toBe(11);
-        expect(yaziBoyu(stop('1928-3'), KISA_EK)).toBe(10);
-        // Whole labels keep the size of the row, and no number goes under 10 px.
-        expect(yaziBoyu(stop('1928-3'), TAM)).toBe(15);
-        expect(yaziBoyu(stop('1928-3'), { size: 11, ek: 8 })).toBe(10);
-        expect(yaziBoyu(STOPS[TODAY], EK)).toBe(14);
+    it('writes a next map with its year where no map of that year stands before it (r15)', () => {
+        // A ruler of one point's maps (NoktaSorgu.js) can begin a year at its third map.
+        expect(satirParcalari(stop('1928-3'), TAM, false, false)).toEqual(['1928', 'III']);
+        expect(satirParcalari(stop('1928-3'), KISA, false, false)).toEqual(['’28', 'III']);
+        expect(satirParcalari(stop('1924-2'), KISA, true, false)).toEqual(['1924', 'II']);
+        const tahmini = { key: '1930-2', kind: 'year', label: '~1930 II', year: 1930, sira: 2 };
+        expect(satirParcalari(tahmini, KISA, false, false)).toEqual(['~’30', 'II']);
+        expect(satirParcalari(tahmini, KISA)).toEqual(['', 'II']);
+        // The first map of a year is a year like any other, whatever follows it.
+        expect(satirParcalari(stop('1928'), KISA, false, false)).toEqual(['’28', '']);
+    });
+
+    it('prints the numeral of a next map as a small capital of the years (r15)', () => {
+        // The year's size times ROMEN.oran, to the pixel …
+        expect(ekBoyu(15)).toBe(Math.round(15 * ROMEN.oran));
+        expect(ekBoyu(15)).toBe(11);
+        expect(ekBoyu(20)).toBe(14);
+        expect(ekBoyu(30)).toBe(22);
+        // … and no numeral goes under 10 px.
+        [14, 13, 12, 11].forEach(px => expect(ekBoyu(px), px).toBe(10));
     });
 
     it('shortens a counted year as it does a year', () => {
-        expect(shortYear('1924-2')).toBe('’24-2');
-        expect(shortYear('~1930-2')).toBe('~’30-2');
+        expect(shortYear('1924 II')).toBe('’24 II');
+        expect(shortYear('~1930 II')).toBe('~’30 II');
+        expect(shortYear('1939 IV')).toBe('’39 IV');
         expect(shortYear('1936')).toBe('’36');
         expect(shortYear('Bugün')).toBe('Bugün');
     });

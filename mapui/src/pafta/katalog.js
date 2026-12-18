@@ -4,6 +4,7 @@ import { layers as KATALOG, LAYER_CATEGORIES, formatLayerYear } from '../data/la
 import { buildTimeline, categoryShortLabel, candidateDisplayName } from '../utils/timeline';
 import { pileOf } from './grup';
 import { AYARLAR } from './ayarlar';
+import { siraliAd } from './romen';
 
 export { KATALOG };
 
@@ -18,8 +19,10 @@ export const UNDATED_KEY = 'tarihsiz';
  *   together  a year whose sheets show different ground opens with all of them at once (grup.js);
  *          the undated sheets share no moment and always take turns
  *   sira   r13 (haritaBasina): every sheet is a stop of its own, in catalog order within its
- *          year; the first keeps the year ("1924"), the next ones count on ("1924-2", sira 2).
+ *          year; the first keeps the year ("1924"), the next ones count on (sira 2, 3 …).
  *          A year's first stop has sira 1 when the year has more than one sheet, else none.
+ *          r15: the count is printed as a Roman numeral, "1924 II" (romen.js); the key, and
+ *          with it the share link, stays "1924-2".
  */
 export function buildStops(catalog, haritaBasina = AYARLAR.haritaBasinaDurak) {
     const stops = [];
@@ -30,12 +33,11 @@ export function buildStops(catalog, haritaBasina = AYARLAR.haritaBasinaDurak) {
     buildTimeline(catalog).forEach(group => {
         if (haritaBasina) {
             group.layers.forEach((layer, n) => {
-                const name = n === 0 ? String(group.year) : `${group.year}-${n + 1}`;
                 stops.push({
-                    key: name,
+                    key: n === 0 ? String(group.year) : `${group.year}-${n + 1}`,
                     kind: 'year',
                     year: group.year,
-                    label: `${layer.yearApproximate ? '~' : ''}${name}`,
+                    label: siraliAd(`${layer.yearApproximate ? '~' : ''}${group.year}`, n + 1),
                     layers: [layer],
                     count: 1,
                     pile: [layer],

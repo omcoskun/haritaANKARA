@@ -14,14 +14,16 @@
 //                               Space on the range: open that year's image selector. A drag,
 //                               a dwell or a key step never opens it.
 import { titret } from './titresim';
+import { ROMEN, adParcalari } from './romen';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
 const PAD = 16; // the first and last stop keep this distance from the ends of the track
 // r10: every year keeps its name on the scale. The ruler tries these sizes in turn and takes
 // the first at which all the years stand side by side; the last ones write 1936 as ’36 (the
-// first year stays whole, so the century is never in doubt). Only a track too narrow for even
-// that falls back to naming as many years as fit.
+// first year stays whole, so the century is never in doubt). A track too narrow for even that
+// is set for the names at rest (restPositions): the active year is no larger than the others
+// there, and only a name wider than its place in the row ("’28 III") covers a neighbour or two.
 // r12: the active year stands in the row itself, on the same line as the others, larger
 // (`active` px) and in ink (ACTIVE_WEIGHT; CSS reads --etkin), written as the row writes it.
 // Every gap is wide enough for either of its two years to be the active one, so nothing is
@@ -35,32 +37,36 @@ const LABEL_TIERS = [
     { size: 12, active: 14, gap: 4, near: 2, short: true },
     { size: 11, active: 13, gap: 4, near: 2, short: true }
 ];
-// r13 (AYARLAR.haritaBasinaDurak): a year with several maps has a stop for each, 1924 and 1924-2.
-// Written out they rarely fit, so the row writes the next maps of a year by their number alone
-// ("1928 2 3", `ek`), first with the years whole, then as ’28; the active one is always
-// written as its label says (1928-3, ’28-3).
-// r14: the number is the lesser of the two: it stands without its hyphen and smaller than the
-// years (`ek` is its size in px, never under EK_MIN), so the year is read first and its maps
-// after it. The room it gives back goes to the years.
+// r13 (AYARLAR.haritaBasinaDurak): a year with several maps has a stop for each. Written out
+// they rarely fit, so the row writes the next maps of a year by their number alone, first with
+// the years whole, then as ’28.
+// r14: the number is the lesser of the two: it stands smaller than the years, so the year is
+// read first and its maps after it. The room it gives back goes to the years.
+// r15: the number is a Roman numeral, "1928 II III IV V", set as a small capital of the year
+// (ROMEN in romen.js: its size is the year's times `oran`, never under EK_MIN); the active one
+// is written with its year, the numeral after it: 1928 III, ’28 III.
 const EK_MIN = 10;
 const EK_TIERS = [
     { size: 15, active: 20, gap: 8, near: 6, short: false },
-    { size: 14, active: 19, gap: 6, near: 5, short: false, ek: 11 },
-    { size: 13, active: 18, gap: 5, near: 5, short: false, ek: 10 },
-    { size: 12, active: 16, gap: 5, near: 4, short: false, ek: 10 },
-    { size: 13, active: 17, gap: 5, near: 4, short: true, ek: 10 },
-    { size: 12, active: 16, gap: 4, near: 4, short: true, ek: 10 },
-    { size: 12, active: 14, gap: 4, near: 2, short: true, ek: 10 },
-    { size: 11, active: 13, gap: 3, near: 2, short: true, ek: 10 },
+    { size: 14, active: 19, gap: 6, near: 5, short: false },
+    { size: 13, active: 18, gap: 5, near: 5, short: false },
+    { size: 12, active: 16, gap: 5, near: 4, short: false },
+    { size: 13, active: 17, gap: 5, near: 4, short: true },
+    { size: 12, active: 16, gap: 4, near: 4, short: true },
+    { size: 12, active: 14, gap: 4, near: 2, short: true },
+    { size: 11, active: 13, gap: 3, near: 2, short: true },
     // The tightest row that still names every stop (a 1024 px window): the active one is told
     // by its weight and ink more than by its size.
-    { size: 11, active: 12, gap: 3, near: 2, short: true, ek: 10 }
+    { size: 11, active: 12, gap: 3, near: 2, short: true }
 ];
-const LABEL_GAP = 8;
 const ACTIVE_WEIGHT = 600;
 const RISE = 9; // the years stand this far over the baseline, clear of the 5 px ticks
 const BELOW = 19; // the baseline sits this far over the bottom: the row is centred in the band
 const BREAK = 24; // least gap that sets the undated pile apart from the scale
+const HAIR = 0.01; // px: what rounding may take from a gap
+// Two numerals side by side ("II III") stand at least this far apart: nearer, they read as one.
+const EK_APART = 5;
+const STEP = 10; // the least distance between two ticks when one of them has lost its name
 const DWELL_MS = 140;
 const KEY_COMMIT_MS = 220;
 const DRAG_PX = 5; // movement that turns a handle press into a drag
@@ -185,22 +191,44 @@ export function fitPositions(stops, width, thisYear, room, breakGap = BREAK) {
     return positions;
 }
 
-// 1936 -> ’36, ~1930 -> ~’30, 1924-2 -> ’24-2; "Bugün" and "?" stay as they are.
-export const shortYear = text => String(text).replace(/^(~?)\d{2}(\d{2})(-\d+)?$/, '$1’$2$3');
-
-// What the row prints under a stop at a label size: the tick or the label, ’36 where the size
-// is short (never the first year), and the next maps of a year by their number alone ("2")
-// where the size says `ek` (r13, r14).
-const ekMi = (stop, t) => Boolean(t.ek) && stop.sira > 1;
-
-export function satirYazisi(stop, t, ilk = false) {
-    if (ekMi(stop, t)) return String(stop.sira);
-    const text = stop.tick === undefined ? stop.label : stop.tick;
-    return t.short && !ilk ? shortYear(text) : text;
+// Stop positions for a track that fitPositions has no room on (r15): every gap still gets what
+// its two names need (`room`) as far as the track goes. The widest gaps give way first, all of
+// them down to one width, so the names that are short of room are as few as can be.
+export function tightPositions(room, width) {
+    const usable = Math.max(1, width - PAD * 2);
+    const sorted = room.slice().sort((a, b) => a - b);
+    let left = usable;
+    let cap = Infinity;
+    for (let k = 0; k < sorted.length; k++) {
+        const rest = sorted.length - k;
+        if (sorted[k] * rest >= left) {
+            cap = left / rest;
+            break;
+        }
+        left -= sorted[k];
+    }
+    const positions = [PAD];
+    room.forEach((least, i) => positions.push(positions[i] + Math.min(least, cap)));
+    return positions;
 }
 
-// The size the row prints a stop at: the years at `size`, the numbers of their next maps at `ek`.
-export const yaziBoyu = (stop, t) => (ekMi(stop, t) ? Math.max(EK_MIN, t.ek) : t.size);
+// 1936 -> ’36, ~1930 -> ~’30, 1924 II -> ’24 II; "Bugün" and "?" stay as they are.
+export const shortYear = text => String(text).replace(/^(~?)\d{2}(\d{2})( [IVXLCDM]+)?$/, '$1’$2$3');
+
+// The size of a numeral that goes with a year written at `px`: its small capital.
+export const ekBoyu = px => Math.max(EK_MIN, Math.round(px * ROMEN.oran));
+
+// What the row prints under a stop at a label size, in its two parts, the name and the numeral:
+// the tick or the label, ’36 where the size is short (never the first year: `ilk`). The next
+// map of a year is written by its numeral alone, ["", "III"], where it follows a map of its
+// own year (`ardil`: r13, r15), and with its year, ["’28", "III"], where it does not: a ruler
+// that shows the maps of one point only (NoktaSorgu.js) can begin a year at its third map.
+export function satirParcalari(stop, t, ilk = false, ardil = stop.sira > 1) {
+    const [ad, ek] = adParcalari(stop);
+    if (ek && ardil) return ['', ek];
+    const text = ek || stop.tick === undefined ? ad : stop.tick;
+    return [t.short && !ilk ? shortYear(text) : text, ek];
+}
 
 // A year with several images: its handle names how many and opens the selector when tapped.
 export const secilebilir = stop => Boolean(stop) && stop.count > 1;
@@ -222,6 +250,11 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
     const handleText = document.createElement('span');
     handleText.className = 'cetvel__tutamak-yazi';
     handle.appendChild(handleText);
+    // r15: the numeral of a year's next map follows the year in its own, smaller hand.
+    const handleEk = document.createElement('span');
+    handleEk.className = 'cetvel__tutamak-ek romen';
+    handleEk.hidden = true;
+    handle.appendChild(handleEk);
     track.appendChild(handle);
 
     let width = 0;
@@ -246,52 +279,129 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
     let byKeyboard = false;
     let pointerFocus = false;
     let tier = LABEL_TIERS[0]; // the label size in use
-    let allNamed = false; // every year has its label on the scale
+    let apart = tier.gap; // the least space between two names of the row
+    let planned = null; // the stops the layout has set the row to name (null: whichever fit)
+    let allNamed = false; // every year has its label on the scale, beside the active one too
     const measure = document.createElement('canvas').getContext('2d');
     const firstYearIndex = stops.findIndex(stop => stop.kind === 'year');
     const tiers = stops.some(stop => stop.sira > 1) ? EK_TIERS : LABEL_TIERS;
-    const tickText = (i, t) => satirYazisi(stops[i], t, i === firstYearIndex);
-    // What the handle prints on a stop: its label, short where the row is ("Tarihsiz", ’36).
-    const activeText = (i, t = tier) => (t.short && i !== firstYearIndex ? shortYear(stops[i].label) : stops[i].label);
+    // A stop that is the next map of its year: its name ends in a numeral.
+    const sonraki = i => stops[i].sira > 1;
+    // One that follows a map of its own year: the row writes it by its numeral alone.
+    const ardil = i => sonraki(i) && i > 0 && stops[i - 1].year === stops[i].year;
+    const rowParts = (i, t) => satirParcalari(stops[i], t, i === firstYearIndex, ardil(i));
+    // What the handle prints on a stop: its name, short where the row is ("Tarihsiz", ’36), and
+    // after it the numeral of a year's next map (["’28", "III"]).
+    const activeParts = (i, t = tier) => {
+        const [ad, ek] = adParcalari(stops[i]);
+        return [t.short && i !== firstYearIndex ? shortYear(ad) : ad, ek];
+    };
 
     input.min = '0';
     input.max = String(stops.length - 1);
     input.step = '1';
     input.value = String(index);
 
-    // The width of a stop's name in the row, at the size the row prints it. Widths are kept to
-    // the fraction of a pixel: rounded up, 38 names take some 20 px the narrow rows do not have.
-    function labelWidth(i, t = tier) {
-        measure.font = `400 ${yaziBoyu(stops[i], t)}px Jost, sans-serif`;
-        return measure.measureText(tickText(i, t)).width;
+    // The width of a numeral at a size and weight, from its first stroke to its last: the
+    // letters stand `aralik` apart.
+    function ekWidth(ek, px, weight) {
+        measure.font = `${weight} ${px}px Jost, sans-serif`;
+        return measure.measureText(ek).width + (ek.length - 1) * ROMEN.aralik * px;
     }
 
-    // The width of a stop's name when it is the active one.
-    function activeWidth(i, t = tier) {
-        measure.font = `${ACTIVE_WEIGHT} ${t.active}px Jost, sans-serif`;
-        return measure.measureText(activeText(i, t)).width;
+    // The width of a name in its two parts: the year at `px` and `weight`, and the numeral at
+    // its small capital, a thin space after the year. Widths are kept to the fraction of a
+    // pixel: rounded up, 38 names take some 20 px the narrow rows do not have.
+    function nameWidth([ad, ek], px, weight, ekWeight) {
+        measure.font = `${weight} ${px}px Jost, sans-serif`;
+        const w = ad ? measure.measureText(ad).width : 0;
+        if (!ek) return w;
+        const kucuk = ekBoyu(px);
+        return (ad ? w + ROMEN.ara * kucuk : 0) + ekWidth(ek, kucuk, ekWeight);
     }
+
+    // The width of a stop's name in the row, at the size the row prints it.
+    const labelWidth = (i, t = tier) => nameWidth(rowParts(i, t), t.size, 400, ROMEN.agirlik);
+    // The width of a stop's name when it is the active one: the year, and the numeral of a
+    // next map after it.
+    const activeWidth = (i, t = tier) => nameWidth(activeParts(i, t), t.active, ACTIVE_WEIGHT, ROMEN.koyu);
+
+    // The space two names of the row keep: `gap`, and at least EK_APART where a numeral
+    // follows a numeral.
+    const spaced = (a, b, gap) => (sonraki(Math.min(a, b)) && ardil(Math.max(a, b)) ? Math.max(gap, EK_APART) : gap);
+    // The room the names of stops a and b (wa and wb wide) need to stand `gap` apart. A name
+    // at an end is pushed inwards when half of it is wider than the padding.
+    const push = w => Math.max(0, w / 2 + 1 - PAD);
+    const between = (a, b, wa, wb, gap) => (wa + wb) / 2 + gap
+        + (a === 0 ? push(wa) : 0) + (b === stops.length - 1 ? push(wb) : 0);
 
     // The first size at which every year fits beside its neighbours, with the positions it gives.
     function fitLabels() {
         for (const t of tiers) {
             const widths = stops.map((stop, i) => labelWidth(i, t));
             const actives = stops.map((stop, i) => activeWidth(i, t));
-            const last = widths.length - 1;
-            // A label at an end is pushed inwards when half of it is wider than the padding.
-            const push = w => Math.max(0, w / 2 + 1 - PAD);
-            const between = (i, a, b, gap) => (a + b) / 2 + gap
-                + (i === 0 ? push(a) : 0) + (i === last - 1 ? push(b) : 0);
             // Gap i holds its two years as they are, and with either of them as the active one.
             const room = widths.slice(1).map((w, i) => Math.max(
-                between(i, widths[i], w, t.gap),
-                between(i, actives[i], w, t.near),
-                between(i, widths[i], actives[i + 1], t.near)
+                between(i, i + 1, widths[i], w, spaced(i, i + 1, t.gap)),
+                between(i, i + 1, actives[i], w, t.near),
+                between(i, i + 1, widths[i], actives[i + 1], t.near)
             ));
             const positions = fitPositions(stops, width, thisYear, room);
             if (positions) return { tier: t, positions };
         }
         return null;
+    }
+
+    // r15: no size leaves every name room beside the active one. The row is then set in the
+    // smallest size for the names as they stand at rest, as far apart as the track lets them
+    // stand between `near` and `gap`; an active name that is wider than its place in the row
+    // covers a neighbour or two there, and paint() takes those out. Where even that is too
+    // much, the numerals give way, the highest first (every V, then every IV …): their ticks
+    // stay, STEP from the next. A track narrower still names as many years as fit.
+    // Returns the positions, the space the names keep, and the stops that have a name (null:
+    // whichever fit, see chooseLabels).
+    function restPositions(t) {
+        const widths = stops.map((stop, i) => labelWidth(i, t));
+        const last = stops.length - 1;
+        const isBreak = i => stops[i].kind === 'undated' || stops[i + 1].kind === 'undated';
+        // The room of every gap when the stops in `named` keep their names: two names that
+        // follow each other share what they need among the gaps between them.
+        const room = (named, gap) => {
+            const out = [];
+            for (let k = 1; k < named.length; k++) {
+                const a = named[k - 1];
+                const b = named[k];
+                const need = between(a, b, widths[a], widths[b], spaced(a, b, gap)) / (b - a);
+                const each = b - a > 1 ? Math.max(STEP, need) : need;
+                // The break beside the undated pile sets it apart from the scale.
+                for (let i = a; i < b; i++) out.push(isBreak(i) ? Math.max(BREAK, each) : each);
+            }
+            return out;
+        };
+        const place = (named, gap) => fitPositions(stops, width, thisYear, room(named, gap));
+        const all = stops.map((stop, i) => i);
+        const levels = [...new Set(all.filter(ardil).map(i => stops[i].sira))].sort((a, b) => b - a);
+        const tries = [all, ...levels.map(level => all.filter(i => i === last || !(ardil(i) && stops[i].sira >= level)))];
+        for (const named of tries) {
+            let positions = place(named, t.near);
+            if (!positions) continue;
+            let gap = t.near;
+            const widest = place(named, t.gap);
+            if (widest) return { positions: widest, gap: t.gap, named };
+            // The widest space between t.near and t.gap that still fits, to a hundredth of a pixel.
+            for (let over = t.gap; over - gap > HAIR;) {
+                const mid = (gap + over) / 2;
+                const fit = place(named, mid);
+                if (fit) {
+                    gap = mid;
+                    positions = fit;
+                } else {
+                    over = mid;
+                }
+            }
+            return { positions, gap, named };
+        }
+        return { positions: tightPositions(room(tries[tries.length - 1], t.near), width), gap: t.near, named: null };
     }
 
     function boxFor(i) {
@@ -307,15 +417,24 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         return { left: centre - w / 2, right: centre + w / 2, centre };
     }
 
-    const clash = (a, b, gap = tier.gap) => a.left < b.right + gap && b.left < a.right + gap;
+    // Two boxes nearer than `gap`. Positions are sums of fractions of a pixel, so names set
+    // exactly `gap` apart (restPositions) may come out a hair short of it: that is no clash.
+    const clash = (a, b, gap) => a.left < b.right + gap - HAIR && b.left < a.right + gap - HAIR;
+    // Two names of the row that have no room side by side.
+    const meet = (i, j) => clash(labelBoxes[i], labelBoxes[j], spaced(i, j, apart));
 
-    // Labels that are always on: the two ends first, then whichever stop is farthest from the
-    // labels already placed, until nothing more fits.
+    // Labels that are always on: the ones the layout has set the row for (`planned`); on a
+    // track with room for no such row the two ends first, then whichever stop is farthest from
+    // the labels already placed, until nothing more fits.
     function chooseLabels() {
-        const boxes = stops.map((stop, i) => boxFor(i));
+        labelBoxes = stops.map((stop, i) => boxFor(i));
+        if (planned) {
+            baseLabels = new Set(planned);
+            return;
+        }
         const chosen = [];
         const tryAdd = i => {
-            if (chosen.some(j => clash(boxes[i], boxes[j]))) return false;
+            if (chosen.some(j => meet(i, j))) return false;
             chosen.push(i);
             return true;
         };
@@ -324,16 +443,16 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         if (stops[0].kind === 'undated') tryAdd(0);
         const firstYear = stops.findIndex(stop => stop.kind === 'year');
         if (firstYear !== -1) tryAdd(firstYear);
-        // r13: the years first, then the next maps of a year ("-2"), and those only beside a
-        // year that has its name, so a number never stands where its year has no room.
-        const sonraki = i => stops[i].sira > 1;
-        const yiliVar = i => chosen.some(j => stops[j].year === stops[i].year && !sonraki(j));
+        // r13: the years first, then the next maps of a year ("II"), and each only after the
+        // map before it: a numeral never stands where its year has no room, and the count is
+        // never broken ("’28 III" without its II).
+        const oncekiVar = i => chosen.includes(i - 1) && stops[i - 1].year === stops[i].year;
         for (const ikinci of [false, true]) for (;;) {
             let best = -1;
             let bestDistance = -1;
             for (let i = 0; i < stops.length; i++) {
-                if (chosen.includes(i) || sonraki(i) !== ikinci || (ikinci && !yiliVar(i))) continue;
-                if (chosen.some(j => clash(boxes[i], boxes[j]))) continue;
+                if (chosen.includes(i) || ardil(i) !== ikinci || (ikinci && !oncekiVar(i))) continue;
+                if (chosen.some(j => meet(i, j))) continue;
                 const distance = Math.min(...chosen.map(j => Math.abs(xs[i] - xs[j])));
                 if (distance > bestDistance) {
                     bestDistance = distance;
@@ -344,13 +463,15 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
             chosen.push(best);
         }
         baseLabels = new Set(chosen);
-        labelBoxes = boxes;
     }
 
     function handleContent(stop) {
         const multi = secilebilir(stop);
         // r5: no count and no arrow; a year with images to choose from only says so to CSS.
-        handleText.textContent = activeText(stops.indexOf(stop));
+        const [ad, ek] = activeParts(stops.indexOf(stop));
+        handleText.textContent = ad;
+        handleEk.textContent = ek;
+        handleEk.hidden = !ek;
         handle.classList.toggle('cetvel__tutamak--secilebilir', multi);
     }
 
@@ -373,18 +494,21 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         if (fit) {
             tier = fit.tier;
             xs = fit.positions;
+            apart = tier.gap;
+            planned = stops.map((stop, i) => i);
         } else {
-            tier = tiers[tiers.length - 1];
-            // The break beside the undated pile is wide enough to print "?" next to the first year.
-            let breakGap = BREAK;
-            if (stops.length > 1 && stops[0].kind === 'undated') {
-                breakGap = Math.max(BREAK, Math.ceil(labelWidth(0) / 2 + labelWidth(1) / 2 + LABEL_GAP + 2));
-            }
-            xs = stopPositions(stops, width, thisYear, breakGap);
+            // The active year is no larger than the others there: it takes no room from them.
+            const smallest = tiers[tiers.length - 1];
+            tier = { ...smallest, active: smallest.size };
+            const rest = restPositions(tier);
+            xs = rest.positions;
+            apart = rest.gap;
+            planned = rest.named;
         }
         root.style.setProperty('--etiket', `${tier.size}px`);
         root.style.setProperty('--etkin', `${tier.active}px`);
-        root.style.setProperty('--ek', `${tier.ek ? Math.max(EK_MIN, tier.ek) : tier.size}px`);
+        root.style.setProperty('--ek', `${ekBoyu(tier.size)}px`);
+        root.style.setProperty('--etkin-ek', `${ekBoyu(tier.active)}px`);
         chooseLabels();
         measureHandles();
 
@@ -431,14 +555,22 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
                 group.appendChild(sheet);
                 sheets.push(sheet);
             }
-            // The year stands just over its tick.
+            // The year stands just over its tick. A name with a numeral is set from its left
+            // edge: the space after its last letter (letter-spacing) is then no part of its place.
+            const [ad, ek] = rowParts(i, tier);
             const text = svg('text', {
-                x: labelBoxes[i].centre,
+                x: ek ? labelBoxes[i].left : labelBoxes[i].centre,
                 y: base - RISE,
-                'text-anchor': 'middle',
-                class: `cetvel__etiket${ekMi(stop, tier) ? ' cetvel__etiket--ek' : ''}`
+                'text-anchor': ek ? 'start' : 'middle',
+                class: `cetvel__etiket${ek && !ad ? ' cetvel__etiket--ek' : ''}`
             });
-            text.textContent = tickText(i, tier);
+            text.textContent = ad || ek;
+            if (ad && ek) {
+                // "’28 III" where the numeral has no map of its year before it.
+                const numeral = svg('tspan', { dx: ROMEN.ara * ekBoyu(tier.size), class: 'cetvel__etiket--ek' });
+                numeral.textContent = ek;
+                text.appendChild(numeral);
+            }
             group.appendChild(text);
             drawing.appendChild(group);
             return { group, sheets, text };
@@ -457,26 +589,38 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         // all fit (a very narrow track), the scale names the ones that do: those under the
         // active one first, then the always-on ones, then the nearest to the handle.
         const shown = [];
-        const active = handleBox(index, xs[index]);
+        // The place the active name takes in the row: its letters, and `near` clear of them on
+        // either side, as in the rows that name every stop.
+        const box = handleBox(index, xs[index]);
+        const half = activeWidth(index) / 2;
+        const active = { left: box.centre - half, right: box.centre + half };
         const fits = i => i !== index && !shown.includes(i)
-            && (allNamed || (!clash(labelBoxes[i], active, 0)
-                && !shown.some(j => clash(labelBoxes[i], labelBoxes[j]))));
+            && (allNamed || (!clash(labelBoxes[i], active, tier.near) && !shown.some(j => meet(i, j))));
         altta.forEach((ordinals, i) => {
             if (fits(i)) shown.push(i);
         });
         stops.forEach((stop, i) => {
             if (baseLabels.has(i) && fits(i)) shown.push(i);
         });
+        // The room the active year has taken goes to the years beside it. A numeral the row
+        // has no room for at rest is not brought in here: it would come and go with the needle.
+        const spare = i => i >= 0 && i < stops.length && !ardil(i) && fits(i);
         for (let step = 1; step < stops.length; step++) {
-            if (index + step < stops.length && fits(index + step)) shown.push(index + step);
-            if (index - step >= 0 && fits(index - step)) shown.push(index - step);
+            if (spare(index + step)) shown.push(index + step);
+            if (spare(index - step)) shown.push(index - step);
         }
+        // r15: a numeral stands only by a year that has its name, in the row or on the handle
+        // ("’33 · II" would read as a second map of 1933). The ones laid under the active year
+        // keep their names whatever happens.
+        const yili = i => stops[i].year === stops[index].year
+            || shown.some(j => !ardil(j) && stops[j].year === stops[i].year);
+        const named = new Set(shown.filter(i => !ardil(i) || altta.has(i) || yili(i)));
         nodes.forEach((node, i) => {
             const isActive = i === index;
             const under = !isActive && altta.get(i);
             node.group.classList.toggle('etkin', isActive);
             node.group.classList.toggle('altta', Boolean(under));
-            node.text.classList.toggle('gizli', !shown.includes(i));
+            node.text.classList.toggle('gizli', !named.has(i));
             node.sheets.forEach(sheet => {
                 sheet.classList.toggle('secili', isActive && picks[i].length > 0);
                 sheet.classList.toggle('altta', Boolean(under) && under.length > 0);

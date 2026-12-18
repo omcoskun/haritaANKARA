@@ -2,6 +2,8 @@ import React from 'react';
 import './NoktaSorgu.css';
 import Ikon from './Ikon';
 import Onizleme from './Onizleme';
+import DurakAdi from './DurakAdi';
+import { ekYazisi, sesliAd } from './romen';
 import { sheetName, sheetSub } from './katalog';
 import { YAKLASIK, filtreMetni, sayiMetni } from './NoktaSorgu';
 
@@ -49,7 +51,9 @@ export function NoktaSonuclari({ acik, gruplar, secili = [], onSec, onKapat, onK
                 <div className="nokta__liste" id="nokta-liste">
                     {gruplar.map(({ index, stop, layers }) => (
                         <section className="nokta__grup" key={stop.key} aria-labelledby={`nokta-yil-${index}`}>
-                            <h3 className="nokta__yil" id={`nokta-yil-${index}`}>{stop.label}</h3>
+                            <h3 className="nokta__yil" id={`nokta-yil-${index}`} aria-label={ekYazisi(stop) ? sesliAd(stop) : undefined}>
+                                <DurakAdi stop={stop} koyu />
+                            </h3>
                             <ul className="nokta__satirlar">
                                 {layers.map(layer => {
                                     const acikMi = acikIdler.has(layer.id);

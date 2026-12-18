@@ -38,6 +38,13 @@
     --y-govde: 15px;
     --y-baslik: 17px;
     --y-yil: 30px;
+    /* r15: the Roman numeral of a year's next map ("1928 III"), set as a small capital of the
+       year: see .romen. romen.js keeps the same numbers (ROMEN) for the ruler to measure by. */
+    --romen-oran: 0.72;
+    --romen-aralik: 0.08em;
+    --romen-ara: 0.24em;
+    --romen-agirlik: 500;
+    --romen-koyu: 700;
 
     /* space */
     --b1: 4px;
@@ -64,6 +71,26 @@
 *::before,
 *::after {
     box-sizing: border-box;
+}
+
+/* r15: the Roman numeral after a year, "1928 III": Jost's own capitals as small capitals. It is
+   smaller than its year and a weight heavier, so its strokes are as thick as the year's; its
+   letters stand a little apart, and the space after the last one is taken back. Beside a year
+   in ink (.romen--koyu) it is heavier again. */
+.romen {
+    margin: 0 calc(-1 * var(--romen-aralik)) 0 var(--romen-ara);
+    font-size: calc(1em * var(--romen-oran));
+    font-weight: var(--romen-agirlik);
+    letter-spacing: var(--romen-aralik);
+}
+
+.romen--koyu {
+    font-weight: var(--romen-koyu);
+}
+
+/* A year and its numeral stay on one line (DurakAdi.jsx). */
+.durak-adi {
+    white-space: nowrap;
 }
 
 html,
@@ -1322,6 +1349,7 @@ symbol .kalin {
 .serit {
     --serit-kutu: 64px;
     --serit-secili: 96px;
+    --serit-ek: 12px;
     --serit-solma: 24px;
     position: relative;
     display: none;
@@ -1383,6 +1411,13 @@ symbol .kalin {
 
 .serit__liste > li.secili {
     width: var(--serit-secili);
+}
+
+/* r15: a counted year on the map ("1939 III") is longer than a year by its numeral. Its box
+   makes room for it (--serit-ek), so the year stays as large as any other and clear of the
+   years beside it. */
+.serit__liste > li.secili.sayili {
+    width: calc(var(--serit-secili) + var(--serit-ek));
 }
 
 /* The wider box of the year on the map, at an end of the belt, still comes under the needle. */
@@ -1450,6 +1485,13 @@ symbol .kalin {
     font-weight: 500;
     letter-spacing: -0.01em;
     color: var(--murekkep);
+}
+
+/* r15: wherever the year is in ink and heavier, its numeral is too. */
+.serit__yil.secili .romen,
+.serit__yil.altta .romen,
+.serit__liste > li.ortada .serit__yil .romen {
+    font-weight: var(--romen-koyu);
 }
 
 .serit__yil.secili::after {
@@ -1682,10 +1724,17 @@ symbol .kalin {
     transition: opacity var(--hiz-1) linear;
 }
 
-/* r14: the number of a year's next map ("2", "3") is the lesser label: smaller than the years
-   (--ek, cetvelCizimi.js), in the same grey and on the same line of writing. */
+/* r14: the number of a year's next map is the lesser label: smaller than the years (--ek,
+   cetvelCizimi.js), in the same grey and on the same line of writing.
+   r15: it is a Roman numeral ("II", "III"), set as .romen is. */
 .cetvel__etiket--ek {
     font-size: var(--ek, 10px);
+    font-weight: var(--romen-agirlik);
+    letter-spacing: var(--romen-aralik);
+}
+
+.cetvel__durak.altta .cetvel__etiket--ek {
+    font-weight: var(--romen-koyu);
 }
 
 .cetvel__etiket.gizli {
@@ -1748,6 +1797,14 @@ symbol .kalin {
     content: '';
     display: inline-block;
     height: 22px;
+}
+
+/* r15: the numeral of a year's next map after the active year ("’28 III"), on the same line of
+   writing: a .romen at the size the ruler gives it (--etkin-ek: never smaller than the
+   numerals of the row). */
+.cetvel__tutamak-ek {
+    font-size: var(--etkin-ek, 14px);
+    font-weight: var(--romen-koyu);
 }
 
 .cetvel__igne.yerlesiyor,
