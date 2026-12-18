@@ -3,6 +3,7 @@
 import { layers as KATALOG, LAYER_CATEGORIES, formatLayerYear } from '../data/layers';
 import { buildTimeline, categoryShortLabel, candidateDisplayName } from '../utils/timeline';
 import { pileOf } from './grup';
+import { AYARLAR } from './ayarlar';
 
 export { KATALOG };
 
@@ -16,14 +17,34 @@ export const UNDATED_KEY = 'tarihsiz';
  *   pile   the sheets in drawing order: largest first (lowest), smallest on top
  *   together  a year whose sheets show different ground opens with all of them at once (grup.js);
  *          the undated sheets share no moment and always take turns
+ *   sira   r13 (haritaBasina): every sheet is a stop of its own, in catalog order within its
+ *          year; the first keeps the year ("1924"), the next ones count on ("1924-2", sira 2).
+ *          A year's first stop has sira 1 when the year has more than one sheet, else none.
  */
-export function buildStops(catalog) {
+export function buildStops(catalog, haritaBasina = AYARLAR.haritaBasinaDurak) {
     const stops = [];
     const undated = catalog.filter(layer => layer.year === null);
     if (undated.length) {
         stops.push({ key: UNDATED_KEY, kind: 'undated', label: 'Tarihsiz', tick: '?', year: null, layers: undated, count: undated.length, pile: pileOf(undated).sheets, together: false });
     }
     buildTimeline(catalog).forEach(group => {
+        if (haritaBasina) {
+            group.layers.forEach((layer, n) => {
+                const name = n === 0 ? String(group.year) : `${group.year}-${n + 1}`;
+                stops.push({
+                    key: name,
+                    kind: 'year',
+                    year: group.year,
+                    label: `${layer.yearApproximate ? '~' : ''}${name}`,
+                    layers: [layer],
+                    count: 1,
+                    pile: [layer],
+                    together: false,
+                    ...(group.layers.length > 1 ? { sira: n + 1 } : {})
+                });
+            });
+            return;
+        }
         const pile = pileOf(group.layers);
         stops.push({
             key: String(group.year),

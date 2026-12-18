@@ -71,8 +71,8 @@ describe('yerelEylem', () => {
         // maps are made up here.
         expect(yerelEylem({ layers: [{ category: HARITA }, { category: HARITA }] })).toBe('Harita seç');
         expect(yerelEylem(STOPS[stopIndexByKey('1960')])).toBe(null);
-        // r6: 1924 and 1925 (its Ottoman original) are a sheet each now.
-        expect(yerelEylem(STOPS[stopIndexByKey('1924')])).toBe(null);
+        // r13: 1924 holds the city map and its Ottoman original again.
+        expect(yerelEylem(STOPS[stopIndexByKey('1924')])).toBe('Harita seç');
         expect(yerelEylem(STOPS[stopIndexByKey('1928')])).toBe('Plan seç');
     });
 

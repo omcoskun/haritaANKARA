@@ -255,10 +255,10 @@ const layerDefinitions = [
         source: "mapbox://ibrahimsaricicek.ankara-1924-orijinal",
         minzoom: 0,
         maxzoom: 22,
-        // The Ottoman original of the 1924 map, shown as 1925 (the user's decision, r6): a stop of
-        // its own on the row of years. Its link name moved with it (baglantiAdi.js).
-        displayName: "1925 (orijinal)",
-        shortName: "1925 (orijinal)",
+        // The Ottoman original of the 1924 map. Shown as 1925 in r6-r12; back in 1924 since r13
+        // (the user's decision), as the second map of that year (1924-2 on the ruler).
+        displayName: "1924 (orijinal)",
+        shortName: "1924 (orijinal)",
         originalImage: originalImage("1924_orj.jpg"),
         category: MAP_CONSTANTS.MAP_TXT
     },

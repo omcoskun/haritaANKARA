@@ -228,24 +228,25 @@ describe('short names', () => {
         });
     });
 
-    // r6: the Ottoman original of 1924 is shown as 1925 and its link name moved with it.
-    it('writes the Ottoman original as 1925 and still opens the links shared as 1924-2', () => {
-        expect(STOPS[stopIndexOf(layerById('ankara-1924-orijinal'))].key).toBe('1925');
-        expect(adOf('ankara-1924-orijinal')).toBe('1925');
-        expect(kimlikOf('1925')).toBe('ankara-1924-orijinal');
+    // r13: the Ottoman original is back in 1924 and written 1924-2 again; the links shared while
+    // it stood in 1925 (r6-r12) keep opening it.
+    it('writes the Ottoman original as 1924-2 and still opens the links shared as 1925', () => {
+        expect(STOPS[stopIndexOf(layerById('ankara-1924-orijinal'))].key).toBe('1924');
+        expect(adOf('ankara-1924-orijinal')).toBe('1924-2');
         expect(kimlikOf('1924-2')).toBe('ankara-1924-orijinal');
+        expect(kimlikOf('1925')).toBe('ankara-1924-orijinal');
         ['1925', '1924-2', 'ankara-1924-orijinal'].forEach(token => {
             const result = okuBaglanti(`#v=1&m=14/39.93/32.85&l=${token}*75`);
-            expect(STOPS[result.stop].key, token).toBe('1925');
+            expect(STOPS[result.stop].key, token).toBe('1924');
             expect(result.sheets, token).toEqual(['ankara-1924-orijinal']);
             expect(result.opacity, token).toBe(75);
         });
-        const yazilan = yazBaglanti({ view: { center: [32.85, 39.93], zoom: 14 }, stop: stopIndexByKey('1925'), sheets: ['ankara-1924-orijinal'] });
-        expect(yazilan).toBe('#v=1&m=14/39.93/32.85&l=1925');
-        // An old link with both 1924 maps on one side opens them as two years, the original on top.
-        const eski = okuBaglanti('#v=1&m=14/39.93/32.85&l=1924,1924-2*75');
-        expect(eski).toMatchObject({ stop: stopIndexByKey('1925'), sheets: ['ankara-1924-orijinal'], opacity: 75 });
-        expect(eski.altta).toEqual([{ index: stopIndexByKey('1924'), sheets: ['ibrahimsaricicek-1924'], opacity: 100 }]);
+        const yazilan = yazBaglanti({ view: { center: [32.85, 39.93], zoom: 14 }, stop: stopIndexByKey('1924'), sheets: ['ankara-1924-orijinal'] });
+        expect(yazilan).toBe('#v=1&m=14/39.93/32.85&l=1924-2');
+        // A link with both 1924 maps opens them in their one year, each with its own strength.
+        const ikisi = okuBaglanti('#v=1&m=14/39.93/32.85&l=1924,1924-2*75');
+        expect(ikisi).toMatchObject({ stop: stopIndexByKey('1924'), sheets: ['ibrahimsaricicek-1924', 'ankara-1924-orijinal'], altta: [] });
+        expect(ikisi.opak).toEqual({ 'ibrahimsaricicek-1924': 100, 'ankara-1924-orijinal': 75 });
     });
 
     it('counts a sheet once when a link holds both of its names', () => {

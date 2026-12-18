@@ -35,6 +35,20 @@ const LABEL_TIERS = [
     { size: 12, active: 14, gap: 4, near: 2, short: true },
     { size: 11, active: 13, gap: 4, near: 2, short: true }
 ];
+// r13 (AYARLAR.haritaBasinaDurak): a year with several maps has a stop for each, 1924 and 1924-2.
+// Written out they rarely fit, so the row writes the next maps of a year by their number alone
+// ("1928 -2 -3", `ek`), first with the years whole, then as ’28; the active one is always
+// written as its label says (1928-3, ’28-3).
+const EK_TIERS = [
+    { size: 15, active: 20, gap: 8, near: 6, short: false },
+    { size: 14, active: 19, gap: 6, near: 5, short: false, ek: true },
+    { size: 13, active: 18, gap: 5, near: 5, short: false, ek: true },
+    { size: 12, active: 16, gap: 5, near: 4, short: false, ek: true },
+    { size: 13, active: 17, gap: 5, near: 4, short: true, ek: true },
+    { size: 12, active: 16, gap: 4, near: 4, short: true, ek: true },
+    { size: 12, active: 14, gap: 4, near: 2, short: true, ek: true },
+    { size: 11, active: 13, gap: 3, near: 2, short: true, ek: true }
+];
 const LABEL_GAP = 8;
 const ACTIVE_WEIGHT = 600;
 const RISE = 9; // the years stand this far over the baseline, clear of the 5 px ticks
@@ -164,8 +178,17 @@ export function fitPositions(stops, width, thisYear, room, breakGap = BREAK) {
     return positions;
 }
 
-// 1936 -> ’36, ~1930 -> ~’30; "Bugün" and "?" stay as they are.
-export const shortYear = text => String(text).replace(/^(~?)\d{2}(\d{2})$/, '$1’$2');
+// 1936 -> ’36, ~1930 -> ~’30, 1924-2 -> ’24-2; "Bugün" and "?" stay as they are.
+export const shortYear = text => String(text).replace(/^(~?)\d{2}(\d{2})(-\d+)?$/, '$1’$2$3');
+
+// What the row prints under a stop at a label size: the tick or the label, ’36 where the size
+// is short (never the first year), and the next maps of a year by their number alone ("-2")
+// where the size says `ek` (r13).
+export function satirYazisi(stop, t, ilk = false) {
+    if (t.ek && stop.sira > 1) return `-${stop.sira}`;
+    const text = stop.tick === undefined ? stop.label : stop.tick;
+    return t.short && !ilk ? shortYear(text) : text;
+}
 
 // A year with several images: its handle names how many and opens the selector when tapped.
 export const secilebilir = stop => Boolean(stop) && stop.count > 1;
@@ -214,10 +237,8 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
     let allNamed = false; // every year has its label on the scale
     const measure = document.createElement('canvas').getContext('2d');
     const firstYearIndex = stops.findIndex(stop => stop.kind === 'year');
-    const tickText = (i, t) => {
-        const text = stops[i].tick === undefined ? stops[i].label : stops[i].tick;
-        return t.short && i !== firstYearIndex ? shortYear(text) : text;
-    };
+    const tiers = stops.some(stop => stop.sira > 1) ? EK_TIERS : LABEL_TIERS;
+    const tickText = (i, t) => satirYazisi(stops[i], t, i === firstYearIndex);
     const tickOf = stop => tickText(stops.indexOf(stop), tier);
     // What the handle prints on a stop: its label, short where the row is ("Tarihsiz", ’36).
     const activeText = (i, t = tier) => (t.short && i !== firstYearIndex ? shortYear(stops[i].label) : stops[i].label);
@@ -240,7 +261,7 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
 
     // The first size at which every year fits beside its neighbours, with the positions it gives.
     function fitLabels() {
-        for (const t of LABEL_TIERS) {
+        for (const t of tiers) {
             const widths = stops.map((stop, i) => labelWidth(tickText(i, t), t));
             const actives = stops.map((stop, i) => activeWidth(i, t));
             const last = widths.length - 1;
@@ -290,11 +311,15 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         if (stops[0].kind === 'undated') tryAdd(0);
         const firstYear = stops.findIndex(stop => stop.kind === 'year');
         if (firstYear !== -1) tryAdd(firstYear);
-        for (;;) {
+        // r13: the years first, then the next maps of a year ("-2"), and those only beside a
+        // year that has its name, so a number never stands where its year has no room.
+        const sonraki = i => stops[i].sira > 1;
+        const yiliVar = i => chosen.some(j => stops[j].year === stops[i].year && !sonraki(j));
+        for (const ikinci of [false, true]) for (;;) {
             let best = -1;
             let bestDistance = -1;
             for (let i = 0; i < stops.length; i++) {
-                if (chosen.includes(i)) continue;
+                if (chosen.includes(i) || sonraki(i) !== ikinci || (ikinci && !yiliVar(i))) continue;
                 if (chosen.some(j => clash(boxes[i], boxes[j]))) continue;
                 const distance = Math.min(...chosen.map(j => Math.abs(xs[i] - xs[j])));
                 if (distance > bestDistance) {
@@ -336,7 +361,7 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
             tier = fit.tier;
             xs = fit.positions;
         } else {
-            tier = LABEL_TIERS[LABEL_TIERS.length - 1];
+            tier = tiers[tiers.length - 1];
             // The break beside the undated pile is wide enough to print "?" next to the first year.
             let breakGap = BREAK;
             if (stops.length > 1 && stops[0].kind === 'undated') {

@@ -48,7 +48,7 @@ const groupFor = year => timeline.find(group => group.year === year);
 describe('buildTimeline', () => {
     test('groups the catalog years in order without duplicates', () => {
         expect(timelineYearKeys(timeline)).toEqual([
-            1924, 1925, 1928, 1929, 1932, 1933, 1934, 1936, 1937, 1938, 1939, 1940,
+            1924, 1928, 1929, 1932, 1933, 1934, 1936, 1937, 1938, 1939, 1940,
             1950, 1957, 1960, 1965, 1967, 1972, 1975, 1982, 1998, 2000, 2011, 2018
         ]);
         expect(TODAY_KEY).toBe('today');
@@ -180,8 +180,8 @@ describe('previous and next with Bugün', () => {
         expect(timelineNavKey(timeline, null, TODAY_KEY, -1)).toBe(2018);
         expect(timelineNavKey(timeline, null, TODAY_KEY, 1)).toBeNull();
         expect(timelineNavKey(timeline, null, 1924, -1)).toBeNull();
-        expect(timelineNavKey(timeline, null, 1924, 1)).toBe(1925); // r6: the Ottoman original is 1925
-        expect(timelineNavKey(timeline, null, 1925, 1)).toBe(1928);
+        // r13: the Ottoman original is back in 1924 (1925 in r6-r12).
+        expect(timelineNavKey(timeline, null, 1924, 1)).toBe(1928);
     });
 
     test('respects the active category filter', () => {

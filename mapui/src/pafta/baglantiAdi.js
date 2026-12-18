@@ -3,7 +3,7 @@
 // were shared with them keep opening. A name in use is never changed or given to another sheet.
 const ADLAR = {
     'ibrahimsaricicek-1924': '1924',
-    'ankara-1924-orijinal': '1925',
+    'ankara-1924-orijinal': '1924-2',
     'ankara-jansen-22584': '1928-yenisehir',
     'ankara-jansen-4000': '1928-imar',
     'ankara-jansen-angora': '1928-angora',
@@ -30,7 +30,7 @@ const ADLAR = {
     'ibrahimsaricicek-uybadin': '1957-plan',
     'ankara-1957-hava': '1957-hava',
     'ibrahimsaricicek-1960': '1960',
-        'ibrahimsaricicek-1967': '1967',
+    'ibrahimsaricicek-1967': '1967',
     'ibrahimsaricicek-1972': '1972',
     'ankara-hacettepe': '1975',
     'ibrahimsaricicek-1982': '1982',
@@ -42,12 +42,12 @@ const ADLAR = {
 };
 
 // Names a sheet went by before it got its year; links shared with them keep opening.
-// '1924-2': the Ottoman original while it stood in 1924, before it was shown as 1925 (r6).
+// '1925': the Ottoman original while it was shown as 1925 (r6-r12); since r13 it is 1924-2 again.
 // '1930' and '1960-2': the Umumi İnşaat Planı and the 1/15000 Ankara map while their years were
 // estimates (~1930, 1960'lar), before they got 1933 and 1950 (r11).
 const ESKI_ADLAR = {
     resimli: 'ankara-resimli-eglenceli',
-    '1924-2': 'ankara-1924-orijinal',
+    1925: 'ankara-1924-orijinal',
     1930: 'ankara-1930-umumi-insaat',
     '1960-2': 'ankara-1960s'
 };

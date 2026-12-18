@@ -12,5 +12,10 @@ export default defineConfig({
     },
     build: {
         outDir: 'build'
+    },
+    test: {
+        // r13: the suites written before it describe a year's maps on one stop; they keep that
+        // setting (haritaBasinaDurak false). katalog.haritaBasina.test.js tests the site's own.
+        setupFiles: ['./src/testAyarlari.js']
     }
 });

@@ -26,7 +26,8 @@ describe('YilSeridi', () => {
         expect(html.match(/aria-current="true"/g)).toHaveLength(1);
         expect(html.match(/tabindex="0"/g)).toHaveLength(1);
         expect(html).toContain('<li class="secili"><button type="button" class="serit__yil secili" tabindex="0" aria-current="true" aria-label="1950, 2 görüntü"><span class="serit__etiket">1950</span></button></li>');
-        expect(render({ index: stopIndexByKey('1924') })).toContain('tabindex="0" aria-current="true"><span class="serit__etiket">1924</span>');
+        // r13: 1924 has its Ottoman original again.
+        expect(render({ index: stopIndexByKey('1924') })).toContain('tabindex="0" aria-current="true" aria-label="1924, 2 görüntü"><span class="serit__etiket">1924</span>');
         expect(render({ index: stopIndexByKey('1960') })).toContain('tabindex="0" aria-current="true"><span class="serit__etiket">1960</span>');
         expect(render({ index: Y1950, ...acar })).toContain('aria-label="1950, 2 görüntü" aria-expanded="false"');
     });

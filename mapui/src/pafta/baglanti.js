@@ -14,7 +14,8 @@ import { ESKI_AD_LISTESI, adOf, kimlikOf } from './baglantiAdi';
 // written `yil-1939`, which only a together stop accepts.
 const YIL_PREFIX = 'yil-';
 const YAZILAN = KATALOG.map(layer => adOf(layer.id));
-const YIL_TOKENS = STOPS.filter(stop => stop.together).map(stop => `${YIL_PREFIX}${stop.key}`);
+// r13: where every sheet has a stop of its own, an old whole-year link opens the year's first.
+const YIL_TOKENS = [...new Set(STOPS.filter(stop => stop.together || stop.sira === 1).map(stop => `${YIL_PREFIX}${stop.key}`))];
 const OKUNAN = [...YAZILAN, ...ESKI_AD_LISTESI, ...YIL_TOKENS, ...KATALOG.map(layer => layer.id)];
 const OKUNAN_SET = new Set(OKUNAN);
 
@@ -73,7 +74,10 @@ function readTokenList(hash, key = 'l') {
 function tokenEntry(token) {
     if (token.name.startsWith(YIL_PREFIX)) {
         const index = stopIndexByKey(token.name.slice(YIL_PREFIX.length));
-        if (index === -1 || !STOPS[index].together) return null;
+        if (index === -1) return null;
+        const stop = STOPS[index];
+        if (stop.sira === 1) return { index, whole: false, sheetId: stop.layers[0].id, opacity: token.opacity };
+        if (!stop.together) return null;
         return { index, whole: true, sheetId: null, opacity: token.opacity };
     }
     const layer = layerById(kimlikOf(token.name));

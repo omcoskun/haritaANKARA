@@ -29,14 +29,15 @@ const UNDATED_STOP = buildStops([UNDATED])[0];
 
 describe('stops', () => {
     it('has one stop per year and Bugün last; every sheet has its year', () => {
-        // r6: the Ottoman original of 1924 is a stop of its own, 1925.
-        expect(STOPS).toHaveLength(25);
+        // r13: the Ottoman original is back in 1924 (a stop of its own, 1925, in r6-r12).
+        expect(STOPS).toHaveLength(24);
         expect(STOPS.some(s => s.kind === 'undated')).toBe(false);
         expect(stop('1965')).toMatchObject({ kind: 'year', label: '1965', count: 1 });
         expect(stop('1965').layers.map(l => l.id)).toEqual(['ankara-resimli-eglenceli']);
         expect(STOPS[TODAY]).toMatchObject({ key: 'bugun', kind: 'today', label: 'Bugün', count: 0 });
-        expect(STOPS.map(s => s.label).slice(0, 5)).toEqual(['1924', '1925', '1928', '1929', '1932']);
-        expect(stop('1925').layers.map(l => l.id)).toEqual(['ankara-1924-orijinal']);
+        expect(STOPS.map(s => s.label).slice(0, 5)).toEqual(['1924', '1928', '1929', '1932', '1933']);
+        expect(stop('1924').layers.map(l => l.id)).toEqual(['ibrahimsaricicek-1924', 'ankara-1924-orijinal']);
+        expect(stop('1925')).toBeUndefined();
         expect(stop('1939').layers.map(l => l.id)).toEqual([
             'ibrahimsaricicek-havaUlus',
             'ibrahimsaricicek-havaYenisehir',
@@ -174,7 +175,7 @@ describe('drawOrder', () => {
 describe('seciciEylemi', () => {
     it('names what a year with several images offers', () => {
         expect(seciciEylemi('1939')).toBe('Bölge seç');
-        expect(seciciEylemi(1924)).toBeNull(); // r6: its Ottoman original went to 1925
+        expect(seciciEylemi(1924)).toBe('Harita seç'); // r13: with its Ottoman original again
         expect(seciciEylemi(1925)).toBeNull();
         expect(seciciEylemi(stop('1928'))).toBe('Plan seç');
         expect(seciciEylemi('1950')).toBe('Plan seç'); // r11: a plan and the 1/15000 map
