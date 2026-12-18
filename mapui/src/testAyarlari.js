@@ -6,7 +6,7 @@ import { vi } from 'vitest';
 
 vi.mock('./pafta/ayarlar', async importOriginal => {
     const asil = await importOriginal();
-    // yilKisaltma: the ruler suites were written when narrow rows wrote ’36; the whole-year
+    // yilKisaltma, ekYalniz: the ruler suites were written when narrow rows wrote ’36 and II; the whole-year
     // setting is tested in pafta/cetvelCizimi.test.js (kisaltmali).
-    return { AYARLAR: Object.freeze({ ...asil.AYARLAR, haritaBasinaDurak: false, yilKisaltma: true }) };
+    return { AYARLAR: Object.freeze({ ...asil.AYARLAR, haritaBasinaDurak: false, yilKisaltma: true, ekYalniz: true }) };
 });

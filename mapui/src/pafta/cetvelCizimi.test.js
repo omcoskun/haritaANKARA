@@ -1184,5 +1184,6 @@ describe('kisaltmali (AYARLAR.yilKisaltma)', () => {
     it('is off on the site', async () => {
         const { AYARLAR } = await vi.importActual('./ayarlar');
         expect(AYARLAR.yilKisaltma).toBe(false);
+        expect(AYARLAR.ekYalniz).toBe(false);
     });
 });

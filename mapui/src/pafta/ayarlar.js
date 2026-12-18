@@ -30,6 +30,9 @@ export const AYARLAR = Object.freeze({
     // Zaman cetvelinde yer darken yıllar kısaltılsın mı (1936 yerine ’36). false: yıllar hep
     // tam yazılır; sığmayan olursa yazı küçülür, en son bazı etiketler gizlenir.
     yilKisaltma: false,
+    // Zaman cetvelinde bir yılın sonraki haritaları yalnız numarasıyla mı yazılsın ("1950 II"
+    // yerine "II"). false: telefondaki gibi hep tam ad yazılır, sığmayan etiketler gizlenir.
+    ekYalniz: false,
     // Sağ üstteki + ve − (yakınlaştır, uzaklaştır) düğmeleri görünsün mü. Kapalıyken harita
     // parmakla, tekerle ve klavyedeki + / − tuşlarıyla yine yakınlaşır.
     yakinlikDugmeleri: false,

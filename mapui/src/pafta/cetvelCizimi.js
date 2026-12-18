@@ -292,8 +292,12 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
     const tiers = kisaltmali(stops.some(stop => stop.sira > 1) ? EK_TIERS : LABEL_TIERS);
     // A stop that is the next map of its year: its name ends in a numeral.
     const sonraki = i => stops[i].sira > 1;
-    // One that follows a map of its own year: the row writes it by its numeral alone.
-    const ardil = i => sonraki(i) && i > 0 && stops[i - 1].year === stops[i].year;
+    // One that follows a map of its own year: the row writes it by its numeral alone, unless
+    // AYARLAR.ekYalniz is off (r17): then every name is whole, 1950 II, as on the phone.
+    const ardil = i => AYARLAR.ekYalniz && sonraki(i) && i > 0 && stops[i - 1].year === stops[i].year;
+    // A name that gives way before the years where room runs out: the numeral written alone, or
+    // with the names whole (ekYalniz off) every next map of a year, so 1939 stays before 1939 IV.
+    const ikincil = i => (AYARLAR.ekYalniz ? ardil(i) : sonraki(i));
     const rowParts = (i, t) => satirParcalari(stops[i], t, i === firstYearIndex, ardil(i));
     // What the handle prints on a stop: its name, short where the row is ("Tarihsiz", ’36), and
     // after it the numeral of a year's next map (["’28", "III"]).
@@ -385,8 +389,8 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
         };
         const place = (named, gap) => fitPositions(stops, width, thisYear, room(named, gap));
         const all = stops.map((stop, i) => i);
-        const levels = [...new Set(all.filter(ardil).map(i => stops[i].sira))].sort((a, b) => b - a);
-        const tries = [all, ...levels.map(level => all.filter(i => i === last || !(ardil(i) && stops[i].sira >= level)))];
+        const levels = [...new Set(all.filter(ikincil).map(i => stops[i].sira))].sort((a, b) => b - a);
+        const tries = [all, ...levels.map(level => all.filter(i => i === last || !(ikincil(i) && stops[i].sira >= level)))];
         for (const named of tries) {
             let positions = place(named, t.near);
             if (!positions) continue;
@@ -456,7 +460,7 @@ export function createCetvel(root, { stops, onPreview, onCommit, onEngage, onOpe
             let best = -1;
             let bestDistance = -1;
             for (let i = 0; i < stops.length; i++) {
-                if (chosen.includes(i) || ardil(i) !== ikinci || (ikinci && !oncekiVar(i))) continue;
+                if (chosen.includes(i) || ikincil(i) !== ikinci || (ikinci && !oncekiVar(i))) continue;
                 if (chosen.some(j => meet(i, j))) continue;
                 const distance = Math.min(...chosen.map(j => Math.abs(xs[i] - xs[j])));
                 if (distance > bestDistance) {
