@@ -1,7 +1,7 @@
 {
   "base": "/haritaANKARA",
   "default": "sade-tasarim",
-  "generatedAt": "2026-12-18T18:37:56.404Z",
+  "generatedAt": "2026-12-18T18:51:35.314Z",
   "previews": [
     {
       "slug": "upstream-master",
@@ -9,8 +9,8 @@
       "note": "saricicekibrahim/haritaankara master (karşılaştırma tabanı)",
       "repo": "saricicekibrahim/haritaankara",
       "ref": "master",
-      "sha": "530bef798bf6993b42b6c8cfc256c420e14788af",
-      "builtAt": "2026-12-18T16:49:11.429Z",
+      "sha": "498d37330d843e48b484aabea22c6265e54b10d9",
+      "builtAt": "2026-12-18T18:51:25.917Z",
       "status": "ok"
     },
     {
@@ -19,8 +19,8 @@
       "note": "Yıl cetvelli sade arayüz",
       "repo": "omcoskun/haritaANKARA",
       "ref": "feat/sade-tasarim",
-      "sha": "498d37330d843e48b484aabea22c6265e54b10d9",
-      "builtAt": "2026-12-18T18:37:55.798Z",
+      "sha": "a6ad3da6f8fd0e9496cc2f830637ce6cbec3fde1",
+      "builtAt": "2026-12-18T18:51:34.997Z",
       "status": "ok"
     },
     {
