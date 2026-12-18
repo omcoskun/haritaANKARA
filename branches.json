@@ -1,7 +1,7 @@
 {
   "base": "/haritaANKARA",
   "default": "sade-tasarim",
-  "generatedAt": "2026-12-18T12:20:42.863Z",
+  "generatedAt": "2026-12-18T16:49:11.982Z",
   "previews": [
     {
       "slug": "upstream-master",
@@ -9,8 +9,8 @@
       "note": "saricicekibrahim/haritaankara master (karşılaştırma tabanı)",
       "repo": "saricicekibrahim/haritaankara",
       "ref": "master",
-      "sha": "75025379bbac89036fc4ccd363db999317007974",
-      "builtAt": "2026-12-18T05:09:09.557Z",
+      "sha": "530bef798bf6993b42b6c8cfc256c420e14788af",
+      "builtAt": "2026-12-18T16:49:11.429Z",
       "status": "ok"
     },
     {
