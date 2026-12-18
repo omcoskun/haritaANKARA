@@ -1400,5 +1400,6 @@ describe('kisaltmali (AYARLAR.yilKisaltma)', () => {
         const { AYARLAR } = await vi.importActual('./ayarlar');
         expect(AYARLAR.yilKisaltma).toBe(false);
         expect(AYARLAR.ekYalniz).toBe(false);
+        expect(AYARLAR.disaridaUyarisi).toBe(false);
     });
 });

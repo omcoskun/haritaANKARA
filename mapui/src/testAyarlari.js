@@ -10,9 +10,11 @@ vi.mock('./pafta/ayarlar', async importOriginal => {
     // setting is tested in pafta/cetvelCizimi.test.js (kisaltmali).
     // cetvelYilSatiri (r18): they describe the row that names every stop; the row of years is
     // tested in pafta/cetvelYilSatiri.test.js and, drawn, in pafta/cetvelCizimi.test.js.
+    // disaridaUyarisi (r19): the notice suites describe the off-screen notice; the site has it off.
     return {
         AYARLAR: Object.freeze({
-            ...asil.AYARLAR, haritaBasinaDurak: false, yilKisaltma: true, ekYalniz: true, cetvelYilSatiri: false
+            ...asil.AYARLAR, haritaBasinaDurak: false, yilKisaltma: true, ekYalniz: true, cetvelYilSatiri: false,
+            disaridaUyarisi: true
         })
     };
 });

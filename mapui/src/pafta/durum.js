@@ -1,6 +1,7 @@
 // The state of the Pafta interface: one small store, its starting value and the questions the
 // rest of the code asks about it. Nothing here knows about the map, React or the browser.
 import { STOPS, TODAY, drawOrder, layerById } from './katalog';
+import { AYARLAR } from './ayarlar';
 
 export const EN_COK = 3; // how many selections (years) may lie on the map at once
 
@@ -148,7 +149,8 @@ export function acikGoruntuler(state) {
 export function noticeOf(state) {
     if (!state.sheets.length && !(comparing(state) && state.sag)) return null;
     if (state.error) return 'hata';
-    return state.offscreen ? 'disarida' : null;
+    // AYARLAR.disaridaUyarisi off: an image out of sight says nothing (r19).
+    return state.offscreen && AYARLAR.disaridaUyarisi ? 'disarida' : null;
 }
 
 // ---- the point query (design E) ----------------------------------------------------------

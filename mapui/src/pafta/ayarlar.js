@@ -50,4 +50,7 @@ export const AYARLAR = Object.freeze({
     // Telefonda yıl şeridi her yıl değişiminde hafifçe titreşsin mi (titreşimi destekleyen
     // telefonlarda; iPhone'da Safari 18 ve sonrasında, destekliyorsa).
     titresim: true,
+    // Açık görüntü haritada ekranın dışına çıkınca "Bu görüntü ekranın dışında kaldı. Göster"
+    // uyarısı görünsün mü.
+    disaridaUyarisi: false,
 });
