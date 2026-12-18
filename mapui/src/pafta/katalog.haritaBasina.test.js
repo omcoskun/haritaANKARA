@@ -10,7 +10,7 @@ vi.mock('./ayarlar', async importOriginal => {
 const { AYARLAR } = await import('./ayarlar');
 const { KATALOG, STOPS, TODAY, buildStops, stopIndexByKey, stopIndexOf, layerById } = await import('./katalog');
 const { okuBaglanti, yazBaglanti } = await import('./baglanti');
-const { shortYear, satirYazisi, secilebilir } = await import('./cetvelCizimi');
+const { shortYear, satirYazisi, yaziBoyu, secilebilir } = await import('./cetvelCizimi');
 
 const stop = key => STOPS[stopIndexByKey(key)];
 const ids = key => stop(key).layers.map(layer => layer.id);
@@ -81,17 +81,27 @@ describe('every map a stop of its own (r13)', () => {
 
 describe('the row of the ruler with every map on it (r13)', () => {
     const TAM = { size: 15, short: false };
-    const EK = { size: 14, short: false, ek: true };
-    const KISA_EK = { size: 13, short: true, ek: true };
+    const EK = { size: 14, short: false, ek: 11 };
+    const KISA_EK = { size: 13, short: true, ek: 10 };
 
     it('writes the next maps of a year whole, by their number alone, or short', () => {
         expect(satirYazisi(stop('1928-3'), TAM)).toBe('1928-3');
-        expect(satirYazisi(stop('1928-3'), EK)).toBe('-3');
+        expect(satirYazisi(stop('1928-3'), EK)).toBe('3');
         expect(satirYazisi(stop('1928'), EK)).toBe('1928');
         expect(satirYazisi(stop('1928'), KISA_EK)).toBe('’28');
         expect(satirYazisi(stop('1924'), KISA_EK, true)).toBe('1924');
-        expect(satirYazisi(stop('1928-3'), KISA_EK)).toBe('-3');
+        expect(satirYazisi(stop('1928-3'), KISA_EK)).toBe('3');
         expect(satirYazisi(STOPS[TODAY], KISA_EK)).toBe('Bugün');
+    });
+
+    it('prints the number of a next map smaller than the years (r14)', () => {
+        expect(yaziBoyu(stop('1928'), EK)).toBe(14);
+        expect(yaziBoyu(stop('1928-3'), EK)).toBe(11);
+        expect(yaziBoyu(stop('1928-3'), KISA_EK)).toBe(10);
+        // Whole labels keep the size of the row, and no number goes under 10 px.
+        expect(yaziBoyu(stop('1928-3'), TAM)).toBe(15);
+        expect(yaziBoyu(stop('1928-3'), { size: 11, ek: 8 })).toBe(10);
+        expect(yaziBoyu(STOPS[TODAY], EK)).toBe(14);
     });
 
     it('shortens a counted year as it does a year', () => {

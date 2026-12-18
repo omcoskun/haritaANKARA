@@ -669,7 +669,7 @@ describe('ruler pointer interaction', () => {
     it('names every year, in a smaller hand or as ’21 when the track is narrow (r10, r12)', () => {
         const texts = env => env.drawing.children.filter(child => child.tag === 'g')
             .map(g => g.children.find(child => child.tag === 'text'));
-        const widths = [[400, '15px', '20px'], [340, '13px', '18px'], [280, '13px', '17px'], [260, '12px', '16px'], [230, '12px', '14px'], [210, '11px', '13px']];
+        const widths = [[400, '15px', '20px'], [330, '13px', '18px'], [280, '13px', '17px'], [260, '12px', '16px'], [230, '12px', '14px'], [210, '11px', '13px']];
         widths.forEach(([width, size, active]) => {
             const env = mountRuler({ index: 4, width });
             const labels = texts(env);
@@ -690,6 +690,34 @@ describe('ruler pointer interaction', () => {
         expect(env.handleText.textContent).toBe('1920');
         env.api.set(0);
         expect(env.handleText.textContent).toBe('Tarihsiz');
+    });
+
+    it('r14: writes the next maps of a year as small numbers, and leaves them their room', () => {
+        const year = (label, sira) => ({
+            key: label, kind: 'year', label, year: Number(label.slice(0, 4)), count: 1, ...(sira ? { sira } : {})
+        });
+        const stops = [
+            year('1924', 1), year('1924-2', 2), year('1928', 1), year('1928-2', 2), year('1928-3', 3), year('1929'),
+            { key: 'today', kind: 'today', label: 'Bugün', year: 2026, count: 0 }
+        ];
+        const env = mountRuler({ stops, index: 4, width: 300 });
+        const texts = env.drawing.children.filter(child => child.tag === 'g')
+            .map(g => g.children.find(child => child.tag === 'text'));
+        expect(texts.map(text => text.textContent)).toEqual(['1924', '2', '1928', '2', '3', '1929', 'Bugün']);
+        expect(texts.map(text => text.attributes.class.includes('cetvel__etiket--ek')))
+            .toEqual([false, true, false, true, true, false, false]);
+        expect(env.root.style.setProperty).toHaveBeenCalledWith('--etiket', '14px');
+        expect(env.root.style.setProperty).toHaveBeenCalledWith('--ek', '11px');
+        // The active one is written whole by the handle, and only its small number gives way.
+        expect(env.handleText.textContent).toBe('1928-3');
+        texts.forEach((text, i) => expect(text.classList.contains('gizli')).toBe(i === 4));
+        // No two names of the row meet: each is measured at the size it is printed at.
+        const xs = env.api.positions();
+        const half = (text, i) => (text.textContent.length * 7 * (stops[i].sira > 1 ? 11 : 14)) / 15 / 2;
+        for (let i = 1; i < xs.length; i++) {
+            const space = xs[i] - half(texts[i], i) - (xs[i - 1] + half(texts[i - 1], i - 1));
+            expect(space).toBeGreaterThanOrEqual(6 - 1e-6);
+        }
     });
 
     it('r12: leaves every year room to be the active one, in the row, larger', () => {

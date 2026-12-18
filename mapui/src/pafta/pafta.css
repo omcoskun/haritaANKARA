@@ -1682,6 +1682,12 @@ symbol .kalin {
     transition: opacity var(--hiz-1) linear;
 }
 
+/* r14: the number of a year's next map ("2", "3") is the lesser label: smaller than the years
+   (--ek, cetvelCizimi.js), in the same grey and on the same line of writing. */
+.cetvel__etiket--ek {
+    font-size: var(--ek, 10px);
+}
+
 .cetvel__etiket.gizli {
     opacity: 0;
 }
