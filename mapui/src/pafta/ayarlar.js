@@ -53,4 +53,7 @@ export const AYARLAR = Object.freeze({
     // Açık görüntü haritada ekranın dışına çıkınca "Bu görüntü ekranın dışında kaldı. Göster"
     // uyarısı görünsün mü.
     disaridaUyarisi: false,
+    // Katmanlar listesinden bir harita açılınca harita ona yakınlaşıp gitsin mi. Kapalıyken
+    // baktığın yer olduğu gibi kalır (alttaki yıl şeridi bundan etkilenmez).
+    katmandanYakinlas: false,
 });

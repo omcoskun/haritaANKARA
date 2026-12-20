@@ -1533,6 +1533,17 @@ describe('the layer boxes', () => {
         expect(lastCall(harita.commit)[1]).toMatchObject({ camera: 'never' });
     });
 
+    it('keeps the camera for a box ticked from Katmanlar (katmanSecenegi, r20)', () => {
+        const { store, harita, denetim } = setup();
+        denetim.toggleSheet(A1940, { camera: 'never' });
+        expect(store.get()).toMatchObject({ index: Y1940, sheets: [A1940] });
+        expect(lastCall(harita.commit)[1]).toMatchObject({ camera: 'never' });
+        denetim.toggleSheet(A1950, { camera: 'never' });
+        expect(lastCall(harita.commit)[1]).toMatchObject({ camera: 'never' });
+        denetim.toggleSheet(ids1928[1], { camera: 'never' });
+        expect(lastCall(harita.commit)[1]).toMatchObject({ camera: 'never' });
+    });
+
     it('lays a new year on top at full strength and keeps the strength of the others', () => {
         const { store, harita, denetim } = setup();
         denetim.toggleSheet(A1940);

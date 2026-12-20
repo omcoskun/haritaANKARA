@@ -11,7 +11,7 @@ vi.mock('./harita', () => ({ createHarita: mocks.createHarita }));
 vi.mock('./denetim', () => ({ createDenetim: mocks.createDenetim }));
 vi.mock('../services/gazetteerService', () => ({ loadCorePlaces: vi.fn(), loadStreetPlaces: vi.fn(), placeContext: () => '' }));
 
-import Pafta from './Pafta';
+import Pafta, { katmanSecenegi } from './Pafta';
 import { STOPS } from './katalog';
 import { AYARLAR } from './ayarlar';
 import { TUM_EN } from './Ayrac';
@@ -817,5 +817,18 @@ describe('the site settings (ayarlar.js)', () => {
             expect(a.map.span).not.toHaveBeenCalled();
             expect(a.state.aralik).toEqual(TUM_EN);
         }
+    });
+});
+
+describe('r20: a box in Katmanlar keeps the view (AYARLAR.katmandanYakinlas)', () => {
+    it('is off on the site', async () => {
+        const { AYARLAR: asil } = await vi.importActual('./ayarlar');
+        expect(asil.katmandanYakinlas).toBe(false);
+    });
+
+    it('keeps the camera when off and lets the usual rule fly when on', () => {
+        expect(katmanSecenegi({ katmandanYakinlas: false })).toEqual({ camera: 'never' });
+        expect(katmanSecenegi({})).toEqual({ camera: 'never' });
+        expect(katmanSecenegi({ katmandanYakinlas: true })).toEqual({});
     });
 });

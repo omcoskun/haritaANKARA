@@ -48,6 +48,10 @@ const PHONE = '(max-width: 767px)';
 const YATAY = '(max-height: 480px) and (min-width: 640px)';
 const SECICI_SOL = 16; // r5: the selector card stands over the caption, 16 px from the left
 
+// A box in Katmanlar keeps the camera where the visitor looks, unless AYARLAR.katmandanYakinlas
+// lets it fly to the sheet as the ruler does.
+export const katmanSecenegi = ayar => (ayar && ayar.katmandanYakinlas ? {} : { camera: 'never' });
+
 // [r5] The caption: the name without counts, what the selector offers ("Bölge seç"…) and the
 // sheet on top of the print stack.
 function kunyeOf(durum) {
@@ -729,7 +733,7 @@ export default class Pafta extends React.Component {
                             acik={cekmece(surface)}
                             gruplar={katmanGruplari(durum)}
                             baslik={katmanBasligi(durum)}
-                            onDegistir={id => this.denetim.toggleSheet(id)}
+                            onDegistir={id => this.denetim.toggleSheet(id, katmanSecenegi(ayar))}
                             onOpak={(id, value) => this.denetim.setOpacity(value, id)}
                             onHepsiniKapat={() => this.denetim.clearSheets()}
                             onKapat={this.kapat}
