@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Builds every preview listed in previews.json and lays the result out as a Pages site:
 //   <site>/<slug>/...   one folder per preview (built with base <siteBase>/<slug>/)
-//   <site>/index.html   landing page,  <site>/branches.json,  <site>/switcher.js
+//   <site>/index.html   root redirect to https://saricicekibrahim.github.io/haritaankara/
+//   <site>/branches.json,  <site>/switcher.js
 // A preview is only rebuilt when its branch moved (or with --force). A failed build keeps the
 // previous folder. The same script runs in GitHub Actions and on a Mac:
 //   node preview/build.mjs --site <checkout of gh-pages> [--only slug] [--force]
@@ -121,25 +122,8 @@ const manifest = { base, default: config.default, generatedAt: new Date().toISOS
 fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 fs.copyFileSync(path.join(here, 'switcher.js'), path.join(siteDir, 'switcher.js'));
 fs.writeFileSync(path.join(siteDir, '.nojekyll'), '');
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const fmt = iso => iso ? new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) + ' (TSİ)' : '—';
-const cards = results.map(r => {
-  const ok = r.status === 'ok';
-  const rec = r.slug === config.default ? '<span class="rec">Önerilen</span>' : '';
-  return '<a class="card' + (ok ? '' : ' off') + '" ' + (ok ? 'href="' + base + '/' + r.slug + '/"' : '') + '>' +
-    '<b>' + esc(r.label) + rec + '</b><span>' + esc(r.note || '') + '</span>' +
-    '<small>' + esc(r.repo) + ' · <code>' + esc(r.ref) + '</code> · ' + esc((r.sha || '').slice(0, 7)) + '</small>' +
-    '<small>' + (ok ? 'Yayınlandı: ' + fmt(r.builtAt) : 'Bu sürüm şu an yayında değil') + '</small></a>';
-}).join('\n');
-fs.writeFileSync(path.join(siteDir, 'index.html'), '<!DOCTYPE html>\n<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-  '<title>Harita Ankara — Önizleme sürümleri</title><style>' +
-  'body{margin:0;min-height:100vh;background:#0d1117;color:#e6edf3;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;display:flex;justify-content:center}' +
-  'main{width:min(640px,92vw);padding:40px 0}h1{font-size:22px;margin:0 0 4px}p{color:#9aa7b4;margin:0 0 20px}' +
-  '.card{display:block;text-decoration:none;color:inherit;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:12px 14px;margin-bottom:10px}' +
-  '.card:hover{border-color:#58a6ff}.card.off{opacity:.5;pointer-events:none}.card b{display:block;font-size:16px}.card span{display:block;color:#9aa7b4}' +
-  '.card small{display:block;color:#7d8590;margin-top:2px}.rec{display:inline-block;margin-left:8px;vertical-align:1px;font-size:11px;font-weight:600;background:#1f6feb;color:#fff;border-radius:99px;padding:1px 8px}' +
-  'code{font-size:12px}</style></head><body><main><h1>Harita Ankara — Önizleme sürümleri</h1>' +
-  '<p>Bir sürümü açın; haritanın üstündeki “Sürüm” çubuğundan diğerlerine geçebilirsiniz.</p>\n' + cards + '\n</main></body></html>\n');
+// Root always redirects; preview folders under /<slug>/ stay published as before.
+fs.copyFileSync(path.join(here, 'index.html'), path.join(siteDir, 'index.html'));
 
 console.log('\nSummary:'); for (const r of results) console.log('  ' + r.slug.padEnd(36) + r.status.padEnd(8) + (r.sha || '').slice(0, 7));
 process.exit(failed ? 1 : 0);
