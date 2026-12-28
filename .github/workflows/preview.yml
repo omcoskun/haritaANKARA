@@ -2,6 +2,8 @@ name: Önizleme siteleri
 
 # Her önizleme dalını kendi alt klasörüne derleyip gh-pages dalına yayımlar:
 #   https://omcoskun.github.io/haritaANKARA/<slug>/
+# Kök https://omcoskun.github.io/haritaANKARA/ her yayında preview/index.html ile
+# https://saricicekibrahim.github.io/haritaankara/ adresine yönlendirilir.
 # Hangi dalların yayımlanacağı preview/previews.json içinde. Dal ilerlemediyse yeniden derlenmez.
 # GitHub, "push" olaylarını yalnızca o dalda bu dosya varsa tetikler; önizlenen dallara
 # dokunmamak için dalları her 10 dakikada bir yoklarız. Hemen yenilemek için:
