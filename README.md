@@ -3,7 +3,7 @@
 Bu dal (`preview-site`) uygulama kodu içermez; yalnızca fork'taki GitHub Pages önizlemesini üretir.
 Önizlenen dallara (ve upstream'e açılacak PR'a) hiçbir şey eklenmez.
 
-- Site kökü: https://omcoskun.github.io/haritaANKARA/ → https://saricicekibrahim.github.io/haritaankara/ (`preview/index.html`)
+- Site kökü: https://omcoskun.github.io/haritaANKARA/ → https://omcoskun.com/haritaankara/ (`preview/index.html`)
 - Her sürüm: https://omcoskun.github.io/haritaANKARA/<slug>/
 - Sayfaların üstündeki "Sürüm:" çubuğu dağıtım sırasında enjekte edilir (`preview/switcher.js`); sekmeler arası geçişte `?arama` ve `#hash` korunur.
 
